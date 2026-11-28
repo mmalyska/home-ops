@@ -6,7 +6,7 @@ topology: SOLO
 base_sha: e2d2aa0466d88fb6b769f96e6dd4a1b375d8390a
 branch: feat/hermes-coordination-rework
 worktree: .worktrees/feat/hermes-coordination-rework
-pr: not-opened
+pr: "#6503"
 started: 2026-11-28
 updated: 2026-11-28
 ---
