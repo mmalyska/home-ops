@@ -6,7 +6,7 @@ author: mmalyska
 metadata:
   hermes:
     tags: [Skills, Git, GitHub]
-    related_skills: [spec-author]
+    related_skills: [run-plan]
 ---
 
 # Skill sync

@@ -54,3 +54,4 @@
 - [Devcontainer env file format](reference_devcontainer_env_file.md) — Docker --env-file keeps a trailing # comment in the value (tokens rejected); read only at container creation, rebuild after a change
 - [Ceph OSD discard](reference_ceph_osd_discard.md) — bdev_async_discard alone does nothing; both options on since 2026-10-29, owner accepted ~2 ms extra write latency; wear check 2026-11-12
 - [ArgoCD GitHub webhooks](reference_argocd_github_webhooks.md) — merges apply in seconds via webhook, polling is a 1h fallback; a merge not applied after a minute = missed delivery, refresh by hand
+- [Hermes self-edit ratchet](reference_hermes_self_edit_ratchet.md) — self-improvement only tightened process skills and caused block loops; run-plan and implement-task are locked; diff live vs git before editing

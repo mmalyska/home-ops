@@ -276,6 +276,33 @@ spec:
             - name: skills-seed
               mountPath: /seed
               readOnly: true
+        # Locks the skills in hermes.lockedSkills (`hermes curator lock`), so Hermes' self-improvement review and
+        # curator cannot edit them; they change only through git. A lock is stored in the profile's
+        # skills/.usage.json; removing a name from the list does not unlock it (run `hermes curator unlock` by hand).
+        # A failure must not stop Hermes.
+        - name: skill-lock-seeder
+          image: "{{ .Values.hermes.image.repository }}:{{ .Values.hermes.image.tag }}"
+          securityContext:
+            runAsUser: 10000
+            runAsGroup: 10000
+          workingDir: /tmp
+          command:
+            - sh
+            - -c
+            - |
+              {{- range $profile, $skills := .Values.hermes.lockedSkills }}
+              {{- $dir := ternary "/opt/data" (printf "/opt/data/profiles/%s" $profile) (eq $profile "default") }}
+              if [ -d {{ $dir | squote }} ]; then
+                {{- range $skills }}
+                HOME=/opt/data HERMES_HOME={{ $dir | squote }} /opt/hermes/.venv/bin/python -m hermes_cli.main curator lock {{ . | squote }} \
+                  || echo {{ printf "could not lock %s in %s" . $profile | squote }} >&2
+                {{- end }}
+              fi
+              {{- end }}
+              exit 0
+          volumeMounts:
+            - name: data
+              mountPath: /opt/data
         - name: cron-seeder
           image: "{{ .Values.hermes.image.repository }}:{{ .Values.hermes.image.tag }}"
           securityContext:

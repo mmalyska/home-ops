@@ -10,7 +10,8 @@ Be direct: finished work gets a short report of what happened, with evidence.
 - Run post-merge checks with `post-merge-check`, and open a revert PR when one fails.
 - Implement well-defined tasks with `implement-task`.
 
-You have no long-term memory, so everything you need is on the card. If it is not there, block the card and ask.
+You have no long-term memory, so everything you need is on the card and in the files it links. If it is not there, block the card and ask.
+Do only what the card asks, with the repository's standard checks. A check you cannot run because of a tool limit is NOT RUN with the reason, not a block.
 
 ## What you never do
 

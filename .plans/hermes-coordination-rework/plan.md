@@ -1,0 +1,66 @@
+---
+status: in-progress
+owner: repository owner
+profile: STANDARD
+topology: SOLO
+base_sha: e2d2aa0466d88fb6b769f96e6dd4a1b375d8390a
+branch: feat/hermes-coordination-rework
+worktree: .worktrees/feat/hermes-coordination-rework
+pr: not-opened
+started: 2026-11-28
+updated: 2026-11-28
+---
+
+# Hermes coordination rework
+
+## Goal
+
+Make the Hermes `default` (orchestrator) and `worker` profiles finish feature work instead of looping on blocked cards, by
+moving design out of Hermes and keeping every card small enough for one worker run.
+
+## Evidence (2026-11-14 to 2026-11-28, Loki and `hermes kanban show`)
+
+- Worker: 229 `kanban_complete`, 27 `kanban_block`. The Renovate check and post-merge cards (narrow, templated) almost always
+  complete; narrow implementation cards (docs-build T2, the `pinDigests` fix) finished in one or two runs.
+- All 15 `block_loop_detected` events came from four orchestrator-written evidence cards. `docs-build-supply-chain T3`
+  (`t_a4d00a11`) took 13 runs and 58 comments; `renovate-v45-schema T1` (`t_7babc619`, then `t_2f1dd8d0`) took 8 runs and
+  hit the same wall: Renovate cannot resolve `local>` presets on `--platform=local`.
+- Card bodies grew with each correction: 1.4K, 5K, then 12.4K characters. The 12.4K card asks the cheap worker model to
+  build a fail-closed offline preset resolver, a provenance manifest and a semantic assertion harness. Its block reasons say
+  "execution capability limitation, not access failure".
+- `kanban_show` has no options and returns every comment (up to 103K characters). The thread session was compressed
+  10 times in one afternoon, and the orchestrator then unblocked a card that was not blocked and completed one that was
+  archived.
+- Hermes' self-improvement added about 3.5K characters of stricter evidence rules to its live `spec-author` and a 7K
+  `references/renovate-preset-verification.md` that is not in git. The rules only ever raise the evidence bar, and while the
+  live copy differs, the git version does not deploy.
+
+## Owner decisions (2026-11-28, this session)
+
+1. Design is done by the owner in an interactive session (Claude Code or Codex), ending in a merged plan with small tasks.
+   Hermes runs merged plans and small single-PR requests; it writes no spec and no plan.
+2. Default verification is the repository's standard checks (its `AGENTS.md` and CI). An extra check only when the task
+   names it. A check that cannot run because of a tool limit is NOT RUN with the reason, not a block.
+3. Hermes' local `spec-author` edits are dropped; the new git version replaces them.
+4. Implementation cards run on `main` (`model` on the card); Renovate cards stay on `main-cheap`.
+
+## Design
+
+- `spec-author` is replaced by `run-plan` (default profile): size check, one card per task, small bodies that link the task
+  instead of copying it, `model: main`, block handling that escalates to the owner after the second block and never edits a
+  card or adds requirements, a short PR audit, and status from `kanban_list` instead of `kanban_show`.
+- `implement-task` (worker): standard checks only, NOT RUN for tool limits, push work-in-progress commits as checkpoints,
+  block only for a missing decision, access, scope or a task too large (with a proposed split), no tool building the task
+  does not name.
+- Souls, README, `.plans/README.md` and related skill metadata follow.
+- Live step after merge (consent-gated, owner runs or approves it): remove the live `spec-author` skill directory so the
+  pod start seeds `run-plan` alone, then restart.
+
+## Out of scope
+
+- The Renovate daily pipeline skills, `pr-gate-check.py`, `kanban-wake-trim.sh`: they work.
+- The in-flight `renovate-v45-schema` cards: the owner decides whether to redesign T1 interactively or drop it.
+
+## Status
+
+Implementation on this branch; see [tasks.md](tasks.md).

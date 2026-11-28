@@ -5,7 +5,7 @@
 # A card created from a Discord chat subscribes that chat with delivery mode notify+wake, and a card created with
 # parents copies their subscriptions, mode included (Hermes v0.23.1; the wake kinds cannot be configured). Each wake
 # is a full `default` turn. The wanted mode of a subscription is:
-#   - notify+wake on a worker card whose skills include implement-task: its completion has a next step (spec-author
+#   - notify+wake on a worker card whose skills include implement-task: its completion has a next step (run-plan
 #     opens the PR) and its block, give-up, crash or timeout needs an answer. Such a card whose parent is a human card
 #     inherits notify, so it is promoted here.
 #   - notify (the short notice only, no turn) on every other card.

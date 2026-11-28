@@ -179,13 +179,21 @@ hermes:
       - renovate-triage
       - renovate-summary
       - renovate-merge
-      - spec-author
+      - run-plan
       - skill-sync
     worker:
       - renovate-coordinator
       - renovate-pr-check
       - renovate-fix
       - post-merge-check
+      - implement-task
+  # Skills Hermes may not edit itself (self-improvement review and curator): the process contracts between the
+  # orchestrator and the worker. Their earlier self-edits only ever added evidence rules, which turned cards into
+  # projects the worker could not finish (plan hermes-coordination-rework). Change them in git.
+  lockedSkills:
+    default:
+      - run-plan
+    worker:
       - implement-task
   # Per-profile config overlays deep-merged on every pod start (lists are replaced):
   # `default` into /opt/data/config.yaml, any other name into /opt/data/profiles/<name>/config.yaml.
@@ -255,7 +263,7 @@ hermes:
         # blocks again every one to two minutes (t_a4d00a11, 2026-11-17). Nothing here creates triage cards on purpose.
         # Not fixed in v0.23.2 or upstream main on 2026-11-17.
         auto_decompose: false
-      # Kanban tools are opt-in per platform. Saving a list for Discord also turns on the Discord tools. spec-author needs
+      # Kanban tools are opt-in per platform. Saving a list for Discord also turns on the Discord tools. run-plan needs
       # the `discord` set for create_thread; the admin set stays disabled.
       platform_toolsets:
         discord:
@@ -311,7 +319,7 @@ hermes:
       # whose leading assignment is GATE_CARDS: none, or worker cards that are done with the worker's EVIDENCE comment.
       # The terminal is the Coder workspace, which cannot read the board, so the check runs here.
       # A crash or timeout blocks the command (fail_closed). The config is seeded from git, so this holds even when Hermes
-      # keeps its own edits of the spec-author skill. Script: files/scripts/pr-gate-check.py.
+      # edits its copy of the run-plan skill. Script: files/scripts/pr-gate-check.py.
       hooks:
         pre_tool_call:
           - matcher: terminal
