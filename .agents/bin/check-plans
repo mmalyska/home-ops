@@ -136,7 +136,7 @@ if [ -d "$PLANS" ]; then
     SLUG_DIR[$slug]=1
     [[ "$slug" =~ ^[a-z0-9]+(-[a-z0-9]+)*$ ]] || err "$PLANS/$slug" "folder name is not a lowercase kebab-case slug"
     if [ -f "$PLANS/$slug/plan.md" ]; then
-      # A QUICK plan (Hermes spec-author, one PR for plan and change) is one file: plan.md without tasks.md.
+      # A QUICK plan (one PR for plan and change, from Hermes' former Quick path) is one file: plan.md without tasks.md.
       if [ ! -f "$PLANS/$slug/tasks.md" ] && [ "$(fm_get "$PLANS/$slug/plan.md" profile)" != QUICK ]; then
         err "$PLANS/$slug" "tasks.md is missing (only a plan with profile QUICK may omit it)"
       fi

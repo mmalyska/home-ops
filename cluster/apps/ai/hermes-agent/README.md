@@ -102,7 +102,7 @@ Rules that follow from this:
 - Seeders only add or overwrite keys, never delete. To change a value for good, overwrite it explicitly.
 - Skills are the exception to "restored from git": a skill file that Hermes edited is kept. The seeder records the sha256 of each file it writes, under `/opt/data/.skill-seed`.
   A copy that still has that hash takes the new git version (`updated from git: <path>`); a copy with any other hash holds Hermes' own edits ("Self-improvement review: Skill …
-  patched" in the gateway log, a `patch` row in `/opt/data/skills/.curator_ledger.jsonl`) and is kept (`kept local edits: <path>`). See [Hermes' own skill edits](#hermes-own-skill-edits).
+  patched" in the gateway log, a `patch` row in `/opt/data/skills/.curator_ledger.jsonl`) and is kept (`kept local edits: <path>`). See [Managed and learned skills](#managed-and-learned-skills).
 - A non-default profile resolves `${VAR}` in its config from its own `.env`, not from the pod environment. A secret that the profile's config uses must be listed in `hermes.profileSecretEnv` (today
   `LITELLM_API_KEY` for `worker`). `default` and Managed Scope read the pod environment.
 - A seeded skill or SOUL file overwrites the copy on the volume, so edit them in `skills/` and `files/`, not in the pod.
@@ -155,11 +155,11 @@ subscription has its own mode, and a card created with parents copies their subs
 `files/scripts/kanban-wake-trim.sh`, silent unless it fails) gives every subscription on every board the mode below. It also promotes an `implement-task` card that inherited
 `notify` from a human parent card back to `notify+wake`. Subscriptions in mode `wake` and TUI subscriptions are left alone.
 
-| Card                                                             | Notice | Wakes `default`                                                  |
-| ---------------------------------------------------------------- | ------ | ---------------------------------------------------------------- |
-| Worker card with `implement-task` (spec-driven tasks)            | yes    | on finish (opens the PR) and on block, give-up, crash or timeout |
-| Human card (`assignee: default`), created blocked by spec-author | yes    | no; a card created with `initial_status: blocked` never wakes    |
-| Any other card, both boards (Renovate merge and fix cards too)   | yes    | no; the notice carries the block reason                          |
+| Card                                                           | Notice | Wakes `default`                                                  |
+| -------------------------------------------------------------- | ------ | ---------------------------------------------------------------- |
+| Worker card with `implement-task` (plan tasks)                 | yes    | on finish (opens the PR) and on block, give-up, crash or timeout |
+| Human card (`assignee: default`), created blocked by run-plan  | yes    | no; a card created with `initial_status: blocked` never wakes    |
+| Any other card, both boards (Renovate merge and fix cards too) | yes    | no; the notice carries the block reason                          |
 
 A card that finishes within about a minute of its creation, before the job runs, can still wake once; the woken turn starts with `[kanban] Task <id> <status>.` and
 `soul-default.md` tells it to reply `[SILENT]` when nothing is needed, which the gateway does not post. To check the modes, run `hermes kanban --board <board> notify-list` in the
@@ -196,9 +196,18 @@ Kanban runs and cron jobs have no person to approve a command, so Hermes blocks 
 and the cleanup of its own worktrees. The keys are the descriptions Hermes prints in the block message. A glob entry would not help: Hermes matches globs only against a command with no `&&`,
 `;`, `|` or heredoc. The deny rules and Hermes' hard floor (deleting `/`, a system directory or the home directory, `sudo`) are checked first and still apply. `default` has no allowlist.
 
-## Hermes' own skill edits
+## Managed and learned skills
 
-Hermes improves its skills as it works, and the owner wants those edits kept. Two pieces make that safe:
+Since 2026-11-29 (plan `hermes-coordination-rework`) skills fall into two groups:
+
+| Group   | Skills                                                                                              | Who changes them                           | How                                                                                        |
+| ------- | --------------------------------------------------------------------------------------------------- | ------------------------------------------ | ------------------------------------------------------------------------------------------ |
+| Managed | every skill in `hermes.profileSkills`, plus the built-in `github` and `sdlc-review` (both profiles) | the owner, in git                          | locked with `hermes curator lock` at every start                                           |
+| Learned | every other skill: other built-in skills, and skills the background review creates                  | Hermes, after the owner approves each edit | `skills.write_approval: true`; the curator stales and archives the ones the review created |
+
+The managed skills are how the profiles behave. Both souls say they win over any other skill that asks for more checks or process.
+
+How seeding and the weekly sync work (they date from before the lock and still apply to any seeded skill that differs from git):
 
 - **The seeder keeps them.** `skills-seeder` records the sha256 of each skill file (`SKILL.md` or a file in `references/`) it writes from git, under `/opt/data/.skill-seed`, outside
   the skills directory. At the next start a copy with that hash was not edited and takes the git version, so changes made in git deploy as usual. A copy with another hash holds
@@ -216,6 +225,26 @@ To reject an edit, the owner closes the PR and tells Hermes in Discord what to u
 Limits: a change made in git to a file that Hermes has edited does not reach Hermes until the copies match. The next sync PR then shows Hermes' copy against the new git version, so it
 would undo that git change: edit the PR, or tell Hermes about the change and close it.
 Different edits of one skill in two profiles, and files other than `SKILL.md` and `references/*`, are listed in the job's output but left out of the patch.
+
+**Locked skills.** The init container `skill-lock-seeder` runs `hermes curator lock <skill>` for every name in `hermes.lockedSkills` at each start. `skill_manage`, file
+writes and the terminal then refuse to change those skills, in normal turns and in the background review alike; the review puts a suggested change in its summary instead.
+The lock lives in the profile's `skills/.usage.json`. Taking a name off the list does not unlock it: run `hermes curator unlock <skill>` (with `HERMES_HOME` set to the profile
+directory) in the pod. A locked built-in skill still gets upstream updates from `hermes update` as long as it is unmodified.
+
+Why the built-in `github` and `sdlc-review` are managed too: the background review patches the skill that was loaded during the turn, otherwise the nearest general one,
+whatever its source. The curator only manages skills the review created itself (`created_by: agent`) and never touches the others. On 2026-11-28 the `default` copies held
+review-added evidence rules (12 and 6 patches, and a 9.9K `references/renovate-verification.md` in `github`) next to the `spec-author` ones (45 patches, a 7K reference), and
+those rules went into every card it wrote. An edited built-in skill also counts as user-modified, so `hermes update` stops refreshing it. `hermes skills reset <name> --restore`
+puts the image's copy back (run it before the lock, as in task T4 of the plan).
+
+**Learned skills.** With `skills.write_approval: true`, every `skill_manage` write, from a chat turn or the background review, is staged under
+`<HERMES_HOME>/pending/skills/<id>.json` instead of being written. For `default`, review them in Discord: `/skills pending`, `/skills diff <id>`, `/skills approve <id>|all`,
+`/skills reject <id>|all`. The worker has no chat: its staged edits sit in `/opt/data/profiles/worker/pending/skills/`; read them there, or run an interactive `hermes` session in
+the pod with `HERMES_HOME=/opt/data/profiles/worker` and use the same slash commands. The gate covers `skill_manage` only, which is the one write path to the skill files here
+(the file toolset is disabled and the terminal runs in the Coder workspace). Every skill change is also logged: `hermes curator ledger`, and `hermes curator rollback <entry-id>`
+undoes one.
+
+A skill removed from `hermes.profileSkills` stays on the volume, and Hermes keeps loading it, until its directory is deleted by hand (after this rework: `skills/spec-author`).
 
 ## Daily Renovate run
 
@@ -270,20 +299,29 @@ A `fix` can also be asked on GitHub: a comment on the PR from the owner's accoun
 
 The denylist only stops auto-merge. A `merge` reply from the owner overrides it. A cron job cannot create Discord threads, so decisions are replies in the channel, not per-PR threads.
 
-## Spec, plan and execution
+## Feature work
 
-Work is sized when it starts: small (owner's request, then PR), medium (plan PR) or big (spec PR, then plan PR, then implementation PR). Big work goes through three phases, and each starts only on a
-message from the owner's Discord account after the earlier PR is merged on the default branch:
+Since 2026-11-28 (plan `hermes-coordination-rework`) Hermes runs work but does not design it. The owner designs anything that needs design in an interactive session (Claude Code or
+Codex), which ends in a merged `.plans/<slug>/tasks.md` with small tasks. Then the owner asks Hermes in Discord to run that plan. The `run-plan` skill (`default`) does the rest:
 
-1. **Spec.** The owner leads; Hermes asks questions, records decisions and writes `.plans/<slug>/spec.md` in a PR (skill `spec-author`).
-2. **Plan.** Hermes builds `plan.md` and `tasks.md` from the merged spec in a PR.
-3. **Execution.** Hermes turns the tasks into kanban cards, posts every human task at once and drives the rest through the `worker`. The implementation PR goes to the owner.
+- **Sizing.** A small request (one repository, one PR, the owner's message says what to change, nothing that adds automation or permissions, crosses repositories, is hard to undo
+  or needs more than one PR) gets one worker card. Anything else that has no merged plan goes back to the owner for design. Hermes writes no `spec.md`, `plan.md` or `tasks.md`.
+- **Cards.** One card per task, a body of about 1,500 characters or fewer that links the task in `tasks.md` instead of copying it, `skills: [implement-task]`, and `model: main`
+  (the worker profile's default stays `main-cheap` for the Renovate cards). A card's body is never edited and no replacement card adds requirements: a wrong task is fixed in
+  `tasks.md` by the owner and gets a new card.
+- **Checks.** The repository's standard checks (its `AGENTS.md` and CI) plus any check the task names. A check the tools cannot run is NOT RUN with the reason; it is not a block.
+  The worker builds no tool, harness or adapter that the task does not describe as the change.
+- **Blocks.** The worker blocks only for a decision, access, scope or `TOO LARGE` (with a proposed split). Hermes answers a first block only from the plan or the owner's messages;
+  after a second block, `block_loop_detected`, a give-up, a crash or a timeout it tells the owner in a few lines and stops.
+- **Checkpoints.** The worker pushes its task branch after each meaningful step, so a rerun continues from the branch.
+- **Context.** Hermes reads status with `kanban_list` and calls `kanban_show` only on the card that woke it: `kanban_show` has no options and returns every comment, and every
+  turn in the thread replays it. Start a new plan in a new thread, or `/new` in a thread that has been compressed more than twice.
 
-**Quick path.** Hermes may propose it for medium or big work of about 200 changed lines or fewer, in one repository, one PR and one session. The work must add no permission,
-policy or automation, be nothing hard to undo, and not touch runtime or the cluster (no files whose merge deploys, no live-state step). It starts only on the owner's yes, because it
-lowers the size. Hermes writes a single `.plans/<slug>/plan.md` (`profile: QUICK`, at most 80 lines, no `tasks.md`; `check-plans` accepts that) on the implementation branch and
-waits for the owner's Discord approval. Then the worker implements on the same branch, and Hermes opens one PR with the plan and the change, its body 25 lines at most. There are
-no conditional human cards, and the owner still merges. If the change grows or one of those conditions appears, Hermes stops and returns to the full phases.
+Why: in the two weeks before, every `block_loop_detected` came from four Hermes-written evidence cards. The cards grew with each correction round (to 12.4K characters) into
+projects the cheap worker model could not finish in a run, and two of them asked for a check that Renovate cannot run (`local>` presets on `--platform=local`). The evidence is in
+[`.plans/hermes-coordination-rework/plan.md`](../../../../.plans/hermes-coordination-rework/plan.md).
+
+Plans written by Hermes before that date (spec, plan and implementation PRs, the Quick path with `profile: QUICK`) stay valid history.
 
 ### PR gate check
 
@@ -294,7 +332,7 @@ board, so the check cannot run there.
 The script first removes each backslash-newline outside single quotes, as bash does, so `gh pr \` and `create` on the next line are one command. Then it splits the command into
 simple commands and tokenizes each like a shell, so quotes are removed. A `gh` command whose non-flag words hold `pr` directly followed by `create` opens a PR,
 whatever global flags come first (`gh -R owner/repo pr create`) and however it is quoted (`gh "pr" create`). The hook lets a PR through only from exactly one such command, at the top
-level, whose first word is literally `gh` and whose leading assignment is `GATE_CARDS`. That is `GATE_CARDS=none` for spec, plan and skill-sync PRs, or `GATE_CARDS="<worker card id> …"`
+level, whose first word is literally `gh` and whose leading assignment is `GATE_CARDS`. That is `GATE_CARDS=none` for skill-sync PRs, or `GATE_CARDS="<worker card id> …"`
 for an implementation PR. It refuses:
 
 - `GATE_CARDS` anywhere else (an earlier command, an `export`, a comment, the PR text) or more than once;
@@ -311,14 +349,14 @@ write it for the worker. Only the `kanban_comment` tool does that: the `hermes k
 terminal is the Coder workspace, which has no board. The `implement-task` skill tells the worker to write that comment. A crash, a timeout or output that is not JSON refuses the command (fail closed).
 `hooks_auto_accept` gives the consent that a gateway cannot ask for.
 
-The block message carries the whole instruction, so Hermes can follow it even while its kept copy of `spec-author` predates the rule.
+The block message carries the whole instruction, so Hermes can follow it even if its copy of `run-plan` predates the rule.
 
 To run it by hand in the pod: `/opt/data/scripts/pr-gate-check.py <card id> …`. It prints one line per card and exits 1 when one fails. The fixture tests are run with
 `bash cluster/apps/ai/hermes-agent/tests/test_pr_gate_check.sh`.
 
 Known bypasses: the hook sees only the text of a terminal command.
 
-- `GATE_CARDS=none` is a claim that the hook cannot verify; the `spec-author` skill decides when it may be used. Checking it against the PR's changed files (allow `none` only when
+- `GATE_CARDS=none` is a claim that the hook cannot verify; the `run-plan` skill decides when it may be used. Checking it against the PR's changed files (allow `none` only when
   every file is under `.plans/` or the Hermes `skills/`) would need GitHub API access from the pod, which has none: the image has no `gh`, and the pod deliberately holds no GitHub
   token (the tokens live only in the workspaces). It would need a read-only token (contents read on the owner's repositories) as a new ExternalSecret item in the pod, `gh` or a
   small HTTP client in the script, and the head branch named in the command (`--head`), since the hook cannot see the workspace's current branch.
@@ -326,7 +364,7 @@ Known bypasses: the hook sees only the text of a terminal command.
 - Any PR-creating call that none of the rules above recognise: another HTTP client or API path, a binary copied under another name, or a command assembled at run time from pieces
   that never spell `pr create`.
 
-The hook config is seeded from git at every start, so the check holds even while Hermes keeps its own edits of `spec-author`.
+The hook config is seeded from git at every start, so the check holds whatever Hermes' copy of `run-plan` says.
 
 The design history (archived, not instructions) is in [`.archive/.plans/hermes-orchestration/spec.md`](../../../../.archive/.plans/hermes-orchestration/spec.md) and [`plan.md`](../../../../.archive/.plans/hermes-orchestration/plan.md).
 The `default` profile may approve and merge only the Renovate PRs the merge policy allows. Every other PR is merged by the owner, and the repository rules (see [New repository
