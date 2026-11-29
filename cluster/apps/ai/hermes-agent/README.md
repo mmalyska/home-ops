@@ -319,7 +319,7 @@ Codex), which ends in a merged `.plans/<slug>/tasks.md` with small tasks. Then t
 
 Why: in the two weeks before, every `block_loop_detected` came from four Hermes-written evidence cards. The cards grew with each correction round (to 12.4K characters) into
 projects the cheap worker model could not finish in a run, and two of them asked for a check that Renovate cannot run (`local>` presets on `--platform=local`). The evidence is in
-[`.plans/hermes-coordination-rework/plan.md`](../../../../.plans/hermes-coordination-rework/plan.md).
+[`.archive/.plans/hermes-coordination-rework/plan.md`](../../../../.archive/.plans/hermes-coordination-rework/plan.md) (archived, history only).
 
 Plans written by Hermes before that date (spec, plan and implementation PRs, the Quick path with `profile: QUICK`) stay valid history.
 
