@@ -302,7 +302,11 @@ The denylist only stops auto-merge. A `merge` reply from the owner overrides it.
 ## Feature work
 
 Since 2026-11-28 (plan `hermes-coordination-rework`) Hermes runs work but does not design it. The owner designs anything that needs design in an interactive session (Claude Code or
-Codex), which ends in a merged `.plans/<slug>/tasks.md` with small tasks. Then the owner asks Hermes in Discord to run that plan. The `run-plan` skill (`default`) does the rest:
+Codex), which ends in a merged `.plans/<slug>/tasks.md` with small tasks. Then the owner asks Hermes in Discord to run that plan.
+Write that spec, plan and `tasks.md` with the `development-lifecycle:hermes-plan` skill from
+[`mmalyska/claude-plugins`](https://github.com/mmalyska/claude-plugins/tree/main/plugins/development-lifecycle/skills/hermes-plan): it holds the task shape, the size
+rules, the worker's environment limits and a readiness check. It mirrors `run-plan` and `implement-task` 2.0.0, so a change to either of them
+needs the same change there. The `run-plan` skill (`default`) does the rest:
 
 - **Sizing.** A small request (one repository, one PR, the owner's message says what to change, nothing that adds automation or permissions, crosses repositories, is hard to undo
   or needs more than one PR) gets one worker card. Anything else that has no merged plan goes back to the owner for design. Hermes writes no `spec.md`, `plan.md` or `tasks.md`.
