@@ -1,5 +1,5 @@
 ---
-status: in-progress
+status: shipped
 owner: repository owner
 profile: STANDARD
 topology: SOLO
@@ -8,7 +8,7 @@ branch: feat/hermes-coordination-rework
 worktree: .worktrees/feat/hermes-coordination-rework
 pr: "#6503"
 started: 2026-11-28
-updated: 2026-11-28
+updated: 2026-11-29
 ---
 
 # Hermes coordination rework
@@ -68,4 +68,14 @@ moving design out of Hermes and keeping every card small enough for one worker r
 
 ## Status
 
-Implementation on this branch; see [tasks.md](tasks.md).
+Shipped in #6503 (merged 2026-11-29). Live steps done with the owner's consent on 2026-11-29:
+
+- T4 before the merge: `github` and `sdlc-review` in `default` restored from the image, the live `spec-author` removed.
+- After the merge: `run-plan` seeded, 14 locks set, `skills.write_approval: true` in both profiles, `spec-author` absent.
+- The worker's `github` had also been edited by its review (`references/code-review.md`, 2026-11-27); it was unlocked,
+  restored from the image and locked again.
+- The blocked `renovate-v45-schema` card `t_2f1dd8d0` was archived (dropped by the owner).
+
+Not yet observed: a staged skill edit under `skills.write_approval`, and a feature run end to end under `run-plan`.
+Knowledge kept outside the archive: the Hermes README ("Feature work", "Managed and learned skills") and the memory note
+`reference_hermes_self_edit_ratchet`.
