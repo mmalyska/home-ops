@@ -187,14 +187,28 @@ hermes:
       - renovate-fix
       - post-merge-check
       - implement-task
-  # Skills Hermes may not edit itself (self-improvement review and curator): the process contracts between the
-  # orchestrator and the worker. Their earlier self-edits only ever added evidence rules, which turned cards into
-  # projects the worker could not finish (plan hermes-coordination-rework). Change them in git.
+  # The managed skills: how the profiles behave. Hermes may not edit them (background review and curator,
+  # `hermes curator lock`); they change in git only. Every skill seeded from git, plus the built-in skills that load
+  # during process work (github, sdlc-review): with only the core locked, the review moved its evidence rules into
+  # those (plan hermes-coordination-rework). Other skills stay learned; their edits wait for approval
+  # (skills.write_approval in the overlays).
   lockedSkills:
     default:
       - run-plan
+      - skill-sync
+      - renovate-triage
+      - renovate-summary
+      - renovate-merge
+      - github
+      - sdlc-review
     worker:
       - implement-task
+      - renovate-coordinator
+      - renovate-pr-check
+      - renovate-fix
+      - post-merge-check
+      - github
+      - sdlc-review
   # Per-profile config overlays deep-merged on every pod start (lists are replaced):
   # `default` into /opt/data/config.yaml, any other name into /opt/data/profiles/<name>/config.yaml.
   # Profiles themselves are created imperatively; overlays for profiles that do not exist yet are skipped.
@@ -222,6 +236,12 @@ hermes:
         # USER.md (the owner profile in every prompt) is full at the default 1375 characters: four writes were refused
         # on 2026-11-16. Twice the default adds at most about 350 tokens per call.
         user_char_limit: 2750
+      # Every skill edit by Hermes (a chat turn or the background review) is staged under pending/skills/ until the
+      # owner approves it in Discord: /skills pending, /skills diff <id>, /skills approve|reject <id>. The gate covers
+      # skill_manage only, which is the one write path to the skill files: the file toolset is disabled and the
+      # terminal runs in the Coder workspace, not in the pod.
+      skills:
+        write_approval: true
       # The #hermes channel session lives until /new, and every chat turn and kanban wake replays it. With the
       # 0.75 floor Hermes applies below a 512K window, compression would start only at 150K (session averaged
       # 92K per call, 2026-11-16); threshold_tokens is applied after that floor. Idle compaction shrinks a
@@ -343,6 +363,9 @@ hermes:
         provider: ""
         memory_enabled: false
         user_profile_enabled: false
+      # As for default; the worker has no chat, so its staged edits are read in the pod (see README, "Learned skills").
+      skills:
+        write_approval: true
       terminal:
         backend: ssh
         cwd: /workspaces

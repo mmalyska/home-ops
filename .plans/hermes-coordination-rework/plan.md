@@ -53,8 +53,13 @@ moving design out of Hermes and keeping every card small enough for one worker r
   block only for a missing decision, access, scope or a task too large (with a proposed split), no tool building the task
   does not name.
 - Souls, README, `.plans/README.md` and related skill metadata follow.
-- Live step after merge (consent-gated, owner runs or approves it): remove the live `spec-author` skill directory so the
-  pod start seeds `run-plan` alone, then restart.
+- Managed skills (owner decision 2026-11-29): every skill seeded from git plus the built-in `github` and `sdlc-review` are
+  locked (`hermes.lockedSkills`); both souls say the managed skills win over any other skill. The review had moved its
+  evidence rules into those two built-in skills (12 and 6 patches, a 9.9K reference), which also stopped their upstream
+  updates. Learned skills stay free, and the curator handles the ones the review creates; every skill edit waits for the
+  owner's approval (`skills.write_approval: true`, decision 2026-11-29).
+- Live step right before the merge (consent-gated, task T4): restore `github` and `sdlc-review` with
+  `hermes skills reset --restore`, and remove the live `spec-author` directory.
 
 ## Out of scope
 

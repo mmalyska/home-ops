@@ -102,7 +102,7 @@ Rules that follow from this:
 - Seeders only add or overwrite keys, never delete. To change a value for good, overwrite it explicitly.
 - Skills are the exception to "restored from git": a skill file that Hermes edited is kept. The seeder records the sha256 of each file it writes, under `/opt/data/.skill-seed`.
   A copy that still has that hash takes the new git version (`updated from git: <path>`); a copy with any other hash holds Hermes' own edits ("Self-improvement review: Skill …
-  patched" in the gateway log, a `patch` row in `/opt/data/skills/.curator_ledger.jsonl`) and is kept (`kept local edits: <path>`). See [Hermes' own skill edits](#hermes-own-skill-edits).
+  patched" in the gateway log, a `patch` row in `/opt/data/skills/.curator_ledger.jsonl`) and is kept (`kept local edits: <path>`). See [Managed and learned skills](#managed-and-learned-skills).
 - A non-default profile resolves `${VAR}` in its config from its own `.env`, not from the pod environment. A secret that the profile's config uses must be listed in `hermes.profileSecretEnv` (today
   `LITELLM_API_KEY` for `worker`). `default` and Managed Scope read the pod environment.
 - A seeded skill or SOUL file overwrites the copy on the volume, so edit them in `skills/` and `files/`, not in the pod.
@@ -196,9 +196,18 @@ Kanban runs and cron jobs have no person to approve a command, so Hermes blocks 
 and the cleanup of its own worktrees. The keys are the descriptions Hermes prints in the block message. A glob entry would not help: Hermes matches globs only against a command with no `&&`,
 `;`, `|` or heredoc. The deny rules and Hermes' hard floor (deleting `/`, a system directory or the home directory, `sudo`) are checked first and still apply. `default` has no allowlist.
 
-## Hermes' own skill edits
+## Managed and learned skills
 
-Hermes improves its skills as it works, and the owner wants those edits kept. Two pieces make that safe:
+Since 2026-11-29 (plan `hermes-coordination-rework`) skills fall into two groups:
+
+| Group   | Skills                                                                                              | Who changes them                           | How                                                                                        |
+| ------- | --------------------------------------------------------------------------------------------------- | ------------------------------------------ | ------------------------------------------------------------------------------------------ |
+| Managed | every skill in `hermes.profileSkills`, plus the built-in `github` and `sdlc-review` (both profiles) | the owner, in git                          | locked with `hermes curator lock` at every start                                           |
+| Learned | every other skill: other built-in skills, and skills the background review creates                  | Hermes, after the owner approves each edit | `skills.write_approval: true`; the curator stales and archives the ones the review created |
+
+The managed skills are how the profiles behave. Both souls say they win over any other skill that asks for more checks or process.
+
+How seeding and the weekly sync work (they date from before the lock and still apply to any seeded skill that differs from git):
 
 - **The seeder keeps them.** `skills-seeder` records the sha256 of each skill file (`SKILL.md` or a file in `references/`) it writes from git, under `/opt/data/.skill-seed`, outside
   the skills directory. At the next start a copy with that hash was not edited and takes the git version, so changes made in git deploy as usual. A copy with another hash holds
@@ -217,13 +226,25 @@ Limits: a change made in git to a file that Hermes has edited does not reach Her
 would undo that git change: edit the PR, or tell Hermes about the change and close it.
 Different edits of one skill in two profiles, and files other than `SKILL.md` and `references/*`, are listed in the job's output but left out of the patch.
 
-**Locked skills.** The skills in `hermes.lockedSkills` (`run-plan` for `default`, `implement-task` for `worker`) are the contract between orchestrator and worker, so Hermes may
-not edit them: the init container `skill-lock-seeder` runs `hermes curator lock <skill>` for each at every start, and `skill_manage`, file writes and the terminal then refuse to
-change them, in normal turns and in the background review alike. The review puts a suggested change in its summary instead. Change these skills in git only. The lock lives in the
-profile's `skills/.usage.json`. Taking a name off the list does not unlock it: run `hermes curator unlock <skill>` (with `HERMES_HOME` set to the profile directory) in the pod.
-Why: the self-edits of `spec-author` only ever added evidence rules, about 3.5K characters and a 7K reference in two weeks, and those rules went into every card it wrote.
+**Locked skills.** The init container `skill-lock-seeder` runs `hermes curator lock <skill>` for every name in `hermes.lockedSkills` at each start. `skill_manage`, file
+writes and the terminal then refuse to change those skills, in normal turns and in the background review alike; the review puts a suggested change in its summary instead.
+The lock lives in the profile's `skills/.usage.json`. Taking a name off the list does not unlock it: run `hermes curator unlock <skill>` (with `HERMES_HOME` set to the profile
+directory) in the pod. A locked built-in skill still gets upstream updates from `hermes update` as long as it is unmodified.
 
-A skill removed from `hermes.profileSkills` stays on the volume, and Hermes keeps loading it, until its directory is deleted by hand (after the rework: `skills/spec-author`).
+Why the built-in `github` and `sdlc-review` are managed too: the background review patches the skill that was loaded during the turn, otherwise the nearest general one,
+whatever its source. The curator only manages skills the review created itself (`created_by: agent`) and never touches the others. On 2026-11-28 the `default` copies held
+review-added evidence rules (12 and 6 patches, and a 9.9K `references/renovate-verification.md` in `github`) next to the `spec-author` ones (45 patches, a 7K reference), and
+those rules went into every card it wrote. An edited built-in skill also counts as user-modified, so `hermes update` stops refreshing it. `hermes skills reset <name> --restore`
+puts the image's copy back (run it before the lock, as in task T4 of the plan).
+
+**Learned skills.** With `skills.write_approval: true`, every `skill_manage` write, from a chat turn or the background review, is staged under
+`<HERMES_HOME>/pending/skills/<id>.json` instead of being written. For `default`, review them in Discord: `/skills pending`, `/skills diff <id>`, `/skills approve <id>|all`,
+`/skills reject <id>|all`. The worker has no chat: its staged edits sit in `/opt/data/profiles/worker/pending/skills/`; read them there, or run an interactive `hermes` session in
+the pod with `HERMES_HOME=/opt/data/profiles/worker` and use the same slash commands. The gate covers `skill_manage` only, which is the one write path to the skill files here
+(the file toolset is disabled and the terminal runs in the Coder workspace). Every skill change is also logged: `hermes curator ledger`, and `hermes curator rollback <entry-id>`
+undoes one.
+
+A skill removed from `hermes.profileSkills` stays on the volume, and Hermes keeps loading it, until its directory is deleted by hand (after this rework: `skills/spec-author`).
 
 ## Daily Renovate run
 
