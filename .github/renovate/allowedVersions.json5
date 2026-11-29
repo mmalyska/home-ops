@@ -44,5 +44,17 @@
         "ghcr.io/siderolabs/kubelet",
       ],
     },
+    {
+      // 0.37.2 operator adds -prefix=/host to an existing GPU plugin DaemonSet
+      // but keeps its old /dev/dri mounts, so the plugin registers no GPUs.
+      // Drop this rule once intel/intel-device-plugins-for-kubernetes#2416 is fixed.
+      description: "Skip Intel device plugins 0.37.2 (GPU plugin registers no devices on upgrade)",
+      matchDatasources: ["helm"],
+      allowedVersions: "!/^0\\.37\\.2$/",
+      matchPackageNames: [
+        "intel-device-plugins-operator",
+        "intel-device-plugins-gpu",
+      ],
+    },
   ],
 }
