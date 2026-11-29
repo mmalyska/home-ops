@@ -623,10 +623,11 @@ resource "kubernetes_deployment_v1" "workspace" {
 
           # 3 Gi request = limit. ephemeral-storage sits above the emptyDir limits below
           # (20 Gi cache + 5 Gi tmp + 64 Mi signing) plus margin, so an emptyDir over its limit evicts
-          # the pod on purpose and nothing else does. CPU request is a starting point (T9).
+          # the pod on purpose and nothing else does. CPU request 100m: over 7 days to 2026-11-29 the
+          # workspaces used p95 <= 6m with peaks to ~350m, which the 2-core limit covers.
           resources {
             requests = {
-              cpu                 = "500m"
+              cpu                 = "100m"
               memory              = "3Gi"
               "ephemeral-storage" = "30Gi"
             }
