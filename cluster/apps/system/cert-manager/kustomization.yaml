@@ -9,6 +9,7 @@ resources:
   - https://github.com/cert-manager/cert-manager/releases/download/v1.21.3/cert-manager.yaml
   - resources/api-token-externalsecret.yaml
   - resources/lets-encrypt-dns01-cf.yaml
+  - resources/servicemonitor.yaml
 
 patches:
   - target:

@@ -52,6 +52,8 @@ expect "cilium kube-proxy-replacement" true "$cfg | .[\"kube-proxy-replacement\"
 expect "cilium ipam" kubernetes "$cfg | .ipam"
 expect "cilium API host" localhost "$agent_env | select(.name == \"KUBERNETES_SERVICE_HOST\") | .value"
 expect "cilium API port" 7445 "$agent_env | select(.name == \"KUBERNETES_SERVICE_PORT\") | .value"
+expect "cilium hubble TLS (certgen, cert-manager is not installed yet)" hubble-generate-certs \
+  'select(.kind == "CronJob") | .metadata.name'
 expect "coredns service IP" 10.96.0.10 'select(.kind == "Service" and .metadata.name == "kube-dns") | .spec.clusterIP'
 expect "kubelet-csr-approver bypass DNS" true \
   'select(.kind == "Deployment" and .metadata.name == "kubelet-csr-approver") | .spec.template.spec.containers[0].env[] | select(.name == "BYPASS_DNS_RESOLUTION") | .value'

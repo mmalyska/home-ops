@@ -105,11 +105,12 @@ before phase 4 so the cluster does not depend on someone remembering the date.
   - Migration: the chart stops rendering the `hubble-generate-certs` CronJob and Job; with `prune: false` they must be
     deleted by hand afterwards (consent). The `ignoreDifferences` entries in `cluster/apps/core/cilium/app-config.yaml`
     for `hubble-server-certs`, `hubble-relay-client-certs`, `hubble-ca-cert` and `cilium-ca` may no longer be needed.
-- [ ] **1c.2 Change.** Values, issuer objects, helmfile override and `app-config.yaml` cleanup as decided in 1c.1.
+- [x] **1c.2 Change.** (Done on `feat/cilium-hubble-certmanager`, on top of the bootstrap helmfile fix
+      `fix/bootstrap-helmfile-values`: that fix was needed first, see plan.md "Progress".) Values, issuer objects, helmfile override and `app-config.yaml` cleanup as decided in 1c.1.
       Done when: `helm template` of the cilium app renders `Certificate` objects for the server and relay client
       certificates and no `certgen` CronJob; the helmfile render (bootstrap path) still succeeds without cert-manager
       CRDs; `task lint:manifests -- cilium` and `task lint:manifests -- cert-manager` are clean.
-- [ ] **1c.3 Alert.** Add a `PrometheusRule` in `cluster/apps/system/prometheus-stack/templates/` that fires when any
+- [x] **1c.3 Alert.** (Done: `prometheusrule-certificates.yaml`, 5 promtool tests, cert-manager ServiceMonitor.) Add a `PrometheusRule` in `cluster/apps/system/prometheus-stack/templates/` that fires when any
       cert-manager certificate expires within 30 days (`certmanager_certificate_expiration_timestamp_seconds - time()`)
       or is not Ready (`certmanager_certificate_ready_status{condition="False"}`) for an hour. Check first that
       cert-manager metrics are scraped. Add a promtool rule test if the app has them.
@@ -117,9 +118,18 @@ before phase 4 so the cluster does not depend on someone remembering the date.
       certificates are re-issued by cert-manager from a new CA; the relay may lose its agent connections for up to a
       few minutes until both sides have the new certificates; pod networking and metrics are unaffected. Rollback:
       revert; the certgen Job then issues certificates again (delete the cert-manager-made Secrets first, consent)."
-- [ ] **1c.5 Verify (read-only).** `kubectl -n kube-system get certificate` all Ready; relay log shows `Connected` to all
-      four agents; the new alert rule is loaded (`/api/v1/rules`); then, with consent, delete the old CronJob and Job.
-- [ ] **1c.6 Docs.** Update the "Hubble TLS" paragraph in `docs/src/general/network.md` to the cert-manager setup.
+- [ ] **1c.5 Verify (read-only), then clean up (consent).** `kubectl -n kube-system get certificate` all Ready;
+      `hubble-server-certs` and `hubble-relay-client-certs` carry cert-manager annotations; relay log shows `Connected`
+      to all four agents; Prometheus has `certmanager_*` series and the `certificate-alerts` rules are loaded. Then,
+      with the owner's consent, delete the `certgen` leftovers (the app has `prune: false`):
+
+  ```sh consent-gated
+  kubectl -n kube-system delete cronjob,job -l k8s-app=hubble-generate-certs
+  kubectl -n kube-system delete serviceaccount,role,rolebinding hubble-generate-certs
+  kubectl -n kube-system delete secret cilium-ca
+  ```
+
+- [x] **1c.6 Docs.** (Done: `docs/src/general/network.md` "Hubble TLS", `docs/src/k8s/bootstrap.md` "Hubble TLS after bootstrap".) Update the "Hubble TLS" paragraph in `docs/src/general/network.md` to the cert-manager setup.
 
 ## Phase 1b: Hubble UI behind Keycloak (separate PR, after phase 1 is live)
 

@@ -247,14 +247,18 @@ hubble observe --verdict DROPPED --last 100
 hubble observe -n <namespace> --protocol dns --last 100
 ```
 
-**Hubble TLS.** Hubble's gRPC (agents to relay) uses certificates from the chart's `hubble-generate-certs` CronJob
-(`certgen`, every four months): 1-year leaves signed by the CA in Secret `kube-system/cilium-ca` (3 years). `certgen`
-never renews that CA, and it refuses a leaf that would outlive the CA, so **from one year before the CA expires every
-renewal fails** (`KubeJobFailed`). The CA was replaced on 2026-11-30 and runs until about 2029-11-30. To replace it
-(credential rotation, needs consent and a backup of the Secret): delete Secret `cilium-ca` and the failed
-`hubble-generate-certs-*` Job; ArgoCD recreates the Job, which makes a new CA and re-issues the certificates. Agents
-reload the server certificates without a restart. A move to cert-manager is planned
-(`.plans/cilium-observability-egress/`, phase 1c).
+**Hubble TLS.** Hubble's gRPC (agents to relay, and later the UI) uses certificates from cert-manager. The cilium app
+(`cluster/apps/core/cilium/templates/hubble-ca.yaml`) holds a namespaced self-signed `Issuer`, a 10-year CA
+`Certificate` `hubble-ca` and the `Issuer` `hubble-ca-issuer`; the chart (`hubble.tls.auto.method: certmanager`)
+requests the 1-year leaves `hubble-server-certs` and `hubble-relay-client-certs` from it, and cert-manager renews them
+after two thirds of their life. The CA keeps its private key across renewals (`rotationPolicy: Never`), so certificates
+signed before a CA renewal stay trusted. Agents and relay reload renewed certificates without a restart. Expiry and
+not-Ready certificates alert (`prometheusrule-certificates.yaml`). At bootstrap, before cert-manager exists, the
+chart's `certgen` CronJob issues the certificates instead (`docs/src/k8s/bootstrap.md`).
+
+Until 2026-12 the CronJob was used all the time. Its CA (`kube-system/cilium-ca`, 3 years) is never renewed, and
+`certgen` refuses a leaf that would outlive it, so from one year before the CA expired every renewal failed; that
+happened on 2026-11-30 and the CA was replaced by hand (`.plans/cilium-observability-egress/evidence.md`).
 
 ## MQTT and Zigbee2MQTT
 

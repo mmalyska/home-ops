@@ -129,6 +129,26 @@ Until 2026-11-30 the helmfile could not run: `CLUSTER_DIR` was never exported, t
 were passed wrapped, and the CoreDNS release was gone while `kubelet-csr-approver` still needed it. No bootstrap had
 run since those changes.
 
+### Hubble TLS after bootstrap
+
+The cilium app issues Hubble's certificates with cert-manager, which is not there when the helmfile runs, so the
+helmfile overrides `hubble.tls.auto.method` to `cronJob` and `certgen` issues them first. When ArgoCD takes over:
+
+1. If the `cilium` app's first auto-sync failed because the cert-manager CRDs (`Certificate`, `Issuer`) did not exist
+   yet, sync it by hand once the `cert-manager` app is Healthy: ArgoCD does not retry an auto-sync of the same
+   revision after its five retries.
+2. Check `kubectl -n kube-system get certificate`: `hubble-ca`, `hubble-server-certs` and `hubble-relay-client-certs`
+   Ready.
+3. Delete the bootstrap `certgen` objects. The app no longer renders them and does not prune, and a leftover CronJob
+   would overwrite cert-manager's Secrets every four months. The CronJob and its Jobs share the label
+   `k8s-app=hubble-generate-certs`; the RBAC objects only the name (list with `get` before deleting):
+
+   ```sh
+   kubectl -n kube-system delete cronjob,job -l k8s-app=hubble-generate-certs
+   kubectl -n kube-system delete serviceaccount,role,rolebinding hubble-generate-certs
+   kubectl -n kube-system delete secret cilium-ca
+   ```
+
 ### 3. Check Rook Ceph storage
 
 Rook Ceph auto-syncs like every other app, with `prune` off, so there is no manual gate: as soon as
@@ -209,6 +229,7 @@ disks are ready when the CephCluster resource is first reconciled.
 - [ ] `kubectl get nodes` — all 3 nodes `Ready`
 - [ ] `task argocd:login` — ArgoCD accessible with local admin
 - [ ] Rook Ceph operator + cluster synced (`task bootstrap:rook-sync` if the auto-sync failed)
+- [ ] Hubble certificates Ready from cert-manager and bootstrap `certgen` objects deleted ("Hubble TLS after bootstrap")
 - [ ] `kubectl -n rook-ceph get cephcluster` — CephCluster status `HEALTH_OK`
 - [ ] Keycloak deployed and realm/client configured
 - [ ] `task argocd:login` — SSO login works

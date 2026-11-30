@@ -93,6 +93,12 @@ Details, checks and rollback per task are in [tasks.md](tasks.md).
   Remaining: the cilium app is OutOfSync only because the orphaned old Job `hubble-generate-certs-77a6ab45b1` is no
   longer rendered and the app does not prune; deleted with the owner's consent the same day (task 1.9), app Synced. Phase 1c removes the CA expiry problem for good (D10).
 
+- 2026-11-30, phase 1c: writing the bootstrap override showed the bootstrap helmfile could not run at all (no
+  `CLUSTER_DIR` exported, paths without `apps/`, wrapper values passed unwrapped so every setting was ignored, CoreDNS
+  release missing while `kubelet-csr-approver` needed it, so ArgoCD would have had no DNS). Owner chose a separate fix
+  PR first (`fix/bootstrap-helmfile-values`, with `task lint:bootstrap` in CI); phase 1c builds on it. The phase 1c
+  render changes no pod template, so its merge restarts no Cilium pod; only the certificate Secrets are rewritten.
+
 ## Phase 1c design (task 1c.1, 2026-11-30)
 
 Facts it rests on: chart 1.20.5 `templates/hubble/tls-certmanager/` renders a `Certificate` for `hubble-server-certs`

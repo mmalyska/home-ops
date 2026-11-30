@@ -1,0 +1,49 @@
+---
+# cert-manager certificates: renewal stopped or a certificate is not Ready. Metrics come from the ServiceMonitor in
+# cluster/apps/system/cert-manager/resources/servicemonitor.yaml. Let's Encrypt and the Bitwarden leaf renew 30 days
+# before expiry and the Hubble leaves after two thirds of a year, so 21 days left means renewal has failed for days.
+# Tests: tests/certificates.promtool.yaml.
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: certificate-alerts
+  namespace: monitoring
+  labels:
+    app: kube-prometheus-stack
+    release: prometheus-stack
+spec:
+  groups:
+    - name: cert-manager.certificates
+      rules:
+        - alert: CertManagerCertificateExpiringSoon
+          expr: (max by (name, namespace) (certmanager_certificate_expiration_timestamp_seconds) - time()) < 21 * 86400
+          for: 1h
+          labels:
+            severity: warning
+          annotations:
+            summary: 'Certificate {{`{{ $labels.namespace }}/{{ $labels.name }}`}} expires in under 21 days'
+            description: 'cert-manager has not renewed {{`{{ $labels.namespace }}/{{ $labels.name }}`}}; {{`{{ $value | humanizeDuration }}`}} left. Check `kubectl -n {{`{{ $labels.namespace }}`}} describe certificate {{`{{ $labels.name }}`}}` and the cert-manager logs.'
+        - alert: CertManagerCertificateExpiringSoon
+          expr: (max by (name, namespace) (certmanager_certificate_expiration_timestamp_seconds) - time()) < 7 * 86400
+          for: 1h
+          labels:
+            severity: critical
+          annotations:
+            summary: 'Certificate {{`{{ $labels.namespace }}/{{ $labels.name }}`}} expires in under 7 days'
+            description: 'cert-manager has not renewed {{`{{ $labels.namespace }}/{{ $labels.name }}`}}; {{`{{ $value | humanizeDuration }}`}} left. Check `kubectl -n {{`{{ $labels.namespace }}`}} describe certificate {{`{{ $labels.name }}`}}` and the cert-manager logs.'
+        - alert: CertManagerCertificateNotReady
+          expr: max by (name, namespace) (certmanager_certificate_ready_status{condition="False"}) == 1
+          for: 1h
+          labels:
+            severity: warning
+          annotations:
+            summary: 'Certificate {{`{{ $labels.namespace }}/{{ $labels.name }}`}} is not Ready'
+            description: 'cert-manager reports {{`{{ $labels.namespace }}/{{ $labels.name }}`}} not Ready for over an hour. Check `kubectl -n {{`{{ $labels.namespace }}`}} describe certificate {{`{{ $labels.name }}`}}`.'
+        - alert: CertManagerMetricsAbsent
+          expr: absent(certmanager_clock_time_seconds)
+          for: 30m
+          labels:
+            severity: warning
+          annotations:
+            summary: 'No cert-manager metrics'
+            description: 'Prometheus has no cert-manager metrics for 30 minutes, so the certificate alerts cannot fire. Check the cert-manager ServiceMonitor and pod.'
