@@ -67,6 +67,14 @@ allow-all, so the nodes reach the QNAP (NFS) and AdGuard (DNS) on VLAN 50
 with no explicit policy. DHCP is disabled on VLAN 48 — every node address is
 static in its Talos config.
 
+The node switch ports (USW Flex 2.5G 8, ports 1–4 for mc1, mc2, mc3, nv1) carry
+Cluster (48) untagged with tagged VLAN management **Block All** (since
+2026-11-30). Nothing in the cluster uses a tagged VLAN, and with tagged VLANs
+passed a privileged pod could open a VLAN sub-interface and reach IoT or Guest
+at layer 2 past the firewall. Cilium counts any tagged frame that still
+arrives as a `VLAN_FILTERED` drop (`hubble_drop_total`), so a non-zero rate
+there means a port lost this setting.
+
 > **Every static host must use a `/24` mask.** These subnets were once one
 > flat `192.168.48.0/22`. A host left on `/22` treats `192.168.48.0`–
 > `192.168.51.255` as on-link and ARPs for off-VLAN peers instead of routing

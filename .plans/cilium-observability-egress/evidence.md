@@ -50,3 +50,22 @@ Run by the owner through `cilium hubble port-forward`; summarised here (no MAC a
   interface has no IPv6 (IPv6 is off in Cilium): `home-assistant` (`ha-home-assistant`), `esphome` (`ha-esphome`) and
   `hubble-relay` at start. Harmless: Home Assistant and ESPHome do mDNS on their macvlan `net1`.
 - No drop from a policy verdict appeared in this sample.
+
+## Switch ports: tagged VLANs blocked (2026-11-30)
+
+The owner set Native VLAN Cluster (48) and Tagged VLAN Management "Block All" on USW Flex 2.5G 8 ports 1 (mc1),
+2 (mc2), 3 (mc3) and 4 (nv1), no port profile. Port mapping from unpoller client metrics (`sw_name`, `sw_port`).
+
+| Node | `VLAN_FILTERED` drops per minute before | After                  |
+| ---- | --------------------------------------- | ---------------------- |
+| mc1  | 350-600                                 | 0 from about 20:52 UTC |
+| mc2  | 110-160                                 | 0 from about 20:57 UTC |
+| mc3  | 360-630                                 | 0 from about 20:57 UTC |
+| nv1  | 105-155                                 | 0 from about 20:57 UTC |
+
+- The change takes about two minutes to reach the switch after saving (UniFi provisioning); mc1 still showed the
+  old rate right after the save.
+- After the change: all four nodes Ready; all six Multus macvlan pods (AdGuard primary and replica, ESPHome, Home
+  Assistant, Matter server, Music Assistant) Ready with no restarts; UniFi still sees the macvlan addresses on the
+  node ports in VLAN 48; no Cilium or node-exporter target down; no new alert.
+- Remaining drops are the harmless IPv6 `UNSUPPORTED_L3_PROTOCOL` from pods (see above).
