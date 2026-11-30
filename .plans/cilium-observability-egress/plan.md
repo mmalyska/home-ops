@@ -6,7 +6,7 @@ topology: SOLO
 base_sha: 9069e6569f94f8ab08ffcfe6214a3aae3d2664e3
 branch: fix/hubble-ui-client-role
 worktree: .worktrees/fix/hubble-ui-client-role
-pr: "#6521, #6522, #6523, #6524, #6526, #6527, #6528"
+pr: "#6521, #6522, #6523, #6524, #6526, #6527, #6528, #6529"
 started: 2026-11-30
 updated: 2026-11-30
 ---
