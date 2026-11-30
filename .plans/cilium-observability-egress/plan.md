@@ -4,8 +4,8 @@ owner: repository owner
 profile: STANDARD
 topology: SOLO
 base_sha: 9069e6569f94f8ab08ffcfe6214a3aae3d2664e3
-branch: feat/cilium-metrics-hubble-relay
-worktree: .worktrees/feat/cilium-metrics-hubble-relay
+branch: docs/cilium-plan-hubble-tls
+worktree: .worktrees/docs/cilium-plan-hubble-tls
 pr: "#6521, #6522"
 started: 2026-11-30
 updated: 2026-11-30
@@ -53,17 +53,19 @@ needs the owner's consent at merge time (GITOPS_TRIGGER), with the impact statem
 | D7  | Tetragon runs log-only (`Post` actions, no `Sigkill`/`Override`) for at least 3 weeks; enforcement is a separate owner decision                                         | Kill rules can break workloads; the pilot must show the `sandboxd` interaction is sound first                                                                                                  |
 | D8  | Not doing: mutual auth (SPIRE), WireGuard/IPsec or ztunnel encryption, Cilium Gateway API, traffic management, BGP, ClusterMesh, native routing                         | Solve problems this single-owner, single-LAN cluster does not have, or cost nv1 memory; native routing stays a possible later TODO item                                                        |
 | D9  | L7 HTTP visibility only for LiteLLM, optional, after phase 1                                                                                                            | Uses the already-running Envoy; L7 redirect has streaming risk (see risks)                                                                                                                     |
+| D10 | Hubble TLS moves from the chart's `certgen` CronJob to cert-manager (phase 1c), with a long-lived CA and an expiry alert                                                | `certgen` never renews its CA: from one year before CA expiry every leaf issuance fails (seen 2026-11-30). cert-manager is already in the cluster and renews leaves on its own                 |
 
 ## Phases
 
-| Phase | Deliverable                                                           | PR    |
-| ----- | --------------------------------------------------------------------- | ----- |
-| 1     | Metrics, ServiceMonitors, dashboards, Hubble relay, `hubble` CLI task | #6522 |
-| 1b    | Hubble UI with Keycloak sign-in on `envoy-internal`                   | —     |
-| 2     | (optional) L7 HTTP visibility on LiteLLM ingress                      | —     |
-| 3     | Egress `CiliumNetworkPolicy` for workspaces and LiteLLM               | —     |
-| 4     | Tetragon pilot, log-only, workspace namespaces, events to Loki        | —     |
-| 5     | Docs, skill update, archive                                           | —     |
+| Phase | Deliverable                                                                    | PR    |
+| ----- | ------------------------------------------------------------------------------ | ----- |
+| 1     | Metrics, ServiceMonitors, dashboards, Hubble relay, `hubble` CLI task          | #6522 |
+| 1b    | Hubble UI with Keycloak sign-in on `envoy-internal`                            | —     |
+| 1c    | Hubble TLS from cert-manager instead of the `certgen` CronJob, CA expiry alert | —     |
+| 2     | (optional) L7 HTTP visibility on LiteLLM ingress                               | —     |
+| 3     | Egress `CiliumNetworkPolicy` for workspaces and LiteLLM                        | —     |
+| 4     | Tetragon pilot, log-only, workspace namespaces, events to Loki                 | —     |
+| 5     | Docs, skill update, archive                                                    | —     |
 
 Details, checks and rollback per task are in [tasks.md](tasks.md).
 
@@ -78,6 +80,18 @@ Details, checks and rollback per task are in [tasks.md](tasks.md).
   chart's pod affinity to a cilium agent, so it is repeated).
 - Phase 1 render diff: agent DaemonSet pod template gains host ports 9962 and 9965 (the agent rolls); operator loses its
   `prometheus.io` annotations; `cilium-envoy` unchanged; the hubble cert Job gets a new name hash (relay certificates).
+- 2026-11-30, phase 1 live (#6522 merged): agents rolled on all four nodes within a minute. Metrics, ServiceMonitors and
+  dashboards work; numbers in [evidence.md](evidence.md). `hubble-relay` stayed in ContainerCreating: the new
+  `hubble-generate-certs` Job failed because the `cilium-ca` CA (created about three years earlier, expiring
+  2027-11-21) had less than the 1-year leaf validity left, and `certgen` refuses a leaf that outlives its CA. The
+  scheduled renewals on 2027-01-01 and 2027-05-01 would have failed the same way and the Hubble server certificates
+  would have expired around 2027-09-01, so the relay only surfaced it early.
+- 2026-11-30, CA replaced with the owner's consent (DESTRUCTIVE class, owner took the backup of `cilium-ca`): deleted
+  Secret `cilium-ca` and the failed Job; ArgoCD recreated the Job, which generated a new 3-year CA (until about
+  2029-11-30) and new 1-year `hubble-server-certs` and `hubble-relay-client-certs`. The agents reloaded the server
+  certificates without a restart; the relay connected over TLS to all four agents; the cilium app is Healthy.
+  Remaining: the cilium app is OutOfSync only because the orphaned old Job `hubble-generate-certs-77a6ab45b1` is no
+  longer rendered and the app does not prune (task 1.9). Phase 1c removes the CA expiry problem for good (D10).
 
 ## Risks
 
@@ -85,6 +99,9 @@ Details, checks and rollback per task are in [tasks.md](tasks.md).
   route only, OIDC on every request, owner-only authorization (D3). If claim-based authorization is not available for
   OIDC in Envoy Gateway v1.10, the Keycloak client restriction is the only gate; plan.md records which is in force.
 - **OIDC dependency.** If Keycloak is down, the UI is unreachable; the `hubble` CLI over a port-forward still works.
+- **Hubble TLS CA expiry.** With the `certgen` method the CA is never renewed; issuance starts failing one year before
+  it expires (next time from about 2028-11-30). `KubeJobFailed` fires 15 minutes after a failed renewal Job, and nothing
+  watches the CA date itself. Phase 1c fixes both.
 - **Agent restart on values change.** A Cilium values change rolls the agent DaemonSet. Pod traffic continues during an
   agent restart (BPF maps persist), but FQDN policies briefly lose DNS proxying. Merge outside busy hours.
 - **ServiceMonitor render under ArgoCD and bootstrap.** The chart checks for the monitoring CRDs via Capabilities;

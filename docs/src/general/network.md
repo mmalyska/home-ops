@@ -239,6 +239,15 @@ hubble observe --verdict DROPPED --last 100
 hubble observe -n <namespace> --protocol dns --last 100
 ```
 
+**Hubble TLS.** Hubble's gRPC (agents to relay) uses certificates from the chart's `hubble-generate-certs` CronJob
+(`certgen`, every four months): 1-year leaves signed by the CA in Secret `kube-system/cilium-ca` (3 years). `certgen`
+never renews that CA, and it refuses a leaf that would outlive the CA, so **from one year before the CA expires every
+renewal fails** (`KubeJobFailed`). The CA was replaced on 2026-11-30 and runs until about 2029-11-30. To replace it
+(credential rotation, needs consent and a backup of the Secret): delete Secret `cilium-ca` and the failed
+`hubble-generate-certs-*` Job; ArgoCD recreates the Job, which makes a new CA and re-issues the certificates. Agents
+reload the server certificates without a restart. A move to cert-manager is planned
+(`.plans/cilium-observability-egress/`, phase 1c).
+
 ## MQTT and Zigbee2MQTT
 
 The MQTT broker is Eclipse Mosquitto (`home-automation/mosquitto`, namespace `ha-mosquitto`). It is exposed on `192.168.48.26:1883` (`mqtt.PRIVATE_DOMAIN`) for LAN clients; in-cluster clients use `mosquitto.ha-mosquitto.svc.cluster.local:1883`. Users (Home Assistant, Zigbee2MQTT) come from Bitwarden and the password file is generated at pod start; messages are persisted on a PVC. It replaced RabbitMQ's MQTT plugin because RabbitMQ never sends retained messages to wildcard subscriptions, so Home Assistant lost all MQTT-discovered entities (Zigbee2MQTT devices) after every restart.
