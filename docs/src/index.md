@@ -23,7 +23,7 @@ In this repo I'm focusing on:
 | Component | Purpose |
 | --------- | ------- |
 | [ArgoCD](https://argo-cd.readthedocs.io) | GitOps continuous delivery with ApplicationSets |
-| [Cilium](https://cilium.io) | CNI, kube-proxy replacement, L2 load balancer announcements |
+| [Cilium](https://cilium.io) | CNI, kube-proxy replacement, L2 load balancer announcements, Hubble flow metrics and relay |
 | [Envoy Gateway](https://gateway.envoyproxy.io) | Kubernetes Gateway API — external (192.168.48.20) and internal (192.168.48.21) gateways |
 | [Cloudflared](https://github.com/cloudflare/cloudflared) | Cloudflare Tunnel client for external gateway access |
 | [cert-manager](https://cert-manager.io) | Automated TLS certificates (Cloudflare DNS01) |

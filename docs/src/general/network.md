@@ -221,6 +221,24 @@ kubectl get ciliumloadbalancerippool -o custom-columns=NAME:.metadata.name,BLOCK
 
 Also grep the repo (`grep -rn "192.168.48.XX" cluster provision docs`) for static references, and ping the address from a VLAN 48 host. Anything not in the table above and not seen in these checks (a device with a static IP or a DHCP reservation in UniFi) can still clash: check UniFi's client list for the VLAN.
 
+## Cilium observability
+
+Cilium (`cluster/apps/core/cilium/values.yaml`) exports metrics from the agent (`:9962`, a host port on every node),
+the operator (`:9963`), `cilium-envoy`, Hubble (`:9965`, host port) and Hubble relay, each with a ServiceMonitor in
+`kube-system`. Hubble metrics carry namespace labels only, never pod names, to keep the series count low; add a
+pod-level context only for a specific investigation. The chart ships the Cilium, operator and Hubble Grafana
+dashboards as ConfigMaps labelled `grafana_dashboard: "1"`, which the Grafana sidecar picks up from any namespace.
+
+Hubble relay (Deployment `hubble-relay`, kept off nv1) serves flows for the whole cluster. There is no Hubble UI yet
+(planned behind Keycloak sign-in, `.plans/cilium-observability-egress/`). To read flows, the owner runs, in the
+elevated session:
+
+```sh
+cilium hubble port-forward &
+hubble observe --verdict DROPPED --last 100
+hubble observe -n <namespace> --protocol dns --last 100
+```
+
 ## MQTT and Zigbee2MQTT
 
 The MQTT broker is Eclipse Mosquitto (`home-automation/mosquitto`, namespace `ha-mosquitto`). It is exposed on `192.168.48.26:1883` (`mqtt.PRIVATE_DOMAIN`) for LAN clients; in-cluster clients use `mosquitto.ha-mosquitto.svc.cluster.local:1883`. Users (Home Assistant, Zigbee2MQTT) come from Bitwarden and the password file is generated at pod start; messages are persisted on a PVC. It replaced RabbitMQ's MQTT plugin because RabbitMQ never sends retained messages to wildcard subscriptions, so Home Assistant lost all MQTT-discovered entities (Zigbee2MQTT devices) after every restart.

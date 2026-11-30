@@ -11,14 +11,14 @@ bootstrap helmfile `provision/talos/apps/helmfile.yaml`). The cilium ArgoCD app 
 
 ## Phase 1: metrics, dashboards, Hubble relay
 
-- [ ] **1.1 Check chart keys.** Run `helm show values cilium/cilium --version 1.20.5` (repo `https://helm.cilium.io/`)
+- [x] **1.1 Check chart keys.** (Done, findings in plan.md "Progress".) Run `helm show values cilium/cilium --version 1.20.5` (repo `https://helm.cilium.io/`)
       and confirm the keys used in 1.2 exist: `prometheus.serviceMonitor.{enabled,trustCRDsExist}`,
       `operator.prometheus.serviceMonitor.enabled`, `envoy.prometheus.serviceMonitor.enabled`,
       `hubble.metrics.{enabled,serviceMonitor.enabled,enableOpenMetrics}`, `hubble.relay.*`, `dashboards.*`,
       `hubble.metrics.dashboards.*`, `hubble.ui.*` (resources, affinity; the chart offers an Ingress only, no
       HTTPRoute), and whether `hubble.export.static.filePath` accepts `stdout`.
       Done when: each key is confirmed or its replacement is written into this file.
-- [ ] **1.2 Values change.** In `cluster/apps/core/cilium/values.yaml` merge into the existing keys (do not duplicate
+- [x] **1.2 Values change.** In `cluster/apps/core/cilium/values.yaml` merge into the existing keys (do not duplicate
       `operator:`, `envoy:` or `hubble:`):
 
   - `prometheus.enabled: true`, `prometheus.serviceMonitor.enabled: true`, `trustCRDsExist: true`
@@ -35,7 +35,7 @@ bootstrap helmfile `provision/talos/apps/helmfile.yaml`). The cilium ArgoCD app 
   (after `helm dependency build`) renders four ServiceMonitors (agent, operator, envoy, hubble), a `hubble-relay`
   Deployment without nv1 placement, dashboard ConfigMaps, and no `hubble-ui`.
 
-- [ ] **1.3 Grafana sidecar scope.** In `cluster/apps/system/prometheus-stack/values.yaml` check that the Grafana
+- [x] **1.3 Grafana sidecar scope.** (Done: sidecar label `grafana_dashboard`, value `1`, namespace ALL; no change.) In `cluster/apps/system/prometheus-stack/values.yaml` check that the Grafana
       dashboard sidecar label matches what Cilium emits and that it searches `kube-system` (`searchNamespace`). If not,
       either set the Cilium dashboards' namespace/label to match or widen the sidecar. Optionally put them in a
       "Cilium" folder like the existing `ai` and `device` providers.
@@ -44,7 +44,7 @@ bootstrap helmfile `provision/talos/apps/helmfile.yaml`). The cilium ArgoCD app 
       `install:cli` (pinned version with a `# renovate: datasource=github-releases depName=cilium/hubble` comment,
       sha256 check, skip when an equal or newer client is installed).
       Done when: `task cilium:install` is idempotent locally and `task lint:all` shows no new findings.
-- [ ] **1.5 Checks.** `task lint:all`; `task lint:manifests -- cilium` (read the output, the task exits 0).
+- [x] **1.5 Checks.** `task lint:all`; `task lint:manifests -- cilium` (read the output, the task exits 0).
 - [ ] **1.6 PR.** Commit on the branch; push and open the PR only on the owner's instruction.
       Impact statement for the merge: "Rolls the cilium agent DaemonSet and operator on all four nodes (brief per-node
       agent restart, pod traffic continues); adds hubble-relay, ServiceMonitors and dashboards. Rollback: revert;

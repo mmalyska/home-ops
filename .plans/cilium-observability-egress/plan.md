@@ -1,11 +1,11 @@
 ---
-status: draft
+status: in-progress
 owner: repository owner
 profile: STANDARD
 topology: SOLO
 base_sha: 9069e6569f94f8ab08ffcfe6214a3aae3d2664e3
-branch: feat/cilium-observability-egress
-worktree: .worktrees/feat/cilium-observability-egress
+branch: feat/cilium-metrics-hubble-relay
+worktree: .worktrees/feat/cilium-metrics-hubble-relay
 pr: "#6521"
 started: 2026-11-30
 updated: 2026-11-30
@@ -66,6 +66,18 @@ needs the owner's consent at merge time (GITOPS_TRIGGER), with the impact statem
 | 5     | Docs, skill update, archive                                           | —   |
 
 Details, checks and rollback per task are in [tasks.md](tasks.md).
+
+## Progress
+
+- 2026-11-30: plan approved by the owner (plan PR #6521 merged). Phase 1 on `feat/cilium-metrics-hubble-relay`.
+- Phase 1 findings: every chart key exists in 1.20.5 (`dashboards`, `operator.dashboards`, `hubble.metrics.dashboards`,
+  `hubble.relay.prometheus.serviceMonitor` as well). The Grafana sidecar already watches `grafana_dashboard: "1"` in
+  all namespaces, which is Cilium's default, so `prometheus-stack` needs no change. `hubble.export.static.filePath`
+  documents no `stdout` option, so flow export to Loki stays out of scope. nv1's `nvidia.com/gpu` NoSchedule taint
+  already keeps the relay off it; the explicit node affinity is kept as a second guard (setting `affinity` replaces the
+  chart's pod affinity to a cilium agent, so it is repeated).
+- Phase 1 render diff: agent DaemonSet pod template gains host ports 9962 and 9965 (the agent rolls); operator loses its
+  `prometheus.io` annotations; `cilium-envoy` unchanged; the hubble cert Job gets a new name hash (relay certificates).
 
 ## Risks
 
