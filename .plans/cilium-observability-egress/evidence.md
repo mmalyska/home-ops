@@ -69,3 +69,18 @@ The owner set Native VLAN Cluster (48) and Tagged VLAN Management "Block All" on
   Assistant, Matter server, Music Assistant) Ready with no restarts; UniFi still sees the macvlan addresses on the
   node ports in VLAN 48; no Cilium or node-exporter target down; no new alert.
 - Remaining drops are the harmless IPv6 `UNSUPPORTED_L3_PROTOCOL` from pods (see above).
+
+## Phase 1c live check (2026-11-30, after #6526)
+
+| Item                                               | Result                                                                                                                                                                                                                     |
+| -------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| ArgoCD                                             | cilium synced at 21:39 UTC; cert-manager and prometheus-stack Synced and Healthy on the merge commit                                                                                                                       |
+| Issuers                                            | `hubble-selfsigned`, `hubble-ca-issuer` Ready                                                                                                                                                                              |
+| `hubble-ca`                                        | Ready; not after 2036-11-27, renewal 2035-11-28                                                                                                                                                                            |
+| `hubble-server-certs`, `hubble-relay-client-certs` | Ready; not after 2027-11-30, renewal 2027-08-01 (two thirds)                                                                                                                                                               |
+| Restarts                                           | none: agents and relay are the pods from 20:21 UTC, 0 restarts                                                                                                                                                             |
+| Relay                                              | no log lines after the switch; peer connections IDLE (normal without a client, READY during earlier `hubble observe`); the owner's `hubble observe --last 5` returned flows from several nodes, so the new handshakes work |
+| cert-manager metrics                               | `up{job="cert-manager"}` = 1; 12 certificates, each with its own `namespace` (`honorLabels`)                                                                                                                               |
+| Alert rules                                        | `cert-manager.certificates` loaded (4 rules); nearest expiry `bitwarden-tls-certs` at 33 days, renewed by cert-manager at 30                                                                                               |
+| Cleanup (owner)                                    | CronJob, Jobs, ServiceAccount, Role, RoleBinding `hubble-generate-certs` and Secret `cilium-ca` deleted; cilium app Synced and Healthy                                                                                     |
+| Side note                                          | the prometheus-stack sync replaced the Grafana pod although only a PrometheusRule was added; not investigated                                                                                                              |

@@ -4,8 +4,8 @@ owner: repository owner
 profile: STANDARD
 topology: SOLO
 base_sha: 9069e6569f94f8ab08ffcfe6214a3aae3d2664e3
-branch: feat/cilium-hubble-certmanager
-worktree: .worktrees/feat/cilium-hubble-certmanager
+branch: docs/cilium-plan-phase1c-live
+worktree: .worktrees/docs/cilium-plan-phase1c-live
 pr: "#6521, #6522, #6523, #6524, #6526"
 started: 2026-11-30
 updated: 2026-11-30
@@ -98,6 +98,11 @@ Details, checks and rollback per task are in [tasks.md](tasks.md).
   release missing while `kubelet-csr-approver` needed it, so ArgoCD would have had no DNS). Owner chose a separate fix
   PR first (`fix/bootstrap-helmfile-values`, with `task lint:bootstrap` in CI); phase 1c builds on it. The phase 1c
   render changes no pod template, so its merge restarts no Cilium pod; only the certificate Secrets are rewritten.
+
+- 2026-11-30, phase 1c live: #6525 (bootstrap helmfile fix) and #6526 merged. cert-manager issued the Hubble CA and
+  leaves within seconds; no Cilium or relay pod restarted; the relay served flows from several agents under the new
+  certificates; cert-manager is scraped and the certificate alerts are loaded. The owner deleted the `certgen`
+  leftovers and Secret `cilium-ca`; the cilium app is Synced and Healthy. Details in [evidence.md](evidence.md).
 
 ## Phase 1c design (task 1c.1, 2026-11-30)
 
