@@ -16,7 +16,7 @@ when_to_use: >
 
 | Component | Purpose |
 | --- | --- |
-| **Cilium** | CNI, kube-proxy replacement, L2 announcements for LoadBalancer IPs; Hubble metrics, relay and UI (Keycloak, group `hubble-admins`), see `docs/src/general/network.md` "Cilium observability" |
+| **Cilium** | CNI, kube-proxy replacement, L2 announcements for LoadBalancer IPs; Hubble metrics, relay and UI (Keycloak, client role `hubble-admins`), see `docs/src/general/network.md` "Cilium observability" |
 | **Envoy Gateway** | Kubernetes Gateway API — `envoy-external` (.20, internet via Cloudflare Tunnel) and `envoy-internal` (.21, home network only) |
 | **Cloudflared** | Cloudflare Tunnel client |
 | **external-dns (cloudflare)** | Publishes `controller: external` DNSEndpoints and `dns-controller` HTTPRoutes on `envoy-external` |

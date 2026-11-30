@@ -1,12 +1,13 @@
 ---
-# Keycloak sign-in in front of Hubble UI, limited to members of the Keycloak group `hubble-admins`.
+# Keycloak sign-in in front of Hubble UI, limited to users with the client role `hubble-admins` on the Keycloak client
+# `hubble-ui` (the same pattern as ArgoCD's `ArgoCDAdmins`).
 #
 # 1. oidc: unauthenticated requests go to Keycloak (realm `home`, client `hubble-ui`). forwardAccessToken passes the
 #    Keycloak access token to the next filter as `Authorization: Bearer`; refreshToken renews it (Keycloak access
 #    tokens last 5 minutes).
 # 2. jwt: validates that token against the realm's keys.
-# 3. authorization: deny unless the token's `groups` claim holds `hubble-admins`. The claim comes from a Group
-#    Membership mapper named `groups` on the client (full group path off, added to the access token).
+# 3. authorization: deny unless the token's `resource_access.hubble-ui.roles` claim holds `hubble-admins`. Keycloak
+#    puts client roles there in the access token by default; no mapper needed.
 #
 # Envoy Gateway runs the OAuth2 filter before JWT authentication, so the callback and logout paths are handled by
 # the OIDC filter first.
@@ -46,7 +47,7 @@ spec:
           jwt:
             provider: keycloak
             claims:
-              - name: groups
+              - name: resource_access.hubble-ui.roles # nested claim, dot-separated path
                 valueType: StringArray
                 values:
                   - hubble-admins
