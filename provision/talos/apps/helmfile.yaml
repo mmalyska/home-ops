@@ -11,6 +11,8 @@ repositories:
     url: https://helm.cilium.io
   - name: postfinance
     url: https://postfinance.github.io/kubelet-csr-approver
+  - name: coredns
+    url: https://coredns.github.io/helm
 
 releases:
   - name: prometheus-operator-crds
@@ -23,16 +25,27 @@ releases:
     chart: cilium/cilium
     version: 1.20.5
     values:
-      - '{{ requiredEnv "CLUSTER_DIR" }}/core/cilium/values.yaml'
+      - app-values.yaml.gotmpl # cluster/apps/core/cilium/values.yaml, unwrapped
     needs:
       - monitoring/prometheus-operator-crds
+
+  # Talos does not deploy CoreDNS (KubeCoreDNSConfig enabled: false); the coredns ArgoCD app does. ArgoCD itself needs
+  # cluster DNS to reach GitHub, so the bootstrap installs the same chart and values first, and ArgoCD adopts it.
+  - name: coredns
+    namespace: kube-system
+    chart: coredns/coredns
+    version: 1.50.8
+    values:
+      - app-values.yaml.gotmpl # cluster/apps/system/coredns/values.yaml, unwrapped
+    needs:
+      - kube-system/cilium
 
   - name: kubelet-csr-approver
     namespace: kube-system
     chart: postfinance/kubelet-csr-approver
     version: 1.2.16
     values:
-      - '{{ requiredEnv "CLUSTER_DIR" }}/system/kubelet-csr-approver/values.yaml'
+      - app-values.yaml.gotmpl # cluster/apps/system/kubelet-csr-approver/values.yaml, unwrapped
     needs:
       - monitoring/prometheus-operator-crds
       - kube-system/cilium

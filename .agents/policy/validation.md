@@ -79,6 +79,8 @@ The profile lines recommend a workflow profile. A profile never lowers a require
 ### Talos patches, config and generated files
 
 - L0: `provision/talos/scripts/check-patches.sh`; `provision/talos/scripts/config-map.sh --check`; `provision/talos/tests/run.sh`. Never hand-edit the generated `provision/talos/clusterconfig/` (see the `cluster-reference` skill).
+- L0 for `provision/talos/apps/` (the bootstrap helmfile) or a values or chart version change of cilium, coredns or
+  kubelet-csr-approver: `task lint:bootstrap`.
 - L1: the `Talos config` workflow.
 - L2: `provision/talos/scripts/diff-live.sh`, `isolation-check.sh`, `pki-parity.sh`; `talosctl get`.
 - L3: `task talos:apply`, upgrade, reset, reboot.
@@ -124,7 +126,7 @@ The profile lines recommend a workflow profile. A profile never lowers a require
 
 ## `task lint:*` is advisory
 
-`task lint:all`, `lint:markdown`, `lint:yaml`, `lint:prettier:check` and `lint:manifests` always exit 0 (`ignore_error:
+`task lint:all`, `lint:markdown`, `lint:yaml`, `lint:prettier:check`, `lint:manifests` and `lint:bootstrap` always exit 0 (`ignore_error:
 true` in `.taskfiles/lint.yml`). Read their output; a zero exit code proves nothing. CI is the gate: MegaLinter, and the
-Manifest lint workflow for `lint:manifests`, which runs the same script and fails on any error. Making the tasks strict
+Manifest lint workflow for `lint:manifests` and `lint:bootstrap`, which runs the same scripts and fails on any error. Making the tasks strict
 is the open decision D6 in the workflow plan and is not part of this change.

@@ -42,6 +42,7 @@ task terraform:apply:cloudflare          # Local/manual only -- see note below
 # Lint / Format (advisory: always exits 0, read the output; CI is the gate)
 task lint:all
 task lint:manifests -- [app ...]         # render like ArgoCD, kubeconform, promtool (about 1 min)
+task lint:bootstrap                      # render the bootstrap helmfile, check its values and chart versions
 task lint:api-versions                   # refresh the cluster API list the renders use (reads the cluster)
 task format:all
 ```

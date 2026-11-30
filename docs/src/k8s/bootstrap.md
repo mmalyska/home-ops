@@ -104,10 +104,30 @@ This single command runs the following phases in sequence:
 | ----- | ---- | ------------ |
 | 1 | `etcd` | Bootstraps the etcd leader; retries until the first control-plane node accepts the bootstrap call |
 | 2 | `kubeconfig` | Fetches kubeconfig from Talos into `$KUBECONFIG` |
-| 3 | `apps` | Runs helmfile to install Cilium CNI and `kubelet-csr-approver`; waits for all nodes `Ready` |
+| 3 | `apps` | Runs helmfile (`provision/talos/apps/helmfile.yaml`) to install Cilium, CoreDNS and `kubelet-csr-approver` with the values of their ArgoCD apps; waits for all nodes `Ready` |
 | 4 | `eso-bootstrap` | Creates the `external-secrets` namespace and injects `bitwarden-access-token` K8s Secret from `$BWS_TOKEN` |
 | 5 | `rook` | Wipes Rook data directories (`/var/lib/rook`) and raw disk partition tables on every node |
 | 6 | `argocd` | Creates an empty `cluster-secrets` placeholder Secret, applies the ArgoCD kustomize, applies the root `bootstrap-application.yaml`, and waits for `argocd-server` Available |
+
+### Bootstrap helmfile
+
+Talos installs neither a CNI nor CoreDNS (`KubeFlannelCNIConfig` removed, `KubeCoreDNSConfig` disabled), and ArgoCD
+needs both: pod networking, and cluster DNS to reach GitHub. So `task bootstrap` installs Cilium, CoreDNS and
+`kubelet-csr-approver` with helmfile first, and ArgoCD adopts them later.
+
+- The releases use the same chart and values as the ArgoCD apps (`cluster/apps/core/cilium`,
+  `cluster/apps/system/coredns`, `cluster/apps/system/kubelet-csr-approver`). Those apps are wrapper charts that nest
+  the values under the dependency name, so `provision/talos/apps/app-values.yaml.gotmpl` reads each app's
+  `values.yaml` and passes the inner map. A file passed as is would be silently ignored by the upstream chart.
+- The task sets `CLUSTER_DIR` for the template.
+- `task lint:bootstrap` (also run by the Manifest lint workflow) renders the helmfile and checks that the settings the
+  cluster cannot start without arrive (Cilium kube-proxy replacement, IPAM, KubePrism address; the CoreDNS service IP;
+  the approver's settings) and that each release's chart version equals its app's `Chart.yaml`. Renovate updates the
+  two in separate PRs; merge them together.
+
+Until 2026-11-30 the helmfile could not run: `CLUSTER_DIR` was never exported, the paths missed `apps/`, the values
+were passed wrapped, and the CoreDNS release was gone while `kubelet-csr-approver` still needed it. No bootstrap had
+run since those changes.
 
 ### 3. Check Rook Ceph storage
 
