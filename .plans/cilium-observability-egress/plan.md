@@ -6,7 +6,7 @@ topology: SOLO
 base_sha: 9069e6569f94f8ab08ffcfe6214a3aae3d2664e3
 branch: feat/hubble-ui
 worktree: .worktrees/feat/hubble-ui
-pr: "#6521, #6522, #6523, #6524, #6526, #6527"
+pr: "#6521, #6522, #6523, #6524, #6526, #6527, #6528"
 started: 2026-11-30
 updated: 2026-11-30
 ---
@@ -60,7 +60,7 @@ needs the owner's consent at merge time (GITOPS_TRIGGER), with the impact statem
 | Phase | Deliverable                                                                    | PR    |
 | ----- | ------------------------------------------------------------------------------ | ----- |
 | 1     | Metrics, ServiceMonitors, dashboards, Hubble relay, `hubble` CLI task          | #6522 |
-| 1b    | Hubble UI with Keycloak sign-in on `envoy-internal`                            | —     |
+| 1b    | Hubble UI with Keycloak sign-in on `envoy-internal`                            | #6528 |
 | 1c    | Hubble TLS from cert-manager instead of the `certgen` CronJob, CA expiry alert | #6526 |
 | 2     | (optional) L7 HTTP visibility on LiteLLM ingress                               | —     |
 | 3     | Egress `CiliumNetworkPolicy` for workspaces and LiteLLM                        | —     |
