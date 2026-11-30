@@ -1,0 +1,86 @@
+---
+status: draft
+owner: repository owner
+profile: STANDARD
+topology: SOLO
+base_sha: 9069e6569f94f8ab08ffcfe6214a3aae3d2664e3
+branch: feat/cilium-observability-egress
+worktree: .worktrees/feat/cilium-observability-egress
+pr: not-opened
+started: 2026-11-30
+updated: 2026-11-30
+---
+
+# Cilium: observability, egress control and a Tetragon pilot
+
+## Goal
+
+Use more of Cilium, but only where it pays off in this cluster:
+
+1. See what the network does: Cilium and Hubble metrics in Prometheus and Grafana, and Hubble flows on demand.
+2. Limit what the AI agent workspaces and the AI gateway can reach (egress), which plain `NetworkPolicy` cannot do by domain name.
+3. Pilot Tetragon (runtime security) on the agent workspaces, in log-only mode, and decide on enforcement from the data.
+
+Each phase is its own PR. Every merge deploys through ArgoCD and restarts or reconfigures the Cilium agents, so each one
+needs the owner's consent at merge time (GITOPS_TRIGGER), with the impact statement from `tasks.md`.
+
+## Current state (read-only checks, 2026-11-30)
+
+- Cilium 1.20.5, Helm wrapper at `cluster/apps/core/cilium/`, `values.yaml` also used by the bootstrap helmfile
+  (`provision/talos/apps/helmfile.yaml`, which installs `prometheus-operator-crds` first).
+- kube-proxy replacement on, VXLAN tunnel, Kubernetes IPAM (10.244.0.0/16), LB IPAM with pools `pool` (.20-.50) and
+  `coder-pool` (.51-.59), L2 announcements on the mc nodes only, `cni.exclusive: false` for Multus.
+- Hubble is on in the agent; **no relay, no UI**. **No ServiceMonitor or PodMonitor** for Cilium, so nothing in Prometheus.
+- Policy: 12 repo-owned `NetworkPolicy` objects, all ingress-only (`ai`, `llm`, `honcho`, `agent-workspaces`,
+  `dev-workspace`, `nextcloud`), plus the ones ArgoCD and Rook ship. No `CiliumNetworkPolicy`, no egress rules.
+  `docs/src/k8s/ai-gateway.md` states there is no egress policy because LiteLLM must reach OpenRouter and ChatGPT.
+- `cilium-envoy` runs on all four nodes (15-62 Mi) and is unused (no L7 rules).
+- Agents use 350-440 Mi each. nv1 has about 1.3 GiB node headroom (see `docs/src/k8s/nv1-jetson.md`).
+- Workload isolation (Talos `sandboxd`) is on for all nodes: pods run in a separate PID and mount namespace.
+- `hubble` and `tetra` CLIs are not in the devcontainer. Port-forwards go through the owner's elevated session.
+
+## Decisions
+
+| #   | Decision                                                                                                                                        | Why                                                                                                                                     |
+| --- | ----------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| D1  | Phases ship in order 1 → 4; phase 3 starts only after at least 7 days of Hubble data from phase 1                                               | Egress rules written from observed flows, not guesses                                                                                   |
+| D2  | Hubble metrics use namespace-level context only (no pod labels)                                                                                 | Keeps Prometheus label cardinality small                                                                                                |
+| D3  | No Hubble UI route in this plan; flows are read with the `hubble` CLI through the owner's port-forward                                          | Hubble UI has no authentication; same reasoning as "Grafana: no anonymous access"                                                       |
+| D4  | Relay, Tetragon and any new Deployment stay off nv1                                                                                             | nv1 memory headroom                                                                                                                     |
+| D5  | Egress for the workspaces: allow internet minus private ranges, plus an explicit in-cluster list; deny the LAN by default                       | The agents run arbitrary code; the LAN (router, NAS, Home Assistant) is the asset to protect                                            |
+| D6  | LiteLLM egress by domain (`toFQDNs`) taken from observed DNS, plus its in-cluster targets                                                       | Replaces "no egress policy" in the AI gateway doc                                                                                       |
+| D7  | Tetragon runs log-only (`Post` actions, no `Sigkill`/`Override`) for at least 3 weeks; enforcement is a separate owner decision                 | Kill rules can break workloads; the pilot must show the `sandboxd` interaction is sound first                                           |
+| D8  | Not doing: mutual auth (SPIRE), WireGuard/IPsec or ztunnel encryption, Cilium Gateway API, traffic management, BGP, ClusterMesh, native routing | Solve problems this single-owner, single-LAN cluster does not have, or cost nv1 memory; native routing stays a possible later TODO item |
+| D9  | L7 HTTP visibility only for LiteLLM, optional, after phase 1                                                                                    | Uses the already-running Envoy; L7 redirect has streaming risk (see risks)                                                              |
+
+## Phases
+
+| Phase | Deliverable                                                           | PR  |
+| ----- | --------------------------------------------------------------------- | --- |
+| 1     | Metrics, ServiceMonitors, dashboards, Hubble relay, `hubble` CLI task | —   |
+| 2     | (optional) L7 HTTP visibility on LiteLLM ingress                      | —   |
+| 3     | Egress `CiliumNetworkPolicy` for workspaces and LiteLLM               | —   |
+| 4     | Tetragon pilot, log-only, workspace namespaces, events to Loki        | —   |
+| 5     | Docs, skill update, archive                                           | —   |
+
+Details, checks and rollback per task are in [tasks.md](tasks.md).
+
+## Risks
+
+- **Agent restart on values change.** A Cilium values change rolls the agent DaemonSet. Pod traffic continues during an
+  agent restart (BPF maps persist), but FQDN policies briefly lose DNS proxying. Merge outside busy hours.
+- **ServiceMonitor render under ArgoCD and bootstrap.** The chart checks for the monitoring CRDs via Capabilities;
+  `trustCRDsExist: true` may be needed for the objects to render. The render check in task 1.2 catches it.
+- **Grafana sidecar scope.** Cilium's dashboard ConfigMaps land in `kube-system`; the sidecar must search that namespace.
+- **Egress lockout.** A selected pod gets default-deny egress as soon as a CNP with egress rules selects it. Missing
+  DNS, kube-apiserver or LiteLLM breaks agents. Mitigation: rules from Hubble data, one namespace at a time, revert PR ready.
+- **L7 redirect.** Sending LiteLLM traffic through Envoy can affect long streaming responses (idle timeouts). Phase 2 is
+  optional and verified with a long streaming request.
+- **Tetragon and `sandboxd`.** eBPF hooks see all processes, but process ancestry and pod attribution under the separate
+  PID namespace are unverified. Task 4.3 is a go/no-go gate.
+- **Tetragon memory.** Typically 150-300 Mi per agent plus buffers; excluded from nv1 by D4.
+
+## Rollback
+
+Every phase is a git change: revert the PR and let ArgoCD apply it. Cilium objects that ArgoCD stops managing are not
+pruned (`prune: false` on the cilium app), so a removed CNP or relay must also be deleted by hand, with consent.
