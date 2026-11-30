@@ -6,7 +6,7 @@ topology: SOLO
 base_sha: b3bb57f1629d2b30d77539bb4475129e35cc8941
 branch: docs/mc3-osd-replacement-plan
 worktree: .worktrees/docs/mc3-osd-replacement-plan
-pr: not-opened
+pr: "#6520"
 started: 2026-11-30
 updated: 2026-11-30
 ---
