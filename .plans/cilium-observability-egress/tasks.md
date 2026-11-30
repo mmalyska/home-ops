@@ -4,7 +4,7 @@ Rules for every task: work in a linked worktree; no secret values or private dom
 committing; report each check as PASS, FAIL, NOT RUN (reason) or N/A. Merging any PR here deploys through ArgoCD and
 needs the owner's fresh consent with the impact statement given in the task. No task runs a mutating command directly:
 manual deletions after a revert are separate actions that need their own consent. Hubble port-forwards run in the
-owner's elevated session.
+owner's elevated session; after phase 1b the owner can read flows in the Hubble UI instead.
 
 Cilium app: `cluster/apps/core/cilium/` (values under the top-level `cilium:` key; the same `values.yaml` feeds the
 bootstrap helmfile `provision/talos/apps/helmfile.yaml`). The cilium ArgoCD app has `prune: false`.
@@ -15,16 +15,26 @@ bootstrap helmfile `provision/talos/apps/helmfile.yaml`). The cilium ArgoCD app 
       and confirm the keys used in 1.2 exist: `prometheus.serviceMonitor.{enabled,trustCRDsExist}`,
       `operator.prometheus.serviceMonitor.enabled`, `envoy.prometheus.serviceMonitor.enabled`,
       `hubble.metrics.{enabled,serviceMonitor.enabled,enableOpenMetrics}`, `hubble.relay.*`, `dashboards.*`,
-      `hubble.metrics.dashboards.*`, and whether `hubble.export.static.filePath` accepts `stdout`.
+      `hubble.metrics.dashboards.*`, `hubble.ui.*` (resources, affinity; the chart offers an Ingress only, no
+      HTTPRoute), and whether `hubble.export.static.filePath` accepts `stdout`.
       Done when: each key is confirmed or its replacement is written into this file.
 - [ ] **1.2 Values change.** In `cluster/apps/core/cilium/values.yaml` merge into the existing keys (do not duplicate
-      `operator:` or `envoy:` or `hubble:`): - `prometheus.enabled: true`, `prometheus.serviceMonitor.enabled: true`, `trustCRDsExist: true` - `operator.prometheus.enabled: true` with `serviceMonitor.enabled: true` - `envoy.prometheus.serviceMonitor.enabled: true` - `hubble.metrics.enabled`: `dns`, `drop`, `tcp`, `flow`, `icmp`, and
-      `policy:sourceContext=namespace;destinationContext=namespace` (decision D2: namespace context only; use the
-      same context options on `drop` and `flow` if the chart accepts them); `hubble.metrics.serviceMonitor.enabled: true` - `hubble.relay.enabled: true`, requests `cpu: 10m`, `memory: 64Mi`, `nodeSelector`/affinity that keeps it off
-      nv1 (D4); `hubble.ui.enabled: false` (D3) - `dashboards.enabled: true` and `hubble.metrics.dashboards.enabled: true`, label `grafana_dashboard`
-      Done when: `helm template cilium cluster/apps/core/cilium -f cluster/apps/core/cilium/values.yaml -n kube-system`
-      (after `helm dependency build`) renders four ServiceMonitors (agent, operator, envoy, hubble), a `hubble-relay`
-      Deployment without nv1 placement, dashboard ConfigMaps, and no `hubble-ui`.
+      `operator:`, `envoy:` or `hubble:`):
+
+  - `prometheus.enabled: true`, `prometheus.serviceMonitor.enabled: true`, `trustCRDsExist: true`
+  - `operator.prometheus.enabled: true` with `serviceMonitor.enabled: true`
+  - `envoy.prometheus.serviceMonitor.enabled: true`
+  - `hubble.metrics.enabled`: `dns`, `drop`, `tcp`, `flow`, `icmp` and
+    `policy:sourceContext=namespace;destinationContext=namespace` (D2: namespace context only; use the same context
+    options on `drop` and `flow` if the chart accepts them); `hubble.metrics.serviceMonitor.enabled: true`
+  - `hubble.relay.enabled: true`, requests `cpu: 10m`, `memory: 64Mi`, affinity that keeps it off nv1 (D4)
+  - `hubble.ui.enabled` stays `false` in this PR (the UI ships in phase 1b, D3)
+  - `dashboards.enabled: true` and `hubble.metrics.dashboards.enabled: true`, label `grafana_dashboard`
+
+  Done when: `helm template cilium cluster/apps/core/cilium -f cluster/apps/core/cilium/values.yaml -n kube-system`
+  (after `helm dependency build`) renders four ServiceMonitors (agent, operator, envoy, hubble), a `hubble-relay`
+  Deployment without nv1 placement, dashboard ConfigMaps, and no `hubble-ui`.
+
 - [ ] **1.3 Grafana sidecar scope.** In `cluster/apps/system/prometheus-stack/values.yaml` check that the Grafana
       dashboard sidecar label matches what Cilium emits and that it searches `kube-system` (`searchNamespace`). If not,
       either set the Cilium dashboards' namespace/label to match or widen the sidecar. Optionally put them in a
@@ -43,7 +53,7 @@ bootstrap helmfile `provision/talos/apps/helmfile.yaml`). The cilium ArgoCD app 
       (Running, not on nv1); Prometheus targets for cilium-agent, cilium-operator, cilium-envoy and hubble are up
       (prometheus-historical-queries skill); Grafana shows the Cilium and Hubble dashboards; count new series with
       `count({__name__=~"hubble_.*"})` and `count({__name__=~"cilium_.*"})` and record the numbers here.
-      Owner, in the elevated session: `cilium hubble port-forward` then `hubble observe --verdict DROPPED --last 100`
+      Until phase 1b is live, the owner, in the elevated session: `cilium hubble port-forward` then `hubble observe --verdict DROPPED --last 100`
       and `hubble observe -n agent-workspaces --last 100`; paste the output summary as evidence.
 - [ ] **1.8 Observation window.** Leave at least 7 days (D1). Then, with the owner, collect for each of
       `agent-workspaces`, `dev-workspace`, `coder` (workspace pods only) and `ai` (litellm pods): distinct egress
@@ -51,6 +61,48 @@ bootstrap helmfile `provision/talos/apps/helmfile.yaml`). The cilium ArgoCD app 
       namespace/identity/port and DNS names from `hubble observe -n <ns> --protocol dns`). Record the summary in
       `.plans/cilium-observability-egress/evidence.md` (names and ports only, never the private domain: write
       `<private-domain>` instead).
+
+## Phase 1b: Hubble UI behind Keycloak (separate PR, after phase 1 is live)
+
+Decision D3: the UI is reachable on `envoy-internal` only and every request passes Keycloak sign-in through an Envoy
+Gateway `SecurityPolicy` (OIDC). Hubble UI has no login of its own and shows flows for every namespace.
+
+- [ ] **1b.1 Keycloak client (owner, manual).** In realm `home`, create a confidential OIDC client `hubble-ui` with
+      redirect URI `https://hubble.<private-domain>/oauth2/callback` (the Envoy Gateway default callback path; confirm
+      it in 1b.3) and a logout redirect back to the same host. Limit access to the owner: add a client role or group
+      (for example `hubble-admins`) and a `groups` claim mapper, so 1b.3 can authorize on it. Store the client secret as
+      a new Bitwarden Secrets Manager entry and tell the agent only its key name.
+      Done when: the owner confirms the client exists and names the Bitwarden key.
+- [ ] **1b.2 Chart values.** In `cluster/apps/core/cilium/values.yaml`: `hubble.ui.enabled: true`, requests for
+      frontend and backend (start `cpu: 10m`, `memory: 64Mi` each), affinity off nv1 (D4), no chart Ingress.
+      Done when: the render shows a `hubble-ui` Deployment and Service in `kube-system`, not placed on nv1.
+- [ ] **1b.3 Route and auth app.** New Kustomize app `cluster/apps/system/hubble-ui/` (use the `add-app` skill),
+      `namespace: kube-system`, `plugin.env` `SECRET_PROVIDER: cluster-secrets`, **no** `managedNamespaceMetadata`
+      (the cilium app owns that namespace's labels). It is a separate app so the core cilium app does not start
+      depending on the secret-replacer plugin. Resources:
+  - `HTTPRoute` `hubble-ui`: parent `envoy-internal` (namespace `envoy-gateway`, `sectionName: https`) only,
+    hostname `hubble.<secret:private-domain>`, annotation `external-dns.alpha.kubernetes.io/controller: dns-controller`
+    (same as the Grafana route), backend Service `hubble-ui` port 80.
+  - `ExternalSecret` `hubble-ui-oidc` (`ClusterSecretStore` `bitwarden`, key named by the owner in 1b.1) producing a
+    Secret with key `client-secret`.
+  - `SecurityPolicy` `hubble-ui` (`gateway.envoyproxy.io/v1alpha1`) targeting the HTTPRoute: `oidc` with issuer
+    `https://l.<secret:private-domain>/realms/home` (as in `cluster/apps/core/argocd/patches/argocd-cm.yaml`),
+    `clientID: hubble-ui`, `clientSecret` ref to `hubble-ui-oidc`, `redirectURL` and `logoutPath`. Add
+    `authorization` with `defaultAction: Deny` and one allow rule on the group claim from 1b.1, if Envoy Gateway
+    v1.10 supports claim-based authorization for OIDC sessions (check the v1.10 docs; it may need a `jwt` provider
+    reading the ID-token cookie). If it does not, rely on the Keycloak-side restriction and write which one is in
+    force into plan.md.
+
+  Done when: `kubectl kustomize cluster/apps/system/hubble-ui` renders the three objects; `task lint:manifests -- hubble-ui`
+  is clean; no private domain literal in any file (`grep` for it before committing).
+
+- [ ] **1b.4 PR and merge.** Push and open the PR only on the owner's instruction. Impact statement: "Rolls the cilium
+      agent DaemonSet once more (values change), adds hubble-ui in kube-system, a LAN-only route with Keycloak sign-in
+      and an AdGuard DNS record. Rollback: revert, then delete hubble-ui objects by hand (cilium prune is off)."
+- [ ] **1b.5 Verify (read-only).** `curl -sI https://hubble.<private-domain>/` from the LAN returns a 302 to Keycloak;
+      the same host does not resolve through public DNS (no Cloudflare record); the owner signs in and sees flows for
+      `kube-system`; if a second Keycloak test user exists, it is refused. Check that the Envoy proxy can reach the
+      Keycloak issuer (an OIDC discovery error shows in the envoy-internal proxy logs, loki-log-queries skill).
 
 ## Phase 2 (optional): L7 HTTP visibility on LiteLLM
 
