@@ -4,8 +4,8 @@ owner: repository owner
 profile: STANDARD
 topology: SOLO
 base_sha: 9069e6569f94f8ab08ffcfe6214a3aae3d2664e3
-branch: docs/cilium-plan-vlan-block
-worktree: .worktrees/docs/cilium-plan-vlan-block
+branch: feat/cilium-hubble-certmanager
+worktree: .worktrees/feat/cilium-hubble-certmanager
 pr: "#6521, #6522, #6523, #6524"
 started: 2026-11-30
 updated: 2026-11-30
@@ -92,6 +92,46 @@ Details, checks and rollback per task are in [tasks.md](tasks.md).
   certificates without a restart; the relay connected over TLS to all four agents; the cilium app is Healthy.
   Remaining: the cilium app is OutOfSync only because the orphaned old Job `hubble-generate-certs-77a6ab45b1` is no
   longer rendered and the app does not prune; deleted with the owner's consent the same day (task 1.9), app Synced. Phase 1c removes the CA expiry problem for good (D10).
+
+## Phase 1c design (task 1c.1, 2026-11-30)
+
+Facts it rests on: chart 1.20.5 `templates/hubble/tls-certmanager/` renders a `Certificate` for `hubble-server-certs`
+and, with the relay on, `hubble-relay-client-certs` (later also the UI client certificate), each signed by
+`hubble.tls.auto.certManagerIssuerRef`, with `duration` = `certValidityDuration` days and leaf key
+`rotationPolicy: Always`. The agents trust the `ca.crt` in `hubble-server-certs`, the relay the one in
+`hubble-relay-client-certs`. With `certmanager` nothing renders `cilium-ca` or the `certgen` CronJob. cert-manager is
+v1.21.3 (static manifest in `cluster/apps/system/cert-manager/`), has no ServiceMonitor today, and the repo already runs
+a self-signed CA this way for the Bitwarden SDK server (`cluster/apps/system/external-secrets/templates/certs.yaml`,
+10-year CA after a 90-day CA broke verification).
+
+- **CA location.** In the cilium app, `cluster/apps/core/cilium/templates/hubble-ca.yaml`: a namespaced
+  `Issuer` `hubble-selfsigned` (`selfSigned`), a `Certificate` `hubble-ca` (`isCA`, 10 years, `renewBefore` 1 year,
+  ECDSA P-256, Secret `hubble-ca`) and a namespaced `Issuer` `hubble-ca-issuer` (`ca.secretName: hubble-ca`).
+  Namespaced, not a `ClusterIssuer`, so the CA key stays in `kube-system` and no other namespace can sign with it.
+  These templates are rendered only by ArgoCD; the bootstrap helmfile installs the upstream chart and never sees them.
+- **CA renewal.** The CA `Certificate` sets `privateKey.rotationPolicy: Never`. A renewal then keeps the key and the
+  subject, so leaves signed before the renewal still verify against the new CA certificate, and agents and relay
+  never distrust each other. cert-manager 1.18 and later default to `Always`, so it must be explicit. No
+  trust-manager needed. Leaves keep the chart's 1-year duration; cert-manager renews them after two thirds.
+- **Bootstrap.** `provision/talos/apps/helmfile.yaml` adds an inline override `hubble.tls.auto.method: cronJob` for
+  the cilium release, because cert-manager does not exist yet and the chart would render `Certificate` objects.
+  `certgen` makes working certificates until ArgoCD takes over. Two manual steps follow, written into
+  `docs/src/k8s/bootstrap.md` like the Rook Ceph one: if the cilium app's first auto-sync fails on the missing
+  cert-manager CRDs, sync it by hand once cert-manager is Healthy (ArgoCD does not retry the same revision after its
+  5 retries); then delete the bootstrap `certgen` CronJob, Job, ServiceAccount, Role and RoleBinding, because a
+  leftover CronJob would overwrite cert-manager's Secrets every four months.
+- **Migration (this cluster).** On merge ArgoCD creates the issuers and Certificates; cert-manager writes new
+  certificates into the existing `hubble-server-certs` and `hubble-relay-client-certs`. The relay may lose its agent
+  connections for a minute or two until both sides have the new files. Afterwards, with consent: delete CronJob and
+  Jobs `hubble-generate-certs*`, ServiceAccount, Role and RoleBinding `hubble-generate-certs`, and Secret `cilium-ca`
+  (prune is off).
+- **`ignoreDifferences`.** The four entries in `cluster/apps/core/cilium/app-config.yaml` (`hubble-ca-cert`,
+  `hubble-relay-client-certs`, `hubble-server-certs`, `cilium-ca`) are left from the chart's `helm` method, which
+  rendered those objects; neither `cronJob` (0 Secrets rendered today) nor `certmanager` renders them. Remove them.
+- **Alert.** A ServiceMonitor for cert-manager (Service `cert-manager`, port `http-metrics` 9402) in the cert-manager
+  app, and a `PrometheusRule` in `cluster/apps/system/prometheus-stack/templates/` with promtool tests in its `tests/`:
+  certificate expiring within 21 days (Let's Encrypt and Bitwarden leaves renew 30 days ahead, so this means renewal
+  has failed for 9 days), and certificate not Ready for an hour.
 
 ## Risks
 

@@ -1,0 +1,37 @@
+# Hubble TLS CA, used by the chart's certmanager method (hubble.tls.auto.certManagerIssuerRef in values.yaml).
+# Namespaced issuers keep the CA key in kube-system: no other namespace can sign with it.
+# privateKey.rotationPolicy Never on the CA: a renewal keeps the key and subject, so leaves signed before it still
+# verify and agents and relay never distrust each other. cert-manager >= 1.18 defaults to Always, so it is explicit.
+apiVersion: cert-manager.io/v1
+kind: Issuer
+metadata:
+  name: hubble-selfsigned
+spec:
+  selfSigned: {}
+---
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: hubble-ca
+spec:
+  isCA: true
+  commonName: Hubble CA
+  secretName: hubble-ca
+  duration: 87600h # 10 years
+  renewBefore: 8760h # 1 year
+  privateKey:
+    algorithm: ECDSA
+    size: 256
+    rotationPolicy: Never
+  issuerRef:
+    group: cert-manager.io
+    kind: Issuer
+    name: hubble-selfsigned
+---
+apiVersion: cert-manager.io/v1
+kind: Issuer
+metadata:
+  name: hubble-ca-issuer
+spec:
+  ca:
+    secretName: hubble-ca

@@ -90,7 +90,7 @@ bootstrap helmfile `provision/talos/apps/helmfile.yaml`). The cilium ArgoCD app 
 Decision D10. The CA replaced on 2026-11-30 is valid until about 2029-11-30, so this is not urgent, but it should land
 before phase 4 so the cluster does not depend on someone remembering the date.
 
-- [ ] **1c.1 Design check.** Read the Cilium 1.20 docs and chart for `hubble.tls.auto.method: certmanager` and
+- [x] **1c.1 Design check.** (Done: answers in plan.md "Phase 1c design".) Read the Cilium 1.20 docs and chart for `hubble.tls.auto.method: certmanager` and
       `hubble.tls.auto.certManagerIssuerRef`, and the `cluster/apps/system/cert-manager/` app (it has Let's Encrypt
       `ClusterIssuer`s only). Answer in plan.md before writing code:
   - CA source: a self-signed `ClusterIssuer` that issues a CA `Certificate` (suggest 10 years, `renewBefore` 1 year)
