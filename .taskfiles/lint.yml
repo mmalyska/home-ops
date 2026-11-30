@@ -7,6 +7,7 @@ tasks:
     - task: yaml
     - task: prettier:check
     - task: manifests
+    - task: bootstrap
 
   markdown:
     desc: Lint Markdown
@@ -24,6 +25,12 @@ tasks:
     desc: Render enabled apps like ArgoCD and check them with kubeconform and promtool (task lint:manifests -- [app ...])
     cmds:
       - .taskfiles/lint/resources/check-manifests.sh {{.CLI_ARGS}}
+    ignore_error: true
+
+  bootstrap:
+    desc: Render the bootstrap helmfile and check its values reach the charts and its versions match the apps
+    cmds:
+      - .taskfiles/lint/resources/check-bootstrap.sh
     ignore_error: true
 
   api-versions:

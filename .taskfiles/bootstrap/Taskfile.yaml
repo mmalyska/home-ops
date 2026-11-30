@@ -35,7 +35,7 @@ tasks:
       - helmfile --quiet --file {{.TALOS_DIR}}/apps/helmfile.yaml apply --skip-diff-on-install --suppress-diff
       - until kubectl wait --for=condition=Ready nodes --all --timeout=10m; do sleep 10; done
     env:
-      KUBERNETES_DIR: '{{.KUBERNETES_DIR}}'
+      CLUSTER_DIR: '{{.CLUSTER_DIR}}' # read by provision/talos/apps/app-values.yaml.gotmpl
     preconditions:
       - test -f {{.TALOS_DIR}}/apps/helmfile.yaml
 

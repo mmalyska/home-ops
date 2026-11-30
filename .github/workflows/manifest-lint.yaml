@@ -8,6 +8,8 @@ on: # yamllint disable-line rule:truthy
     paths:
       - "cluster/**"
       - "charts/**"
+      - "provision/talos/apps/**"
+      - ".taskfiles/bootstrap/**"
       - ".taskfiles/lint/**"
       - ".github/workflows/manifest-lint.yaml"
   workflow_dispatch:
@@ -42,3 +44,8 @@ jobs:
 
       - name: Check manifests
         run: .taskfiles/lint/resources/check-manifests.sh
+
+      # The bootstrap helmfile installs Cilium, CoreDNS and kubelet-csr-approver before ArgoCD exists, from the same
+      # values as the ArgoCD apps; this catches values that stop reaching the charts and chart versions that drift.
+      - name: Check bootstrap helmfile
+        run: .taskfiles/lint/resources/check-bootstrap.sh

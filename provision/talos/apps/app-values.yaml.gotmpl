@@ -1,0 +1,12 @@
+{{- /*
+  Values for a bootstrap release, taken from the ArgoCD app it stands in for. Each app under cluster/apps is a wrapper
+  chart, so its values.yaml nests the upstream chart's values under the dependency name, which is also the release
+  name here. The bootstrap installs the upstream chart and needs that inner map, or every setting is silently ignored.
+*/ -}}
+{{- $apps := dict
+      "cilium" "core/cilium"
+      "coredns" "system/coredns"
+      "kubelet-csr-approver" "system/kubelet-csr-approver" -}}
+{{- $path := required (printf "no app path for release %s in app-values.yaml.gotmpl" .Release.Name) (index $apps .Release.Name) -}}
+{{- $values := readFile (printf "%s/apps/%s/values.yaml" (requiredEnv "CLUSTER_DIR") $path) | fromYaml -}}
+{{ required (printf "%s values.yaml has no top-level %s key" $path .Release.Name) (index $values .Release.Name) | toYaml }}
