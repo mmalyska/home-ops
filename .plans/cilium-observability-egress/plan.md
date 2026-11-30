@@ -6,7 +6,7 @@ topology: SOLO
 base_sha: 9069e6569f94f8ab08ffcfe6214a3aae3d2664e3
 branch: feat/cilium-observability-egress
 worktree: .worktrees/feat/cilium-observability-egress
-pr: not-opened
+pr: "#6521"
 started: 2026-11-30
 updated: 2026-11-30
 ---
