@@ -28,3 +28,25 @@ requested validity of 8760h0m0s`. The Job runs with `--ca-reuse-secret` and
 - After the owner's consent and backup: Secret `cilium-ca` and Job `hubble-generate-certs-4aec0f5f6b` deleted; the
   recreated Job logged a new CA (26280h) and stored `hubble-server-certs` (updated) and `hubble-relay-client-certs`
   (created). Relay log: `Connected` with `tls=true` to mc1, mc2, mc3 and nv1 within a second of start; no agent restart.
+
+## `hubble observe --verdict DROPPED --last 100` (owner, 2026-11-30 20:39-20:40)
+
+Run by the owner through `cilium hubble port-forward`; summarised here (no MAC addresses kept).
+
+- **Almost every drop is `VLAN traffic disallowed by VLAN filter`**: broadcast and multicast frames tagged for other
+  VLANs, all from the UCG-Max side, none addressed to the cluster:
+  - UniFi device discovery, UDP 10001 to 255.255.255.255, from the gateways 192.168.10.1, .40.1, .50.1 and .60.1
+  - mDNS (224.0.0.251 and ff02::fb, port 5353) from the same gateways, their IPv6 ULA addresses and one host on
+    VLAN 50, reflected per VLAN
+  - IPv6 router solicitations and advertisements (ff02::1, ff02::2) and plain Ethernet broadcasts from a few MACs
+  - Spotify Connect discovery (UDP 57621) from a host on the Trusted network
+- Conclusion: the node switch ports carry VLAN 48 untagged (native) and **every other VLAN tagged** (Trusted as VLAN 1,
+  IoT 40, Servers 50, Guest 60). Nothing in the cluster uses a tagged VLAN: Talos has no VLAN links, and the Multus
+  `vlan48` macvlans sit on untagged `eth0`. Cilium drops the tagged frames, so the effect today is only noise
+  (1.5 to 4.7 packets/s per node).
+- Security note: a trunk that passes all VLANs lets anything with `NET_ADMIN` on a node (a privileged or host-network
+  pod) create a VLAN sub-interface and reach IoT or Guest directly at layer 2, without passing the UCG-Max firewall.
+- **`Unsupported L3 protocol`** (3 of 100): IPv6 link-local mDNS or router solicitations from pods whose Cilium
+  interface has no IPv6 (IPv6 is off in Cilium): `home-assistant` (`ha-home-assistant`), `esphome` (`ha-esphome`) and
+  `hubble-relay` at start. Harmless: Home Assistant and ESPHome do mDNS on their macvlan `net1`.
+- No drop from a policy verdict appeared in this sample.

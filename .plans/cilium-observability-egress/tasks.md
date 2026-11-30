@@ -50,7 +50,7 @@ bootstrap helmfile `provision/talos/apps/helmfile.yaml`). The cilium ArgoCD app 
       agent restart, pod traffic continues); adds hubble-relay, ServiceMonitors and dashboards. Rollback: revert;
       relay and ServiceMonitors then need manual deletion (prune is off)."
 - [x] **1.7 Live verification (after merge, read-only).** (Done 2026-11-30, results in `evidence.md`; the relay needed the CA
-      replacement recorded in plan.md "Progress". Still open: the owner's `hubble observe` run.) `kubectl -n kube-system get pods -l k8s-app=hubble-relay -o wide`
+      replacement recorded in plan.md "Progress". Owner's `hubble observe` run summarised in `evidence.md`.) `kubectl -n kube-system get pods -l k8s-app=hubble-relay -o wide`
       (Running, not on nv1); Prometheus targets for cilium-agent, cilium-operator, cilium-envoy and hubble are up
       (prometheus-historical-queries skill); Grafana shows the Cilium and Hubble dashboards; count new series with
       `count({__name__=~"hubble_.*"})` and `count({__name__=~"cilium_.*"})` and record the numbers here.
@@ -73,11 +73,12 @@ bootstrap helmfile `provision/talos/apps/helmfile.yaml`). The cilium ArgoCD app 
 
   Done when: the cilium app is Synced and Healthy.
 
-- [ ] **1.10 VLAN drops (owner, investigation only).** Phase 1 metrics show every node dropping 1.5 to 4.7 tagged
-      packets/s on ingress, reason `VLAN traffic disallowed by VLAN filter` (`cilium_drop_count_total`, Hubble
-      `VLAN_FILTERED`): frames tagged for other VLANs reach the node NICs. Check the switch port profiles for mc1-mc3
-      and nv1 (trunk vs access on VLAN 48). No Cilium change unless a workload needs tagged traffic (then
-      `bpf.vlanBypass` with the specific VLAN IDs). Record the outcome in `evidence.md`.
+- [ ] **1.10 VLAN drops (owner, switch change).** Cause found (see `evidence.md`): the node switch ports pass every
+      VLAN tagged, though the nodes use only VLAN 48 untagged. In UniFi, set the port profile of the ports for mc1, mc2,
+      mc3 and nv1 to native VLAN 48 with tagged VLAN management "Block All". Do one node first and confirm it keeps
+      its address, the Multus pods on it keep `net1` connectivity, and `hubble_drop_total{reason="VLAN_FILTERED"}`
+      for that node drops to zero; then the rest. No cluster change. Benefit: less noise, and a node can no longer
+      reach other VLANs at layer 2 through a VLAN sub-interface.
 - [ ] **1.11 Envoy metric volume (optional).** `cilium-envoy` adds about 7.9k series (of about 17.4k new) while no L7
       rule uses Envoy. If phase 2 is not done, add `envoy.prometheus.serviceMonitor.metricRelabelings` that keep only
       the series the Cilium dashboards use, render, and compare the series count after merge (consent at merge;
