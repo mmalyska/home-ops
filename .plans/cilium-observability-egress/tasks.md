@@ -114,11 +114,12 @@ before phase 4 so the cluster does not depend on someone remembering the date.
       cert-manager certificate expires within 30 days (`certmanager_certificate_expiration_timestamp_seconds - time()`)
       or is not Ready (`certmanager_certificate_ready_status{condition="False"}`) for an hour. Check first that
       cert-manager metrics are scraped. Add a promtool rule test if the app has them.
-- [ ] **1c.4 PR and merge.** Push and open the PR only on the owner's instruction. Impact statement: "Hubble TLS
+- [x] **1c.4 PR and merge.** (Done: #6526 merged 2026-11-30, after #6525.) Push and open the PR only on the owner's instruction. Impact statement: "Hubble TLS
       certificates are re-issued by cert-manager from a new CA; the relay may lose its agent connections for up to a
       few minutes until both sides have the new certificates; pod networking and metrics are unaffected. Rollback:
       revert; the certgen Job then issues certificates again (delete the cert-manager-made Secrets first, consent)."
-- [ ] **1c.5 Verify (read-only), then clean up (consent).** `kubectl -n kube-system get certificate` all Ready;
+- [x] **1c.5 Verify (read-only), then clean up (consent).** (Done 2026-11-30, see `evidence.md`; the owner ran the
+      cleanup.) `kubectl -n kube-system get certificate` all Ready;
       `hubble-server-certs` and `hubble-relay-client-certs` carry cert-manager annotations; relay log shows `Connected`
       to all four agents; Prometheus has `certmanager_*` series and the `certificate-alerts` rules are loaded. Then,
       with the owner's consent, delete the `certgen` leftovers (the app has `prune: false`):
