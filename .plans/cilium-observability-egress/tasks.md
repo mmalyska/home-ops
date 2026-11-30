@@ -137,16 +137,20 @@ before phase 4 so the cluster does not depend on someone remembering the date.
 Decision D3: the UI is reachable on `envoy-internal` only and every request passes Keycloak sign-in through an Envoy
 Gateway `SecurityPolicy` (OIDC). Hubble UI has no login of its own and shows flows for every namespace.
 
-- [ ] **1b.1 Keycloak client (owner, manual).** In realm `home`, create a confidential OIDC client `hubble-ui` with
+- [x] **1b.1 Keycloak client (owner, manual).** (Done 2026-11-30: client `hubble-ui`, secret in Bitwarden; the owner
+      chose the group gate, group `hubble-admins` with a `groups` mapper in the access token.) In realm `home`, create a confidential OIDC client `hubble-ui` with
       redirect URI `https://hubble.<private-domain>/oauth2/callback` (the Envoy Gateway default callback path; confirm
       it in 1b.3) and a logout redirect back to the same host. Limit access to the owner: add a client role or group
       (for example `hubble-admins`) and a `groups` claim mapper, so 1b.3 can authorize on it. Store the client secret as
       a new Bitwarden Secrets Manager entry and tell the agent only its key name.
       Done when: the owner confirms the client exists and names the Bitwarden key.
-- [ ] **1b.2 Chart values.** In `cluster/apps/core/cilium/values.yaml`: `hubble.ui.enabled: true`, requests for
+- [x] **1b.2 Chart values.** (Done on `feat/hubble-ui`.) In `cluster/apps/core/cilium/values.yaml`: `hubble.ui.enabled: true`, requests for
       frontend and backend (start `cpu: 10m`, `memory: 64Mi` each), affinity off nv1 (D4), no chart Ingress.
       Done when: the render shows a `hubble-ui` Deployment and Service in `kube-system`, not placed on nv1.
-- [ ] **1b.3 Route and auth app.** New Kustomize app `cluster/apps/system/hubble-ui/` (use the `add-app` skill),
+- [x] **1b.3 Route and auth app.** (Done on `feat/hubble-ui`. Claim check: the OIDC filter forwards the access
+      token (`forwardAccessToken`) and a `jwt` provider validates it from the `Authorization` header, so no ID-token
+      cookie is read; `refreshToken: true` renews the 5-minute Keycloak tokens. The owner confirmed the UUID goes in
+      the ExternalSecret like the other manifests.) New Kustomize app `cluster/apps/system/hubble-ui/` (use the `add-app` skill),
       `namespace: kube-system`, `plugin.env` `SECRET_PROVIDER: cluster-secrets`, **no** `managedNamespaceMetadata`
       (the cilium app owns that namespace's labels). It is a separate app so the core cilium app does not start
       depending on the secret-replacer plugin. Resources:

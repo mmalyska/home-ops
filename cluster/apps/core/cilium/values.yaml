@@ -102,5 +102,30 @@ cilium:
                     operator: NotIn
                     values:
                       - nv1
+    # Reachable only through cluster/apps/system/hubble-ui: an envoy-internal route behind Keycloak sign-in, limited to
+    # the hubble-admins group (plan cilium-observability-egress, D3). Hubble UI has no login of its own.
     ui:
-      enabled: false # added behind Keycloak sign-in in phase 1b (plan cilium-observability-egress, D3)
+      enabled: true
+      frontend:
+        resources:
+          requests:
+            cpu: 10m
+            memory: 32Mi
+          limits:
+            memory: 128Mi
+      backend:
+        resources:
+          requests:
+            cpu: 10m
+            memory: 48Mi
+          limits:
+            memory: 256Mi
+      affinity:
+        nodeAffinity: # keep off nv1 (D4)
+          requiredDuringSchedulingIgnoredDuringExecution:
+            nodeSelectorTerms:
+              - matchExpressions:
+                  - key: kubernetes.io/hostname
+                    operator: NotIn
+                    values:
+                      - nv1

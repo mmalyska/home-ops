@@ -1,0 +1,13 @@
+# Route and sign-in for Hubble UI, which the cilium app deploys (hubble.ui in cluster/apps/core/cilium/values.yaml).
+# A separate app so the core cilium app does not depend on the secret-replacer plugin. No managedNamespaceMetadata:
+# the cilium app owns the kube-system namespace labels.
+- enabled: "true"
+  namespace: kube-system
+  syncPolicy:
+    enabled: true
+    selfHeal: true
+    prune: false
+  plugin:
+    env:
+      - name: SECRET_PROVIDER
+        value: cluster-secrets
