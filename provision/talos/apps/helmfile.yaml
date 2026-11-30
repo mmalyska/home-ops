@@ -26,6 +26,12 @@ releases:
     version: 1.20.5
     values:
       - app-values.yaml.gotmpl # cluster/apps/core/cilium/values.yaml, unwrapped
+      # The app issues Hubble TLS with cert-manager, which does not exist yet at bootstrap; certgen issues the
+      # certificates until ArgoCD takes over (docs/src/k8s/bootstrap.md, "Hubble TLS after bootstrap")
+      - hubble:
+          tls:
+            auto:
+              method: cronJob
     needs:
       - monitoring/prometheus-operator-crds
 

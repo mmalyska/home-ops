@@ -56,7 +56,13 @@ cilium:
   hubble:
     tls:
       auto:
-        method: cronJob
+        # Leaves come from cert-manager, signed by the CA in templates/hubble-ca.yaml (plan cilium-observability-egress, D10).
+        # The bootstrap helmfile overrides this to cronJob, because cert-manager is not installed yet at that point.
+        method: certmanager
+        certManagerIssuerRef:
+          group: cert-manager.io
+          kind: Issuer
+          name: hubble-ca-issuer
     metrics:
       # Namespace context only, never pod labels, to keep series counts low (plan cilium-observability-egress, D2).
       enabled:

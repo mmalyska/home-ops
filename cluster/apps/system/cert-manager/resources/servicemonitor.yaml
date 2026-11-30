@@ -1,0 +1,17 @@
+---
+# Scrapes the cert-manager controller, for the certificate alerts in
+# cluster/apps/system/prometheus-stack/templates/prometheusrule-certificates.yaml.
+# honorLabels keeps the metrics' own `namespace` (the Certificate's namespace) instead of the target's.
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: cert-manager
+  namespace: cert-manager
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: cert-manager
+      app.kubernetes.io/component: controller
+  endpoints:
+    - port: http-metrics
+      honorLabels: true

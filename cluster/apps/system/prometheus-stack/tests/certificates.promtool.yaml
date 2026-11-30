@@ -1,0 +1,113 @@
+# promtool rule tests for templates/prometheusrule-certificates.yaml, run by `task lint:manifests` and CI
+# (.taskfiles/lint/resources/check-manifests.sh). The script renders the chart and writes this app's
+# PrometheusRule groups to rules.yaml next to a copy of this file. Test time starts at 0 (1970-01-01), so an expiry
+# timestamp of N days is N * 86400.
+rule_files:
+  - rules.yaml
+
+evaluation_interval: 1m
+
+tests:
+  - name: certificate with 60 days left is quiet
+    interval: 1m
+    input_series:
+      - series: 'certmanager_certificate_expiration_timestamp_seconds{name="hubble-server-certs",namespace="kube-system"}'
+        values: "5184000x120"
+      - series: 'certmanager_certificate_ready_status{name="hubble-server-certs",namespace="kube-system",condition="True"}'
+        values: "1x120"
+      - series: 'certmanager_certificate_ready_status{name="hubble-server-certs",namespace="kube-system",condition="False"}'
+        values: "0x120"
+      - series: "certmanager_clock_time_seconds"
+        values: "0+60x120"
+    alert_rule_test:
+      - eval_time: 90m
+        alertname: CertManagerCertificateExpiringSoon
+        exp_alerts: []
+      - eval_time: 90m
+        alertname: CertManagerCertificateNotReady
+        exp_alerts: []
+      - eval_time: 90m
+        alertname: CertManagerMetricsAbsent
+        exp_alerts: []
+
+  - name: certificate with 10 days left warns only
+    interval: 1m
+    input_series:
+      - series: 'certmanager_certificate_expiration_timestamp_seconds{name="cert-production",namespace="envoy-gateway"}'
+        values: "864000x120"
+      - series: "certmanager_clock_time_seconds"
+        values: "0+60x120"
+    alert_rule_test:
+      - eval_time: 90m
+        alertname: CertManagerCertificateExpiringSoon
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+              name: cert-production
+              namespace: envoy-gateway
+            exp_annotations:
+              summary: "Certificate envoy-gateway/cert-production expires in under 21 days"
+              description: "cert-manager has not renewed envoy-gateway/cert-production; 9d 22h 30m 0s left. Check `kubectl -n envoy-gateway describe certificate cert-production` and the cert-manager logs."
+
+  - name: certificate with 3 days left is critical too
+    interval: 1m
+    input_series:
+      - series: 'certmanager_certificate_expiration_timestamp_seconds{name="hubble-relay-client-certs",namespace="kube-system"}'
+        values: "259200x120"
+      - series: "certmanager_clock_time_seconds"
+        values: "0+60x120"
+    alert_rule_test:
+      - eval_time: 90m
+        alertname: CertManagerCertificateExpiringSoon
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+              name: hubble-relay-client-certs
+              namespace: kube-system
+            exp_annotations:
+              summary: "Certificate kube-system/hubble-relay-client-certs expires in under 21 days"
+              description: "cert-manager has not renewed kube-system/hubble-relay-client-certs; 2d 22h 30m 0s left. Check `kubectl -n kube-system describe certificate hubble-relay-client-certs` and the cert-manager logs."
+          - exp_labels:
+              severity: critical
+              name: hubble-relay-client-certs
+              namespace: kube-system
+            exp_annotations:
+              summary: "Certificate kube-system/hubble-relay-client-certs expires in under 7 days"
+              description: "cert-manager has not renewed kube-system/hubble-relay-client-certs; 2d 22h 30m 0s left. Check `kubectl -n kube-system describe certificate hubble-relay-client-certs` and the cert-manager logs."
+
+  - name: certificate not ready for over an hour
+    interval: 1m
+    input_series:
+      - series: 'certmanager_certificate_ready_status{name="hubble-ca",namespace="kube-system",condition="False"}'
+        values: "1x120"
+      - series: "certmanager_clock_time_seconds"
+        values: "0+60x120"
+    alert_rule_test:
+      - eval_time: 50m
+        alertname: CertManagerCertificateNotReady
+        exp_alerts: []
+      - eval_time: 90m
+        alertname: CertManagerCertificateNotReady
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+              name: hubble-ca
+              namespace: kube-system
+            exp_annotations:
+              summary: "Certificate kube-system/hubble-ca is not Ready"
+              description: "cert-manager reports kube-system/hubble-ca not Ready for over an hour. Check `kubectl -n kube-system describe certificate hubble-ca`."
+
+  - name: no cert-manager metrics
+    interval: 1m
+    input_series:
+      - series: "up"
+        values: "1x60"
+    alert_rule_test:
+      - eval_time: 45m
+        alertname: CertManagerMetricsAbsent
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+            exp_annotations:
+              summary: "No cert-manager metrics"
+              description: "Prometheus has no cert-manager metrics for 30 minutes, so the certificate alerts cannot fire. Check the cert-manager ServiceMonitor and pod."
