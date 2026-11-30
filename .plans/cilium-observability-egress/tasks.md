@@ -172,10 +172,10 @@ Gateway `SecurityPolicy` (OIDC). Hubble UI has no login of its own and shows flo
   Done when: `kubectl kustomize cluster/apps/system/hubble-ui` renders the three objects; `task lint:manifests -- hubble-ui`
   is clean; no private domain literal in any file (`grep` for it before committing).
 
-- [ ] **1b.4 PR and merge.** Push and open the PR only on the owner's instruction. Impact statement: "Rolls the cilium
+- [x] **1b.4 PR and merge.** (Done: #6528 and the fix #6529, merged 2026-11-30.) Push and open the PR only on the owner's instruction. Impact statement: "Rolls the cilium
       agent DaemonSet once more (values change), adds hubble-ui in kube-system, a LAN-only route with Keycloak sign-in
       and an AdGuard DNS record. Rollback: revert, then delete hubble-ui objects by hand (cilium prune is off)."
-- [ ] **1b.5 Verify (read-only).** `curl -sI https://hubble.<private-domain>/` from the LAN returns a 302 to Keycloak;
+- [x] **1b.5 Verify (read-only).** (Done 2026-11-30, see `evidence.md`.) `curl -sI https://hubble.<private-domain>/` from the LAN returns a 302 to Keycloak;
       the same host does not resolve through public DNS (no Cloudflare record); the owner signs in and sees flows for
       `kube-system`; if a second Keycloak test user exists, it is refused. Check that the Envoy proxy can reach the
       Keycloak issuer (an OIDC discovery error shows in the envoy-internal proxy logs, loki-log-queries skill).

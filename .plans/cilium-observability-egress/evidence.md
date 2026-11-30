@@ -84,3 +84,18 @@ The owner set Native VLAN Cluster (48) and Tagged VLAN Management "Block All" on
 | Alert rules                                        | `cert-manager.certificates` loaded (4 rules); nearest expiry `bitwarden-tls-certs` at 33 days, renewed by cert-manager at 30                                                                                               |
 | Cleanup (owner)                                    | CronJob, Jobs, ServiceAccount, Role, RoleBinding `hubble-generate-certs` and Secret `cilium-ca` deleted; cilium app Synced and Healthy                                                                                     |
 | Side note                                          | the prometheus-stack sync replaced the Grafana pod although only a PrometheusRule was added; not investigated                                                                                                              |
+
+## Phase 1b live check (2026-11-30, after #6528 and #6529)
+
+| Item                            | Result                                                                                                                                                                                            |
+| ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| ArgoCD                          | `cilium` and `hubble-ui` Synced and Healthy                                                                                                                                                       |
+| `hubble-ui` pod                 | 2/2 Running on mc3 (off nv1)                                                                                                                                                                      |
+| ExternalSecret `hubble-ui-oidc` | `SecretSynced`                                                                                                                                                                                    |
+| HTTPRoute, SecurityPolicy       | Accepted by `envoy-internal`                                                                                                                                                                      |
+| Unauthenticated request         | 302 to Keycloak (`client_id=hubble-ui`, callback `/oauth2/callback`, PKCE); `/api/` likewise; a bogus Bearer token is also sent to sign-in                                                        |
+| DNS                             | AdGuard record to 192.168.48.21; no Cloudflare record (only adguard-dns processed the route)                                                                                                      |
+| Startup                         | Envoy Gateway briefly set a 500 response (Service and Secret not there yet) and the proxies failed 4 JWKS fetches with `cluster ... is not configured`, all at the merge second; none after       |
+| First sign-in                   | `RBAC: access denied`: the token had no `groups` claim; `hubble-admins` is a client role, in `resource_access.hubble-ui.roles` (seen with Keycloak Clients, `hubble-ui`, Client scopes, Evaluate) |
+| After #6529                     | the rule checks `resource_access.hubble-ui.roles`; the owner signed in and sees flows                                                                                                             |
+| Access logs                     | `envoy-internal` access logs go to the telemetry sink, not the pod logs, so the denial reason was not visible in-cluster                                                                          |

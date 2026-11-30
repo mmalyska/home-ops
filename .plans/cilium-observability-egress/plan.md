@@ -4,9 +4,9 @@ owner: repository owner
 profile: STANDARD
 topology: SOLO
 base_sha: 9069e6569f94f8ab08ffcfe6214a3aae3d2664e3
-branch: fix/hubble-ui-client-role
-worktree: .worktrees/fix/hubble-ui-client-role
-pr: "#6521, #6522, #6523, #6524, #6526, #6527, #6528, #6529"
+branch: docs/cilium-plan-phase1b-live
+worktree: .worktrees/docs/cilium-plan-phase1b-live
+pr: "#6521, #6522, #6523, #6524, #6526, #6527, #6528, #6529, #6530"
 started: 2026-11-30
 updated: 2026-11-30
 ---
@@ -103,6 +103,10 @@ Details, checks and rollback per task are in [tasks.md](tasks.md).
   leaves within seconds; no Cilium or relay pod restarted; the relay served flows from several agents under the new
   certificates; cert-manager is scraped and the certificate alerts are loaded. The owner deleted the `certgen`
   leftovers and Secret `cilium-ca`; the cilium app is Synced and Healthy. Details in [evidence.md](evidence.md).
+
+- 2026-11-30, phase 1b live: #6528 added Hubble UI behind Keycloak; the owner got `RBAC: access denied` because
+  `hubble-admins` is a client role of `hubble-ui` (`resource_access.hubble-ui.roles`), not a group. #6529 changed
+  the rule; the owner signed in and sees flows. Details in [evidence.md](evidence.md).
 
 ## Phase 1c design (task 1c.1, 2026-11-30)
 
