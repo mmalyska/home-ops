@@ -138,7 +138,9 @@ Decision D3: the UI is reachable on `envoy-internal` only and every request pass
 Gateway `SecurityPolicy` (OIDC). Hubble UI has no login of its own and shows flows for every namespace.
 
 - [x] **1b.1 Keycloak client (owner, manual).** (Done 2026-11-30: client `hubble-ui`, secret in Bitwarden; the owner
-      chose the group gate, group `hubble-admins` with a `groups` mapper in the access token.) In realm `home`, create a confidential OIDC client `hubble-ui` with
+      chose the group gate; in Keycloak `hubble-admins` is a client role of `hubble-ui`, so the rule checks
+      `resource_access.hubble-ui.roles`: the first rule checked `groups` and denied the owner, fixed on
+      `fix/hubble-ui-client-role`.) In realm `home`, create a confidential OIDC client `hubble-ui` with
       redirect URI `https://hubble.<private-domain>/oauth2/callback` (the Envoy Gateway default callback path; confirm
       it in 1b.3) and a logout redirect back to the same host. Limit access to the owner: add a client role or group
       (for example `hubble-admins`) and a `groups` claim mapper, so 1b.3 can authorize on it. Store the client secret as

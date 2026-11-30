@@ -244,8 +244,9 @@ no login of its own; `cluster/apps/system/hubble-ui` puts an Envoy Gateway `Secu
 - Keycloak sign-in (realm `home`, client `hubble-ui`; client secret from Bitwarden through the ExternalSecret
   `hubble-ui-oidc`);
 - the OIDC filter forwards the access token, a JWT provider validates it against the realm's keys, and authorization
-  denies every request whose `groups` claim lacks `hubble-admins`. Add a person to that Keycloak group to give access;
-  the claim comes from the client's `groups` Group Membership mapper (full path off, in the access token).
+  denies every request whose `resource_access.hubble-ui.roles` claim lacks `hubble-admins`. To give a person access,
+  assign them the client role `hubble-admins` of the client `hubble-ui` (Keycloak puts client roles in the access
+  token by default). Keycloak's Clients, `hubble-ui`, Client scopes, Evaluate shows a user's token claims.
 
 Without the UI (or when Keycloak is down), the owner reads flows with the CLI, in the elevated session:
 
