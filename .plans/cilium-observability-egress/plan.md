@@ -6,7 +6,7 @@ topology: SOLO
 base_sha: 9069e6569f94f8ab08ffcfe6214a3aae3d2664e3
 branch: feat/cilium-metrics-hubble-relay
 worktree: .worktrees/feat/cilium-metrics-hubble-relay
-pr: "#6521"
+pr: "#6521, #6522"
 started: 2026-11-30
 updated: 2026-11-30
 ---
@@ -56,14 +56,14 @@ needs the owner's consent at merge time (GITOPS_TRIGGER), with the impact statem
 
 ## Phases
 
-| Phase | Deliverable                                                           | PR  |
-| ----- | --------------------------------------------------------------------- | --- |
-| 1     | Metrics, ServiceMonitors, dashboards, Hubble relay, `hubble` CLI task | —   |
-| 1b    | Hubble UI with Keycloak sign-in on `envoy-internal`                   | —   |
-| 2     | (optional) L7 HTTP visibility on LiteLLM ingress                      | —   |
-| 3     | Egress `CiliumNetworkPolicy` for workspaces and LiteLLM               | —   |
-| 4     | Tetragon pilot, log-only, workspace namespaces, events to Loki        | —   |
-| 5     | Docs, skill update, archive                                           | —   |
+| Phase | Deliverable                                                           | PR    |
+| ----- | --------------------------------------------------------------------- | ----- |
+| 1     | Metrics, ServiceMonitors, dashboards, Hubble relay, `hubble` CLI task | #6522 |
+| 1b    | Hubble UI with Keycloak sign-in on `envoy-internal`                   | —     |
+| 2     | (optional) L7 HTTP visibility on LiteLLM ingress                      | —     |
+| 3     | Egress `CiliumNetworkPolicy` for workspaces and LiteLLM               | —     |
+| 4     | Tetragon pilot, log-only, workspace namespaces, events to Loki        | —     |
+| 5     | Docs, skill update, archive                                           | —     |
 
 Details, checks and rollback per task are in [tasks.md](tasks.md).
 
