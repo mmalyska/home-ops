@@ -45,11 +45,12 @@ bootstrap helmfile `provision/talos/apps/helmfile.yaml`). The cilium ArgoCD app 
       sha256 check, skip when an equal or newer client is installed).
       Done when: `task cilium:install` is idempotent locally and `task lint:all` shows no new findings.
 - [x] **1.5 Checks.** `task lint:all`; `task lint:manifests -- cilium` (read the output, the task exits 0).
-- [ ] **1.6 PR.** Commit on the branch; push and open the PR only on the owner's instruction.
+- [x] **1.6 PR.** (Done: #6522, merged 2026-11-30.) Commit on the branch; push and open the PR only on the owner's instruction.
       Impact statement for the merge: "Rolls the cilium agent DaemonSet and operator on all four nodes (brief per-node
       agent restart, pod traffic continues); adds hubble-relay, ServiceMonitors and dashboards. Rollback: revert;
       relay and ServiceMonitors then need manual deletion (prune is off)."
-- [ ] **1.7 Live verification (after merge, read-only).** `kubectl -n kube-system get pods -l k8s-app=hubble-relay -o wide`
+- [x] **1.7 Live verification (after merge, read-only).** (Done 2026-11-30, results in `evidence.md`; the relay needed the CA
+      replacement recorded in plan.md "Progress". Owner's `hubble observe` run summarised in `evidence.md`.) `kubectl -n kube-system get pods -l k8s-app=hubble-relay -o wide`
       (Running, not on nv1); Prometheus targets for cilium-agent, cilium-operator, cilium-envoy and hubble are up
       (prometheus-historical-queries skill); Grafana shows the Cilium and Hubble dashboards; count new series with
       `count({__name__=~"hubble_.*"})` and `count({__name__=~"cilium_.*"})` and record the numbers here.
@@ -61,6 +62,63 @@ bootstrap helmfile `provision/talos/apps/helmfile.yaml`). The cilium ArgoCD app 
       namespace/identity/port and DNS names from `hubble observe -n <ns> --protocol dns`). Record the summary in
       `.plans/cilium-observability-egress/evidence.md` (names and ports only, never the private domain: write
       `<private-domain>` instead).
+
+- [x] **1.9 Orphaned Job (consent).** (Done 2026-11-30 with the owner's consent; the cilium app is Synced and Healthy.) The cilium app shows OutOfSync because `Job/hubble-generate-certs-77a6ab45b1`
+      (from before #6522) is no longer rendered and the app has `prune: false`. With the owner's consent for this
+      action, delete it; nothing else references it:
+
+  ```sh consent-gated
+  kubectl -n kube-system delete job hubble-generate-certs-77a6ab45b1
+  ```
+
+  Done when: the cilium app is Synced and Healthy.
+
+- [ ] **1.10 VLAN drops (owner, switch change).** Cause found (see `evidence.md`): the node switch ports pass every
+      VLAN tagged, though the nodes use only VLAN 48 untagged. In UniFi, set the port profile of the ports for mc1, mc2,
+      mc3 and nv1 to native VLAN 48 with tagged VLAN management "Block All". Do one node first and confirm it keeps
+      its address, the Multus pods on it keep `net1` connectivity, and `hubble_drop_total{reason="VLAN_FILTERED"}`
+      for that node drops to zero; then the rest. No cluster change. Benefit: less noise, and a node can no longer
+      reach other VLANs at layer 2 through a VLAN sub-interface.
+- [ ] **1.11 Envoy metric volume (optional).** `cilium-envoy` adds about 7.9k series (of about 17.4k new) while no L7
+      rule uses Envoy. If phase 2 is not done, add `envoy.prometheus.serviceMonitor.metricRelabelings` that keep only
+      the series the Cilium dashboards use, render, and compare the series count after merge (consent at merge;
+      impact: cilium-envoy ServiceMonitor change only, no pod restart).
+
+## Phase 1c: Hubble TLS from cert-manager (own PR, independent of 1b to 3)
+
+Decision D10. The CA replaced on 2026-11-30 is valid until about 2029-11-30, so this is not urgent, but it should land
+before phase 4 so the cluster does not depend on someone remembering the date.
+
+- [ ] **1c.1 Design check.** Read the Cilium 1.20 docs and chart for `hubble.tls.auto.method: certmanager` and
+      `hubble.tls.auto.certManagerIssuerRef`, and the `cluster/apps/system/cert-manager/` app (it has Let's Encrypt
+      `ClusterIssuer`s only). Answer in plan.md before writing code:
+  - CA source: a self-signed `ClusterIssuer` that issues a CA `Certificate` (suggest 10 years, `renewBefore` 1 year)
+    into a Secret in `kube-system`, plus a CA `Issuer` in `kube-system` that signs the Hubble leaves. Where these
+    live (the cilium app, which then needs the cert-manager CRDs, or the cert-manager app).
+  - CA renewal: when cert-manager renews the CA, existing leaves still carry the old `ca.crt` until each is renewed,
+    and the relay and agents can briefly distrust each other. Decide: long CA life plus a documented re-issue step,
+    or trust-manager. Record the choice.
+  - Bootstrap: `provision/talos/apps/helmfile.yaml` installs cilium from the same `values.yaml` before cert-manager
+    exists, so `Certificate` objects would fail there. The helmfile release needs an override (for example
+    `hubble.tls.auto.method: cronJob` or Hubble TLS off during bootstrap); confirm what the chart renders in each case.
+  - Migration: the chart stops rendering the `hubble-generate-certs` CronJob and Job; with `prune: false` they must be
+    deleted by hand afterwards (consent). The `ignoreDifferences` entries in `cluster/apps/core/cilium/app-config.yaml`
+    for `hubble-server-certs`, `hubble-relay-client-certs`, `hubble-ca-cert` and `cilium-ca` may no longer be needed.
+- [ ] **1c.2 Change.** Values, issuer objects, helmfile override and `app-config.yaml` cleanup as decided in 1c.1.
+      Done when: `helm template` of the cilium app renders `Certificate` objects for the server and relay client
+      certificates and no `certgen` CronJob; the helmfile render (bootstrap path) still succeeds without cert-manager
+      CRDs; `task lint:manifests -- cilium` and `task lint:manifests -- cert-manager` are clean.
+- [ ] **1c.3 Alert.** Add a `PrometheusRule` in `cluster/apps/system/prometheus-stack/templates/` that fires when any
+      cert-manager certificate expires within 30 days (`certmanager_certificate_expiration_timestamp_seconds - time()`)
+      or is not Ready (`certmanager_certificate_ready_status{condition="False"}`) for an hour. Check first that
+      cert-manager metrics are scraped. Add a promtool rule test if the app has them.
+- [ ] **1c.4 PR and merge.** Push and open the PR only on the owner's instruction. Impact statement: "Hubble TLS
+      certificates are re-issued by cert-manager from a new CA; the relay may lose its agent connections for up to a
+      few minutes until both sides have the new certificates; pod networking and metrics are unaffected. Rollback:
+      revert; the certgen Job then issues certificates again (delete the cert-manager-made Secrets first, consent)."
+- [ ] **1c.5 Verify (read-only).** `kubectl -n kube-system get certificate` all Ready; relay log shows `Connected` to all
+      four agents; the new alert rule is loaded (`/api/v1/rules`); then, with consent, delete the old CronJob and Job.
+- [ ] **1c.6 Docs.** Update the "Hubble TLS" paragraph in `docs/src/general/network.md` to the cert-manager setup.
 
 ## Phase 1b: Hubble UI behind Keycloak (separate PR, after phase 1 is live)
 
@@ -122,11 +180,21 @@ Before writing: read `evidence.md` from 1.8. The rules below are a template; the
 
 - [ ] **3.1 Workspace egress template.** For each workspace namespace, a `CiliumNetworkPolicy` in that app's
       `templates/` (`cluster/apps/ai/agent-workspaces/`, `cluster/apps/system/dev-workspace/`, and the Coder workspace
-      pods in `cluster/apps/ai/coder/` if they run in-cluster) selecting the workspace pods, egress only: - kube-dns: `toEndpoints` `k8s:io.kubernetes.pod.namespace: kube-system`, `k8s-app: kube-dns`, UDP/TCP 53, with
-      `rules: dns: [{matchPattern: "*"}]` (gives DNS visibility and is needed for any `toFQDNs`) - `toEntities: [kube-apiserver]` only if the workspace RBAC (`templates/rbac.yaml`) is meant to be used from inside - LiteLLM: `toEndpoints` litellm pods in `ai`, TCP 4000 - in-cluster peers seen in evidence (for example agent-to-agent SSH in `agent-workspaces`) - internet: `toCIDRSet: [{cidr: 0.0.0.0/0, except: [10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16, 100.64.0.0/10, 169.254.0.0/16]}]` - LAN exceptions only if evidence shows a needed one, each with a comment saying why
-      Done when: rendered; every evidence destination is either allowed or listed in evidence.md as deliberately blocked.
+      pods in `cluster/apps/ai/coder/` if they run in-cluster) selecting the workspace pods, egress only:
+
+  - kube-dns: `toEndpoints` `k8s:io.kubernetes.pod.namespace: kube-system`, `k8s-app: kube-dns`, UDP/TCP 53, with
+    `rules: dns: [{matchPattern: "*"}]` (gives DNS visibility and is needed for any `toFQDNs`)
+  - `toEntities: [kube-apiserver]` only if the workspace RBAC (`templates/rbac.yaml`) is meant to be used from inside
+  - LiteLLM: `toEndpoints` litellm pods in `ai`, TCP 4000
+  - in-cluster peers seen in evidence (for example agent-to-agent SSH in `agent-workspaces`)
+  - internet: `toCIDRSet` with `cidr: 0.0.0.0/0` and `except` 10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16,
+    100.64.0.0/10 and 169.254.0.0/16
+  - LAN exceptions only if evidence shows a needed one, each with a comment saying why
+
+  Done when: rendered; every evidence destination is either allowed or listed in evidence.md as deliberately blocked.
+
 - [ ] **3.2 Roll out one namespace per PR**, `dev-workspace` first (least used), then `agent-workspaces`, then Coder.
-      Impact statement: "Workspace pods in <ns> lose egress to anything not listed, including the LAN; running sessions
+      Impact statement: "Workspace pods in `<ns>` lose egress to anything not listed, including the LAN; running sessions
       keep working only for allowed destinations. Rollback: revert the PR; if the owning app has `prune: false`, also
       delete the CNP by hand."
 - [ ] **3.3 Verify each namespace.** Owner: `hubble observe -n <ns> --verdict DROPPED --since 1h` after normal use;
