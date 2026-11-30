@@ -6,7 +6,7 @@ topology: SOLO
 base_sha: 9069e6569f94f8ab08ffcfe6214a3aae3d2664e3
 branch: docs/cilium-plan-hubble-tls
 worktree: .worktrees/docs/cilium-plan-hubble-tls
-pr: "#6521, #6522"
+pr: "#6521, #6522, #6523"
 started: 2026-11-30
 updated: 2026-11-30
 ---
