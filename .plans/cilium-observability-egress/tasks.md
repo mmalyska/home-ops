@@ -40,7 +40,7 @@ bootstrap helmfile `provision/talos/apps/helmfile.yaml`). The cilium ArgoCD app 
       either set the Cilium dashboards' namespace/label to match or widen the sidecar. Optionally put them in a
       "Cilium" folder like the existing `ai` and `device` providers.
       Done when: the rendered dashboard ConfigMaps would be picked up (state the evidence).
-- [ ] **1.4 Hubble CLI task.** Add a `hubble` CLI install to `.taskfiles/cilium.yml` in the same pattern as
+- [x] **1.4 Hubble CLI task.** (Done: `install:hubble`, v1.20.4; without sudo it installs to `~/.local/bin`, since the dev-workstation image has no sudo.) Add a `hubble` CLI install to `.taskfiles/cilium.yml` in the same pattern as
       `install:cli` (pinned version with a `# renovate: datasource=github-releases depName=cilium/hubble` comment,
       sha256 check, skip when an equal or newer client is installed).
       Done when: `task cilium:install` is idempotent locally and `task lint:all` shows no new findings.
