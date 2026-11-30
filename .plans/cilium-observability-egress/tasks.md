@@ -83,7 +83,7 @@ bootstrap helmfile `provision/talos/apps/helmfile.yaml`). The cilium ArgoCD app 
       the series the Cilium dashboards use, render, and compare the series count after merge (consent at merge;
       impact: cilium-envoy ServiceMonitor change only, no pod restart).
 
-## Phase 1c: Hubble TLS from cert-manager (separate PR; independent of 1b, 2 and 3)
+## Phase 1c: Hubble TLS from cert-manager (own PR, independent of 1b to 3)
 
 Decision D10. The CA replaced on 2026-11-30 is valid until about 2029-11-30, so this is not urgent, but it should land
 before phase 4 so the cluster does not depend on someone remembering the date.
@@ -179,11 +179,21 @@ Before writing: read `evidence.md` from 1.8. The rules below are a template; the
 
 - [ ] **3.1 Workspace egress template.** For each workspace namespace, a `CiliumNetworkPolicy` in that app's
       `templates/` (`cluster/apps/ai/agent-workspaces/`, `cluster/apps/system/dev-workspace/`, and the Coder workspace
-      pods in `cluster/apps/ai/coder/` if they run in-cluster) selecting the workspace pods, egress only: - kube-dns: `toEndpoints` `k8s:io.kubernetes.pod.namespace: kube-system`, `k8s-app: kube-dns`, UDP/TCP 53, with
-      `rules: dns: [{matchPattern: "*"}]` (gives DNS visibility and is needed for any `toFQDNs`) - `toEntities: [kube-apiserver]` only if the workspace RBAC (`templates/rbac.yaml`) is meant to be used from inside - LiteLLM: `toEndpoints` litellm pods in `ai`, TCP 4000 - in-cluster peers seen in evidence (for example agent-to-agent SSH in `agent-workspaces`) - internet: `toCIDRSet: [{cidr: 0.0.0.0/0, except: [10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16, 100.64.0.0/10, 169.254.0.0/16]}]` - LAN exceptions only if evidence shows a needed one, each with a comment saying why
-      Done when: rendered; every evidence destination is either allowed or listed in evidence.md as deliberately blocked.
+      pods in `cluster/apps/ai/coder/` if they run in-cluster) selecting the workspace pods, egress only:
+
+  - kube-dns: `toEndpoints` `k8s:io.kubernetes.pod.namespace: kube-system`, `k8s-app: kube-dns`, UDP/TCP 53, with
+    `rules: dns: [{matchPattern: "*"}]` (gives DNS visibility and is needed for any `toFQDNs`)
+  - `toEntities: [kube-apiserver]` only if the workspace RBAC (`templates/rbac.yaml`) is meant to be used from inside
+  - LiteLLM: `toEndpoints` litellm pods in `ai`, TCP 4000
+  - in-cluster peers seen in evidence (for example agent-to-agent SSH in `agent-workspaces`)
+  - internet: `toCIDRSet` with `cidr: 0.0.0.0/0` and `except` 10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16,
+    100.64.0.0/10 and 169.254.0.0/16
+  - LAN exceptions only if evidence shows a needed one, each with a comment saying why
+
+  Done when: rendered; every evidence destination is either allowed or listed in evidence.md as deliberately blocked.
+
 - [ ] **3.2 Roll out one namespace per PR**, `dev-workspace` first (least used), then `agent-workspaces`, then Coder.
-      Impact statement: "Workspace pods in <ns> lose egress to anything not listed, including the LAN; running sessions
+      Impact statement: "Workspace pods in `<ns>` lose egress to anything not listed, including the LAN; running sessions
       keep working only for allowed destinations. Rollback: revert the PR; if the owning app has `prune: false`, also
       delete the CNP by hand."
 - [ ] **3.3 Verify each namespace.** Owner: `hubble observe -n <ns> --verdict DROPPED --since 1h` after normal use;
