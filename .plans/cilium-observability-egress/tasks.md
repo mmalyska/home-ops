@@ -73,7 +73,8 @@ bootstrap helmfile `provision/talos/apps/helmfile.yaml`). The cilium ArgoCD app 
 
   Done when: the cilium app is Synced and Healthy.
 
-- [ ] **1.10 VLAN drops (owner, switch change).** Cause found (see `evidence.md`): the node switch ports pass every
+- [x] **1.10 VLAN drops (owner, switch change).** (Done 2026-11-30: "Block All" on USW Flex 2.5G 8 ports 1-4; drops at zero
+      on all nodes, results in `evidence.md`.) Cause found (see `evidence.md`): the node switch ports pass every
       VLAN tagged, though the nodes use only VLAN 48 untagged. In UniFi, set the port profile of the ports for mc1, mc2,
       mc3 and nv1 to native VLAN 48 with tagged VLAN management "Block All". Do one node first and confirm it keeps
       its address, the Multus pods on it keep `net1` connectivity, and `hubble_drop_total{reason="VLAN_FILTERED"}`
