@@ -1,0 +1,52 @@
+---
+# Keycloak sign-in in front of Hubble UI, limited to members of the Keycloak group `hubble-admins`.
+#
+# 1. oidc: unauthenticated requests go to Keycloak (realm `home`, client `hubble-ui`). forwardAccessToken passes the
+#    Keycloak access token to the next filter as `Authorization: Bearer`; refreshToken renews it (Keycloak access
+#    tokens last 5 minutes).
+# 2. jwt: validates that token against the realm's keys.
+# 3. authorization: deny unless the token's `groups` claim holds `hubble-admins`. The claim comes from a Group
+#    Membership mapper named `groups` on the client (full group path off, added to the access token).
+#
+# Envoy Gateway runs the OAuth2 filter before JWT authentication, so the callback and logout paths are handled by
+# the OIDC filter first.
+apiVersion: gateway.envoyproxy.io/v1alpha1
+kind: SecurityPolicy
+metadata:
+  name: hubble-ui
+spec:
+  targetRefs:
+    - group: gateway.networking.k8s.io
+      kind: HTTPRoute
+      name: hubble-ui
+  oidc:
+    provider:
+      issuer: https://l.<secret:private-domain>/realms/home
+    clientID: hubble-ui
+    clientSecret:
+      name: hubble-ui-oidc
+    redirectURL: https://hubble.<secret:private-domain>/oauth2/callback
+    logoutPath: /logout
+    forwardAccessToken: true
+    refreshToken: true
+    cookieNames:
+      suffix: hubble-ui
+  jwt:
+    providers:
+      - name: keycloak
+        issuer: https://l.<secret:private-domain>/realms/home
+        remoteJWKS:
+          uri: https://l.<secret:private-domain>/realms/home/protocol/openid-connect/certs
+  authorization:
+    defaultAction: Deny
+    rules:
+      - name: hubble-admins
+        action: Allow
+        principal:
+          jwt:
+            provider: keycloak
+            claims:
+              - name: groups
+                valueType: StringArray
+                values:
+                  - hubble-admins

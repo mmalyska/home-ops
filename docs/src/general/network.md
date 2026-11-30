@@ -237,9 +237,17 @@ the operator (`:9963`), `cilium-envoy`, Hubble (`:9965`, host port) and Hubble r
 pod-level context only for a specific investigation. The chart ships the Cilium, operator and Hubble Grafana
 dashboards as ConfigMaps labelled `grafana_dashboard: "1"`, which the Grafana sidecar picks up from any namespace.
 
-Hubble relay (Deployment `hubble-relay`, kept off nv1) serves flows for the whole cluster. There is no Hubble UI yet
-(planned behind Keycloak sign-in, `.plans/cilium-observability-egress/`). To read flows, the owner runs, in the
-elevated session:
+Hubble relay (Deployment `hubble-relay`, kept off nv1) serves flows for the whole cluster. **Hubble UI** (deployed by
+the cilium app, kept off nv1) is at `hubble.<domain>` on `envoy-internal` only, so from the home network. Hubble UI has
+no login of its own; `cluster/apps/system/hubble-ui` puts an Envoy Gateway `SecurityPolicy` in front of it:
+
+- Keycloak sign-in (realm `home`, client `hubble-ui`; client secret from Bitwarden through the ExternalSecret
+  `hubble-ui-oidc`);
+- the OIDC filter forwards the access token, a JWT provider validates it against the realm's keys, and authorization
+  denies every request whose `groups` claim lacks `hubble-admins`. Add a person to that Keycloak group to give access;
+  the claim comes from the client's `groups` Group Membership mapper (full path off, in the access token).
+
+Without the UI (or when Keycloak is down), the owner reads flows with the CLI, in the elevated session:
 
 ```sh
 cilium hubble port-forward &
