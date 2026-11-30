@@ -8,11 +8,28 @@ cilium:
       requests:
         cpu: 10m
         memory: 48Mi
+    prometheus:
+      serviceMonitor:
+        enabled: true # also covers the agent's Envoy metrics
   operator:
     resources:
       requests:
         cpu: 10m
         memory: 96Mi
+    prometheus:
+      enabled: true
+      serviceMonitor:
+        enabled: true
+    dashboards:
+      enabled: true
+  # Metrics and dashboards: the Grafana sidecar watches grafana_dashboard="1" in all namespaces (chart default).
+  prometheus:
+    enabled: true
+    serviceMonitor:
+      enabled: true
+      trustCRDsExist: true # bootstrap helmfile installs prometheus-operator-crds first; ArgoCD renders without cluster capabilities
+  dashboards:
+    enabled: true
   ipam:
     mode: kubernetes
   policyEnforcementMode: "default"
@@ -40,3 +57,44 @@ cilium:
     tls:
       auto:
         method: cronJob
+    metrics:
+      # Namespace context only, never pod labels, to keep series counts low (plan cilium-observability-egress, D2).
+      enabled:
+        - dns:sourceContext=namespace;destinationContext=namespace
+        - drop:sourceContext=namespace;destinationContext=namespace
+        - tcp:sourceContext=namespace;destinationContext=namespace
+        - flow:sourceContext=namespace;destinationContext=namespace
+        - icmp:sourceContext=namespace;destinationContext=namespace
+        - policy:sourceContext=namespace;destinationContext=namespace
+      serviceMonitor:
+        enabled: true
+      dashboards:
+        enabled: true
+    relay:
+      enabled: true
+      resources:
+        requests:
+          cpu: 10m
+          memory: 64Mi
+      prometheus:
+        enabled: true
+        serviceMonitor:
+          enabled: true
+      # Setting affinity replaces the chart default, so the pod affinity to a cilium agent is repeated here.
+      affinity:
+        podAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            - topologyKey: kubernetes.io/hostname
+              labelSelector:
+                matchLabels:
+                  k8s-app: cilium
+        nodeAffinity: # keep off nv1: its memory headroom is small (plan cilium-observability-egress, D4)
+          requiredDuringSchedulingIgnoredDuringExecution:
+            nodeSelectorTerms:
+              - matchExpressions:
+                  - key: kubernetes.io/hostname
+                    operator: NotIn
+                    values:
+                      - nv1
+    ui:
+      enabled: false # added behind Keycloak sign-in in phase 1b (plan cilium-observability-egress, D3)
