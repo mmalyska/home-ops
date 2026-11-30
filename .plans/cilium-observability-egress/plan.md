@@ -91,7 +91,7 @@ Details, checks and rollback per task are in [tasks.md](tasks.md).
   2029-11-30) and new 1-year `hubble-server-certs` and `hubble-relay-client-certs`. The agents reloaded the server
   certificates without a restart; the relay connected over TLS to all four agents; the cilium app is Healthy.
   Remaining: the cilium app is OutOfSync only because the orphaned old Job `hubble-generate-certs-77a6ab45b1` is no
-  longer rendered and the app does not prune (task 1.9). Phase 1c removes the CA expiry problem for good (D10).
+  longer rendered and the app does not prune; deleted with the owner's consent the same day (task 1.9), app Synced. Phase 1c removes the CA expiry problem for good (D10).
 
 ## Risks
 

@@ -63,7 +63,7 @@ bootstrap helmfile `provision/talos/apps/helmfile.yaml`). The cilium ArgoCD app 
       `.plans/cilium-observability-egress/evidence.md` (names and ports only, never the private domain: write
       `<private-domain>` instead).
 
-- [ ] **1.9 Orphaned Job (consent).** The cilium app shows OutOfSync because `Job/hubble-generate-certs-77a6ab45b1`
+- [x] **1.9 Orphaned Job (consent).** (Done 2026-11-30 with the owner's consent; the cilium app is Synced and Healthy.) The cilium app shows OutOfSync because `Job/hubble-generate-certs-77a6ab45b1`
       (from before #6522) is no longer rendered and the app has `prune: false`. With the owner's consent for this
       action, delete it; nothing else references it:
 
