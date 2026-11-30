@@ -17,7 +17,7 @@ controllers:
       authserver:
         image:
           repository: ghcr.io/mmalyska/azerothcore-authserver
-          tag: rolling@sha256:acb9ac28eddabe26980daa53d4f30dfa9e0e096ee06a4336c3284e0fa710f8ec
+          tag: rolling@sha256:65da753364dfeb69468c1d57bcd66f21493f5973701f6f90045e355216584509
         env:
           AC_LOGS_DIR: /azerothcore/env/dist/logs
           AC_LOGIN_DATABASE_INFO:
@@ -42,13 +42,13 @@ controllers:
       client-data:
         image:
           repository: ghcr.io/mmalyska/azerothcore-client-data
-          tag: rolling@sha256:98df0a8ce2574693a990aa5427d677bb919febc96fb277ceae193a4de1c6d809
+          tag: rolling@sha256:a1dd10e523778fcc10474b718ccc502fbb306cd31fe1d95e80e0aa5b67a12725
         env:
           DATAPATH: /azerothcore/env/dist/data
       patch-ahbot-config:
         image:
           repository: ghcr.io/mmalyska/azerothcore-worldserver
-          tag: rolling@sha256:8150da457e8b28eb59905e25745109bb83bc7bed43283e839306f8a07fc810df
+          tag: rolling@sha256:f57a1eba6386824c9d5fcf9a1d7a9ddca9f45a439feff0ffdb36d669165b3a26
         command:
           - /patches/patch.sh
     containers:
@@ -57,7 +57,7 @@ controllers:
         stdin: true
         image:
           repository: ghcr.io/mmalyska/azerothcore-worldserver
-          tag: rolling@sha256:8150da457e8b28eb59905e25745109bb83bc7bed43283e839306f8a07fc810df
+          tag: rolling@sha256:f57a1eba6386824c9d5fcf9a1d7a9ddca9f45a439feff0ffdb36d669165b3a26
         env:
           AC_DATA_DIR: /azerothcore/env/dist/data
           AC_LOGS_DIR: /azerothcore/env/dist/logs
