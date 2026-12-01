@@ -8,6 +8,10 @@ cilium:
       requests:
         cpu: 10m
         memory: 48Mi
+    # No proxy retries for HTTP traffic redirected by L7 policy rules (default 3, on any 5xx).
+    # The LiteLLM L7 policy would otherwise resend failed model requests, including paid ones.
+    # Read by the agent at start: takes effect after the cilium agents restart.
+    httpRetryCount: 0
     prometheus:
       serviceMonitor:
         enabled: true # also covers the agent's Envoy metrics

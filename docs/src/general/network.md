@@ -269,6 +269,15 @@ Until 2026-12 the CronJob was used all the time. Its CA (`kube-system/cilium-ca`
 `certgen` refuses a leaf that would outlive it, so from one year before the CA expired every renewal failed; that
 happened on 2026-11-30 and the CA was replaced by hand (`.plans/cilium-observability-egress/evidence.md`).
 
+**L7 proxy.** `cilium-envoy` runs on every node but handles traffic only for policy rules with `http` rules (no
+Cilium Ingress, Gateway API or `CiliumEnvoyConfig`; DNS and `toFQDNs` rules run in the agent). The values set
+`envoy.httpRetryCount: 0`: by default the proxy resends a request up to 3 times on a 5xx, which for LiteLLM would
+repeat failed model requests, paid ones included. A failed connection to the pod then reaches the client as a 503;
+clients retry themselves. The agent reads the setting at start, and the chart does not restart agents on a
+ConfigMap change (`rollOutCiliumPods: false`), so a change to any proxy setting needs the agents restarted by hand
+(`kubectl -n kube-system rollout restart ds/cilium`, with consent). Other proxy defaults: a request fails after 1 hour
+and a stream with no traffic for 5 minutes is cut (`envoy.streamIdleTimeoutDurationSeconds`).
+
 ## MQTT and Zigbee2MQTT
 
 The MQTT broker is Eclipse Mosquitto (`home-automation/mosquitto`, namespace `ha-mosquitto`). It is exposed on `192.168.48.26:1883` (`mqtt.PRIVATE_DOMAIN`) for LAN clients; in-cluster clients use `mosquitto.ha-mosquitto.svc.cluster.local:1883`. Users (Home Assistant, Zigbee2MQTT) come from Bitwarden and the password file is generated at pod start; messages are persisted on a PVC. It replaced RabbitMQ's MQTT plugin because RabbitMQ never sends retained messages to wildcard subscriptions, so Home Assistant lost all MQTT-discovered entities (Zigbee2MQTT devices) after every restart.
