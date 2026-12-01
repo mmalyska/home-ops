@@ -6,7 +6,7 @@ topology: SOLO
 base_sha: 9069e6569f94f8ab08ffcfe6214a3aae3d2664e3
 branch: feat/litellm-l7-visibility
 worktree: .worktrees/feat/litellm-l7-visibility
-pr: "#6521, #6522, #6523, #6524, #6526, #6527, #6528, #6529, #6530"
+pr: "#6521, #6522, #6523, #6524, #6526, #6527, #6528, #6529, #6530, #6537"
 started: 2026-11-30
 updated: 2026-12-01
 ---
@@ -116,6 +116,10 @@ Details, checks and rollback per task are in [tasks.md](tasks.md).
   sent response bytes, so a running stream is not retried, but a 5xx from LiteLLM (provider error after its own retry
   and fallbacks) can be sent to LiteLLM up to 3 more times. The kubelet probes on 4000 come from the host identity and
   are expected to bypass the proxy; check the pod stays Ready after merge.
+- 2026-12-01: the owner chose `envoy.httpRetryCount: 0`, as a separate PR first (#6537, task 2.0). The setting
+  applies only to L7 policy traffic (no `CiliumEnvoyConfig`, Cilium Ingress or Gateway API here). It changes only the
+  `cilium-config` ConfigMap (`rollOutCiliumPods: false`), so the agents must be restarted by hand, with consent,
+  before the LiteLLM policy merges.
 
 ## Phase 1c design (task 1c.1, 2026-11-30)
 
