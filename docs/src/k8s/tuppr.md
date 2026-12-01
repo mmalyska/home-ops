@@ -50,9 +50,12 @@ from tuppr's source, not observed here.
   If the window closes between nodes the run parks as `MaintenanceWindow` and is expected to resume in the next window
   (to be confirmed on the first run). Mixed versions for up to a week are expected then (nv1 is last).
 - **Silences:** two layers cover
-  `CephMonDown|CephMonQuorumAtRisk|CephOSDDown|CephOSDDownHigh|KubeNodeUnreachable|TargetDown|KubeClientCertificateExpiration`
+  `CephMonDown|CephMonDownQuorumAtRisk|CephOSDDown|CephOSDDownHigh|CephOSDHostDown|KubeNodeUnreachable|TargetDown|KubeClientCertificateExpiration|etcdHighNumberOfLeaderChanges`
   (the list is one Helm variable in `templates/talosupgrade.yaml`). `KubeClientCertificateExpiration` is in it because
-  short-lived client certificates used during an upgrade trip it (not a real expiry).
+  short-lived client certificates used during an upgrade trip it (not a real expiry). Each name must match a live alert
+  exactly (the regex is anchored): until 2026-12-01 the list said `CephMonQuorumAtRisk`, which does not exist, so the
+  critical `CephMonDownQuorumAtRisk` paged on 2026-11-29. Check new names with
+  `kubectl get prometheusrules -A -o json | jq -r '.items[].spec.groups[].rules[].alert // empty' | grep <name>`.
   - **Alert rules that make the silence a second line, not the only one (2026-11-23):** `CephOSDDownHigh` has
     `for: 15m` (`prometheusRuleOverrides` in the rook-ceph cluster values; a node reboot takes 2 to 7 minutes), and
     `KubeClientCertificateExpiration` is replaced in `prometheus-stack/templates/prometheusrule-upgrade-alerts.yaml` by a
@@ -274,7 +277,7 @@ process`), then `Pending` / `PrePulling`.
 - **Cost:** the local LLM was offline from the nv1 drain (11:54) to the `llama-server` restart (about 12:24), about 30
   minutes, longer than the node's own reboot because of the stale boot entry.
 - **nv1 and kexec:** since Talos v1.14.5 a failed kexec falls back to a normal reboot (see "nv1 and kexec" below) and the
-  nv1 sysctl is gone; the stale-UKI rename is only a fallback. `Failed` is terminal, so plan for the `reset` and the uncordon
+  nv1 sysctl is gone; no rename was needed on 2026-11-06 or 2026-11-29 (see "The third Talos upgrade"). `Failed` is terminal, so plan for the `reset` and the uncordon
   in the same session.
 
 ## The second Talos upgrade
@@ -310,6 +313,27 @@ the Renovate PR (#5948) plus a one-off Friday window (#6143, moved to 15:15 Wars
   had 30 minutes or less left); it appeared only during this and the 2026-10-21 upgrade and cleared afterwards. The pre
   and post hook silence (see "How a run goes") was added afterwards for the next run; it is untested in a real run.
   Follow-up in `.plans/TODO.md`.
+
+## The third Talos upgrade
+
+**Observed 2026-11-29, Talos v1.14.5 to v1.14.7** (kernel 6.18.65) on mc2, mc1, mc3 and nv1, in the Sunday window. Times
+are UTC.
+
+- **Timing:** pre-pull 06:09 to 06:10, pre hook 06:10:28 to 06:10:43, first drain (mc2) 06:10:47, nv1 Ready 06:39:20,
+  post hook 06:39:23 to 06:39:38; about 29 minutes. The run did not park between nodes, so resuming in a later window is
+  still not observed.
+- **Hook silence:** created 06:10:40 (creator `tuppr-hook`), 7 seconds before the first drain and before every alert
+  (the first came at 06:16 with the mc2 reboot); expired by the post hook at 06:39:36. tuppr's own lease silences came
+  and went per node as designed.
+- **Alert rules:** `KubeClientCertificateExpiration` produced no series, `CephOSDDownHigh` stayed pending (06:16 to 06:33,
+  under its `for: 15m`) and `KubeNodeNotReadyCordoned` stayed pending 1 to 2 minutes per node. `CephMonDown` and
+  `CephOSDDown` fired but were silenced.
+- **Not silenced:** `CephMonDownQuorumAtRisk` (critical, 06:16 to 06:32; the regex had the wrong name
+  `CephMonQuorumAtRisk`), `CephOSDHostDown` (06:32 to 06:33) and `etcdHighNumberOfLeaderChanges` (06:31 to 06:39). All
+  three are expected on a reboot of one of three nodes and were added to the list on 2026-12-01.
+- **nv1:** one reboot, no manual step. The log showed `kexec is skipped as there is no free memory region for the
+  kernel`, `LoaderEntryDefault` already named `Talos-v1.14.7.efi`, and the node booted v1.14.7 first try. The stale-UKI
+  rename procedure was dropped from `provision/talos/README.md` after this run.
 
 ## nv1 and kexec
 
@@ -407,8 +431,8 @@ upgrade".
 - **A node never converges (drain stalls):** a CNPG primary's PDB usually means an unhealthy replica. Fix the replica
   first, do not force the drain; `kubectl uncordon <node>` restores evicted Ceph pods and Ceph recovers on its own
   (see `cluster-reference`). tuppr uncordons itself after a failed drain and retries after 1 minute.
-- **nv1 reports the old version after the upgrade:** nv1 booted the previous UKI because kexec failed and Talos reverted the boot entry (see "nv1 and kexec"). This should not happen on Talos v1.14.5 or newer (a failed kexec falls back to a normal reboot). Do not re-run the upgrade; use
-  the fix in `provision/talos/README.md` ("nv1 boots the wrong UKI after an upgrade"). Seen on 2026-10-21: the run goes
+- **nv1 reports the old version after the upgrade:** nv1 booted the previous UKI because kexec failed and Talos reverted the boot entry (see "nv1 and kexec"). This should not happen on Talos v1.14.5 or newer (a failed kexec falls back to a normal reboot; last confirmed 2026-11-29). Do not re-run the upgrade; check
+  the EFI variables and Loki as described in `provision/talos/README.md` ("nv1 boots the wrong UKI after an upgrade"). Seen on 2026-10-21: the run goes
   `Failed` with `node nv1 version mismatch`, nv1 stays cordoned and `llama-server` stays `Pending`. After the fix:
   `kubectl uncordon nv1`, then `kubectl annotate talosupgrade cluster tuppr.home-operations.com/reset="$(date +%s)"
 --overwrite`; the run completes with nothing left to do.

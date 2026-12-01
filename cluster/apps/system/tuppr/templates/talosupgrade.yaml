@@ -1,5 +1,5 @@
-{{- /* Alerts that fire for expected reasons while a node drains and reboots (one of 3 mons and 3 OSDs is down, short-lived client certificates). Used by the tuppr silence and by the pre/post hooks below. */ -}}
-{{- $silenced := "CephMonDown|CephMonQuorumAtRisk|CephOSDDown|CephOSDDownHigh|KubeNodeUnreachable|TargetDown|KubeClientCertificateExpiration" -}}
+{{- /* Alerts that fire for expected reasons while a node drains and reboots (one of 3 mons, 3 OSDs and 3 etcd members is down, short-lived client certificates). Used by the tuppr silence and by the pre/post hooks below. */ -}}
+{{- $silenced := "CephMonDown|CephMonDownQuorumAtRisk|CephOSDDown|CephOSDDownHigh|CephOSDHostDown|KubeNodeUnreachable|TargetDown|KubeClientCertificateExpiration|etcdHighNumberOfLeaderChanges" -}}
 apiVersion: tuppr.home-operations.com/v1alpha1
 kind: TalosUpgrade
 metadata:
