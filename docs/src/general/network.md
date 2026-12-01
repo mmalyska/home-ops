@@ -271,9 +271,12 @@ happened on 2026-11-30 and the CA was replaced by hand (`.plans/cilium-observabi
 
 **L7 proxy.** `cilium-envoy` runs on every node but handles traffic only for policy rules with `http` rules (no
 Cilium Ingress, Gateway API or `CiliumEnvoyConfig`; DNS and `toFQDNs` rules run in the agent). The values set
-`envoy.httpRetryCount: 0`: by default the proxy resends a request up to 3 times on a 5xx, which for LiteLLM would
-repeat failed model requests, paid ones included. A failed connection to the pod then reaches the client as a 503;
-clients retry themselves. The agent reads the setting at start, and the chart does not restart agents on a
+`envoy.httpRetryCount: 0`: by default the proxy resends a request up to 3 times on a 5xx, which repeats
+non-idempotent requests (it was set for a LiteLLM rule that would have resent paid model calls). A failed connection
+to the pod then reaches the client as a 503; clients retry themselves. No policy uses `http` rules today. Before
+adding one, note that for ingress rules the proxy connects to the pod from the node's router address and adds no
+`X-Forwarded-For`, so the pod no longer sees client addresses (Cilium uses the original source address only for
+egress). The agent reads the setting at start, and the chart does not restart agents on a
 ConfigMap change (`rollOutCiliumPods: false`), so a change to any proxy setting needs the agents restarted by hand
 (`kubectl -n kube-system rollout restart ds/cilium`, with consent). Other proxy defaults: a request fails after 1 hour
 and a stream with no traffic for 5 minutes is cut (`envoy.streamIdleTimeoutDurationSeconds`).

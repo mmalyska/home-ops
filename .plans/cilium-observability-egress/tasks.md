@@ -81,11 +81,9 @@ bootstrap helmfile `provision/talos/apps/helmfile.yaml`). The cilium ArgoCD app 
       for that node drops to zero; then the rest. No cluster change. Benefit: less noise, and a node can no longer
       reach other VLANs at layer 2 through a VLAN sub-interface.
 - [ ] **1.11 Envoy metric volume (optional).** `cilium-envoy` adds about 7.9k series (of about 17.4k new) while no L7
-      rule uses Envoy. Revisit after phase 2 has run for a while (phase 2 started 2026-12-01): add
-      `envoy.prometheus.serviceMonitor.metricRelabelings` that keep the series the Cilium dashboards use plus the
-      listener and upstream stats used to debug the LiteLLM redirect, or close this task as not needed. If phase 2 is
-      reverted, keep only the dashboard series. Render, and compare the series count after merge (consent at merge;
-      impact: cilium-envoy ServiceMonitor change only, no pod restart).
+      rule uses Envoy (phase 2 was dropped on 2026-12-01). Add `envoy.prometheus.serviceMonitor.metricRelabelings`
+      that keep only the series the Cilium dashboards use, render, and compare the series count after merge (consent
+      at merge; impact: cilium-envoy ServiceMonitor change only, no pod restart).
 
 ## Phase 1c: Hubble TLS from cert-manager (own PR, independent of 1b to 3)
 
@@ -182,7 +180,11 @@ Gateway `SecurityPolicy` (OIDC). Hubble UI has no login of its own and shows flo
       `kube-system`; if a second Keycloak test user exists, it is refused. Check that the Envoy proxy can reach the
       Keycloak issuer (an OIDC discovery error shows in the envoy-internal proxy logs, loki-log-queries skill).
 
-## Phase 2 (optional): L7 HTTP visibility on LiteLLM
+## Phase 2 (optional): L7 HTTP visibility on LiteLLM — dropped 2026-12-01
+
+Live from #6538 (10:46 UTC) until its removal (#TBD), then dropped by the owner; reasons in plan.md "Progress",
+checks in `evidence.md`. Task 2.0 (`httpRetryCount: 0`) stays: it does nothing without `http` rules and is the safer
+default if one is added later.
 
 - [x] **2.0 No proxy retries (before 2.2).** (Done 2026-12-01: #6537 merged, agents restarted with the owner's
       consent, all four log `http-retry-count='0'`. PR #6537 on `fix/cilium-envoy-no-http-retry`: `envoy.httpRetryCount: 0`
@@ -203,11 +205,22 @@ Gateway `SecurityPolicy` (OIDC). Hubble UI has no login of its own and shows flo
       selecting the litellm pods, ingress on TCP 4000 from exactly the sources in the existing `litellm` NetworkPolicy
       (see `docs/src/k8s/ai-gateway.md` "Network policies"), with `rules: http: [{}]` (allow all HTTP, for visibility).
       Done when: rendered with the litellm app's render command, sources match the NetworkPolicy one for one.
-- [ ] **2.2 Merge** (after 2.0 is done; consent; impact: "LiteLLM ingress on 4000 goes through cilium-envoy on its node; a wrong source
+- [x] **2.2 Merge** (done: #6538 merged 2026-12-01; after 2.0 is done; consent; impact: "LiteLLM ingress on 4000 goes through cilium-envoy on its node; a wrong source
       list blocks a client; rollback: revert and delete the CNP by hand").
-- [ ] **2.3 Verify.** Owner: `hubble observe -n ai --protocol http --last 50` shows L7 records. Run one long streaming
+- [x] **2.3 Verify.** (Done in part 2026-12-01, see `evidence.md`: L7 records, gateway path and real client traffic
+      passed; the long streaming and Lingarr-sized requests were not run before the phase was dropped.) Owner: `hubble observe -n ai --protocol http --last 50` shows L7 records. Run one long streaming
       completion (over 2 minutes) through the gateway and one Lingarr-sized request; both complete. If streaming breaks,
       revert and record why in plan.md.
+- [ ] **2.4 Remove (consent).** Merge the removal PR (impact: "the CNP is no longer rendered; the litellm app has
+      `prune: false`, so traffic keeps going through cilium-envoy until the CNP is deleted; rollback: revert"), then
+      with separate consent delete the live object:
+
+  ```sh consent-gated
+  kubectl -n ai delete ciliumnetworkpolicy litellm-l7-visibility
+  ```
+
+  Done when: `kubectl -n ai get cnp` is empty, the litellm app is Synced, and LiteLLM's log shows client pod addresses
+  again (for example Hermes and Honcho) instead of the node's `CiliumInternalIP`.
 
 ## Phase 3: egress policies
 
