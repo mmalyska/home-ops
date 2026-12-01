@@ -114,4 +114,10 @@ Cilium enforces `NetworkPolicy`. The gateway, its Postgres and Dragonfly, Honcho
 | `llm-embeddings:8080`             | `litellm` pods in `ai`                                                                                                  |
 | `llama-server:8080`               | `litellm` pods in `ai`; `monitoring` (metrics)                                                                          |
 
+A `CiliumNetworkPolicy` `litellm-l7-visibility` (`cluster/apps/ai/litellm/templates/ciliumnetworkpolicy-l7.yaml`)
+lists the same sources for `litellm:4000` with an allow-all HTTP rule: it only sends the traffic through
+`cilium-envoy`, so Hubble shows each request (method, path, status, latency; `hubble observe -n ai --protocol http`
+or the Hubble UI). Add a new client to both policies. Proxy retries are off and a stream idle for 5 minutes is cut
+("L7 proxy" in `docs/src/general/network.md`).
+
 Policies select the pods above, not the whole namespace, because the `litellm-operator` pod must stay reachable by the API server for its admission webhook. There is no egress policy: the gateway has to reach OpenRouter and ChatGPT. Every model call goes through the gateway: a new client gets a team, a virtual key and an entry in the `litellm` policy, and nothing may call `llama-server` or `llm-embeddings` directly. The `llama-server` policy is ingress-only and leaves the Jetson node itself untouched. Lingarr is a client too (team `lingarr`, alias `cheap`; `local` stays allowed on its key for a rollback); its key is entered once in the Lingarr UI (Settings, Translation, Local AI) because Lingarr stores it encrypted and ignores a plain `LOCAL_AI_API_KEY`.
