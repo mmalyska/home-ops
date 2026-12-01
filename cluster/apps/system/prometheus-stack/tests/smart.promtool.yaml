@@ -1,0 +1,63 @@
+# promtool rule tests for SATAWearHigh in templates/prometheusrule-smart.yaml, run by `task lint:manifests` and CI
+# (.taskfiles/lint/resources/check-manifests.sh). The script renders the chart and writes this app's
+# PrometheusRule groups to rules.yaml next to a copy of this file.
+rule_files:
+  - rules.yaml
+
+evaluation_interval: 5m
+
+tests:
+  # Crucial MX500 at 81 % used and Samsung PM883 at 98 % life left (2 % used): only the MX500 alerts.
+  - name: wear alert reads both drive models
+    interval: 5m
+    input_series:
+      - series: 'smartctl_device_attribute{device="sda",node="mc1",attribute_name="Percent_Lifetime_Remain",attribute_id="202",attribute_value_type="value"}'
+        values: "19x6"
+      - series: 'smartctl_device_attribute{device="sda",node="mc3",attribute_name="Wear_Leveling_Count",attribute_id="177",attribute_value_type="value"}'
+        values: "98x6"
+    alert_rule_test:
+      - eval_time: 10m
+        alertname: SATAWearHigh
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+              device: sda
+              node: mc1
+              attribute_name: Percent_Lifetime_Remain
+              attribute_id: "202"
+              attribute_value_type: value
+            exp_annotations:
+              summary: "SATA drive wear high on mc1"
+              description: "Device sda on mc1 is 81% worn"
+
+  # A worn PM883 (15 % life left) alerts through attribute 177.
+  - name: worn PM883 alerts
+    interval: 5m
+    input_series:
+      - series: 'smartctl_device_attribute{device="sda",node="mc3",attribute_name="Wear_Leveling_Count",attribute_id="177",attribute_value_type="value"}'
+        values: "15x6"
+    alert_rule_test:
+      - eval_time: 10m
+        alertname: SATAWearHigh
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+              device: sda
+              node: mc3
+              attribute_name: Wear_Leveling_Count
+              attribute_id: "177"
+              attribute_value_type: value
+            exp_annotations:
+              summary: "SATA drive wear high on mc3"
+              description: "Device sda on mc3 is 85% worn"
+
+  # The raw value of attribute 177 (average erase count, 122 on the PM883 bought for mc3) must not be read as wear.
+  - name: raw Wear_Leveling_Count is ignored
+    interval: 5m
+    input_series:
+      - series: 'smartctl_device_attribute{device="sda",node="mc3",attribute_name="Wear_Leveling_Count",attribute_id="177",attribute_value_type="raw"}'
+        values: "122x6"
+    alert_rule_test:
+      - eval_time: 10m
+        alertname: SATAWearHigh
+        exp_alerts: []
