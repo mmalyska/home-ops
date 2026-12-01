@@ -182,7 +182,7 @@ Gateway `SecurityPolicy` (OIDC). Hubble UI has no login of its own and shows flo
 
 ## Phase 2 (optional): L7 HTTP visibility on LiteLLM — dropped 2026-12-01
 
-Live from #6538 (10:46 UTC) until its removal (#TBD), then dropped by the owner; reasons in plan.md "Progress",
+Live from #6538 (10:46 UTC) until its removal (#6540), then dropped by the owner; reasons in plan.md "Progress",
 checks in `evidence.md`. Task 2.0 (`httpRetryCount: 0`) stays: it does nothing without `http` rules and is the safer
 default if one is added later.
 
