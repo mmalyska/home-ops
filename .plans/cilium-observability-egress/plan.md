@@ -4,11 +4,11 @@ owner: repository owner
 profile: STANDARD
 topology: SOLO
 base_sha: 9069e6569f94f8ab08ffcfe6214a3aae3d2664e3
-branch: docs/cilium-plan-phase1b-live
-worktree: .worktrees/docs/cilium-plan-phase1b-live
+branch: feat/litellm-l7-visibility
+worktree: .worktrees/feat/litellm-l7-visibility
 pr: "#6521, #6522, #6523, #6524, #6526, #6527, #6528, #6529, #6530"
 started: 2026-11-30
-updated: 2026-11-30
+updated: 2026-12-01
 ---
 
 # Cilium: observability, egress control and a Tetragon pilot
@@ -107,6 +107,15 @@ Details, checks and rollback per task are in [tasks.md](tasks.md).
 - 2026-11-30, phase 1b live: #6528 added Hubble UI behind Keycloak; the owner got `RBAC: access denied` because
   `hubble-admins` is a client role of `hubble-ui` (`resource_access.hubble-ui.roles`), not a group. #6529 changed
   the rule; the owner signed in and sees flows. Details in [evidence.md](evidence.md).
+
+- 2026-12-01, phase 2.1 on `feat/litellm-l7-visibility`: the owner chose phase 2 and left 1.11 open, to be revisited
+  after phase 2. The CNP mirrors the `litellm` NetworkPolicy's sources; the NetworkPolicy stays as the access control.
+  The Cilium 1.20.5 source (`pkg/envoy/model.go`, `pkg/envoy/config/config.go`) shows what the redirect brings for
+  every request to port 4000: route `RetryOn: 5xx` with `envoy.httpRetryCount` (default 3) retries, request timeout
+  1 hour, stream idle timeout 5 minutes (`envoy.streamIdleTimeoutDurationSeconds`). Envoy retries only before it has
+  sent response bytes, so a running stream is not retried, but a 5xx from LiteLLM (provider error after its own retry
+  and fallbacks) can be sent to LiteLLM up to 3 more times. The kubelet probes on 4000 come from the host identity and
+  are expected to bypass the proxy; check the pod stays Ready after merge.
 
 ## Phase 1c design (task 1c.1, 2026-11-30)
 

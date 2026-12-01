@@ -81,8 +81,10 @@ bootstrap helmfile `provision/talos/apps/helmfile.yaml`). The cilium ArgoCD app 
       for that node drops to zero; then the rest. No cluster change. Benefit: less noise, and a node can no longer
       reach other VLANs at layer 2 through a VLAN sub-interface.
 - [ ] **1.11 Envoy metric volume (optional).** `cilium-envoy` adds about 7.9k series (of about 17.4k new) while no L7
-      rule uses Envoy. If phase 2 is not done, add `envoy.prometheus.serviceMonitor.metricRelabelings` that keep only
-      the series the Cilium dashboards use, render, and compare the series count after merge (consent at merge;
+      rule uses Envoy. Revisit after phase 2 has run for a while (phase 2 started 2026-12-01): add
+      `envoy.prometheus.serviceMonitor.metricRelabelings` that keep the series the Cilium dashboards use plus the
+      listener and upstream stats used to debug the LiteLLM redirect, or close this task as not needed. If phase 2 is
+      reverted, keep only the dashboard series. Render, and compare the series count after merge (consent at merge;
       impact: cilium-envoy ServiceMonitor change only, no pod restart).
 
 ## Phase 1c: Hubble TLS from cert-manager (own PR, independent of 1b to 3)
@@ -182,7 +184,8 @@ Gateway `SecurityPolicy` (OIDC). Hubble UI has no login of its own and shows flo
 
 ## Phase 2 (optional): L7 HTTP visibility on LiteLLM
 
-- [ ] **2.1 Policy.** Add `cluster/apps/ai/litellm/templates/ciliumnetworkpolicy-l7.yaml`: a `CiliumNetworkPolicy`
+- [x] **2.1 Policy.** (Done on `feat/litellm-l7-visibility`: CNP `litellm-l7-visibility`, two ingress rules matching
+      the NetworkPolicy's two; the proxy defaults it brings are in plan.md "Progress".) Add `cluster/apps/ai/litellm/templates/ciliumnetworkpolicy-l7.yaml`: a `CiliumNetworkPolicy`
       selecting the litellm pods, ingress on TCP 4000 from exactly the sources in the existing `litellm` NetworkPolicy
       (see `docs/src/k8s/ai-gateway.md` "Network policies"), with `rules: http: [{}]` (allow all HTTP, for visibility).
       Done when: rendered with the litellm app's render command, sources match the NetworkPolicy one for one.
