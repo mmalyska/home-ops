@@ -20,24 +20,33 @@ consent in the session. Do not run anything in this file on the strength of the 
 
 ## 2. Prepare the git PR (no effect until merged)
 
-- [ ] New worktree and branch, e.g. `.worktrees/fix/ceph-osd-pm883` on `fix/ceph-osd-pm883` from `origin/main`; run `.agents/bin/worktree-preflight`.
-- [ ] `cluster/apps/core/rook-ceph/cluster/values.yaml`: `devicePathFilter: /dev/disk/by-id/ata-(CT500MX500SSD1|SAMSUNG_MZ7LH960HAJR-00005)_.*`
+- [x] New worktree and branch, e.g. `.worktrees/fix/ceph-osd-pm883` on `fix/ceph-osd-pm883` from `origin/main`; run `.agents/bin/worktree-preflight`.
+- [x] `cluster/apps/core/rook-ceph/cluster/values.yaml`: `devicePathFilter: /dev/disk/by-id/ata-(CT500MX500SSD1|SAMSUNG_MZ7LH960HAJR-00005)_.*`
       and a comment that it names models, not serials. Update the comments that call the OSD disks "consumer-grade Crucial MX500" so they stay true.
-- [ ] `cluster/apps/system/prometheus-stack/templates/prometheusrule-smart.yaml`, `SATAWearHigh`: `attribute_name=~"Percent_Lifetime_Remain|Wear_Leveling_Count"`.
+- [x] `cluster/apps/system/prometheus-stack/templates/prometheusrule-smart.yaml`, `SATAWearHigh`: `attribute_name=~"Percent_Lifetime_Remain|Wear_Leveling_Count"`.
       Add a promtool rule test for both attributes, wired like `cluster/apps/system/prometheus-stack/tests/upgrade-alerts.promtool.yaml`.
-- [ ] Render and lint: `helm template` in both app folders, `task lint:all`, `task lint:manifests -- rook-ceph`, `task lint:manifests -- prometheus-stack`
+- [x] Render and lint: `helm template` in both app folders, `task lint:all`, `task lint:manifests -- rook-ceph`, `task lint:manifests -- prometheus-stack`
       (read the output, the tasks always exit 0).
-- [ ] Commit. Push and PR only on the owner's instruction. Do not merge: the merge is task 8.
+- [x] Commit. Push and PR only on the owner's instruction. Do not merge: the merge is task 8.
 - Done when: the rendered CephCluster has the new filter and the rule test passes.
+- Result 2026-12-01: done. Commit 2d9787ac on `fix/ceph-osd-pm883`, PR #6550 opened on the owner's instruction as a draft with
+  `do-not-merge`. `check-manifests.sh rook-ceph-cluster prometheus-stack` PASS (render, kubeconform, promtool with the new
+  `tests/smart.promtool.yaml`).
 
 ## 3. Pre-checks (read-only)
 
-- [ ] `ceph status`: `HEALTH_OK`, all PGs `active+clean`. `ceph osd tree`: `osd.2` under host `mc3`, `up`, `in`.
-- [ ] Prometheus: `smartctl_device_smart_status{device="sda"}` is 1 on mc1 and mc2, reallocated and uncorrectable counts 0.
-- [ ] `kubectl get talosupgrade,kubernetesupgrade -A`: no run in progress; the time is outside Sunday 07:00 to 11:00 Europe/Warsaw.
-- [ ] Last CNPG and VolSync backups succeeded (`kubectl get backups.postgresql.cnpg.io -A`, `kubectl get replicationsource -A`).
-- [ ] `kubectl get pdb -A`: nothing with 0 allowed disruptions that has pods on mc3.
+- [x] `ceph status`: `HEALTH_OK`, all PGs `active+clean`. `ceph osd tree`: `osd.2` under host `mc3`, `up`, `in`.
+- [x] Prometheus: `smartctl_device_smart_status{device="sda"}` is 1 on mc1 and mc2, reallocated and uncorrectable counts 0.
+- [x] `kubectl get talosupgrade,kubernetesupgrade -A`: no run in progress; the time is outside Sunday 07:00 to 11:00 Europe/Warsaw.
+- [x] Last CNPG and VolSync backups succeeded (`kubectl get backups.postgresql.cnpg.io -A`, `kubectl get replicationsource -A`).
+- [x] `kubectl get pdb -A`: nothing with 0 allowed disruptions that has pods on mc3.
 - Done when: all pass. Any failure: stop and report.
+- Result 2026-12-01 22:57 Europe/Warsaw: all pass. `HEALTH_OK` (only the 4 long-muted AUTH_* warnings), 169 PGs `active+clean`, 3 mons,
+  3 OSDs up and in, `osd.2` under `mc3`, 650 GiB of 1.4 TiB used. SMART health 1 on mc1 to mc3, uncorrectable, pending, NAND reallocation
+  and CRC counts 0; life left mc1 24 %, mc2 27 %, mc3 19 % (`SATAWearHigh` firing for mc3, expected). tuppr `MaintenanceWindow`, Kubernetes
+  upgrade `Completed`. CNPG backups of all 8 clusters `completed` that night, all 28 VolSync sources `Successful` within 24 h. The 8 CNPG
+  primary PDBs allow 0 disruptions but every primary was on mc2; Ceph PDBs allow 1. mc3 ran 57 pods, none failing.
+  Re-run task 3 before task 4 if more than a few hours have passed.
 
 ## 4. Drain and shut down mc3 (consent)
 
