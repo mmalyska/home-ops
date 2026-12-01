@@ -184,7 +184,8 @@ Gateway `SecurityPolicy` (OIDC). Hubble UI has no login of its own and shows flo
 
 ## Phase 2 (optional): L7 HTTP visibility on LiteLLM
 
-- [ ] **2.0 No proxy retries (before 2.2).** (PR #6537 on `fix/cilium-envoy-no-http-retry`: `envoy.httpRetryCount: 0`
+- [x] **2.0 No proxy retries (before 2.2).** (Done 2026-12-01: #6537 merged, agents restarted with the owner's
+      consent, all four log `http-retry-count='0'`. PR #6537 on `fix/cilium-envoy-no-http-retry`: `envoy.httpRetryCount: 0`
       and an "L7 proxy" paragraph in `docs/src/general/network.md`.) The proxy retries any 5xx up to 3 times; the
       owner chose 0 on 2026-12-01 so failed model requests are not resent. Merge (consent; impact: "`cilium-config`
       ConfigMap only, no pod restart, no traffic change; rollback: revert"), then with separate consent restart the

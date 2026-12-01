@@ -120,6 +120,10 @@ Details, checks and rollback per task are in [tasks.md](tasks.md).
   applies only to L7 policy traffic (no `CiliumEnvoyConfig`, Cilium Ingress or Gateway API here). It changes only the
   `cilium-config` ConfigMap (`rollOutCiliumPods: false`), so the agents must be restarted by hand, with consent,
   before the LiteLLM policy merges.
+- 2026-12-01: #6537 merged; ArgoCD applied `http-retry-count: "0"`; the owner approved
+  `kubectl -n kube-system rollout restart ds/cilium`. The agents on mc1, mc2, mc3 and nv1 restarted one at a time
+  without errors, each start-up log shows `http-retry-count='0'`; cilium-envoy, hubble-relay and LiteLLM unaffected;
+  the cilium app stayed Synced and Healthy.
 
 ## Phase 1c design (task 1c.1, 2026-11-30)
 
