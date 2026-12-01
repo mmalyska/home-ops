@@ -8,7 +8,7 @@ branch: docs/mc3-osd-replacement-plan
 worktree: .worktrees/docs/mc3-osd-replacement-plan
 pr: "#6520"
 started: 2026-11-30
-updated: 2026-11-30
+updated: 2026-12-01
 ---
 
 # Plan: replace the Ceph OSD disk on mc3

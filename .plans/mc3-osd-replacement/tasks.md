@@ -8,10 +8,15 @@ consent in the session. Do not run anything in this file on the strength of the 
 
 ## 1. Self-test the PM883 before it goes into mc3 (owner, off-cluster)
 
-- [ ] On a PC with smartmontools (or GSmartControl): `smartctl -t long /dev/<disk>`, wait about 60 minutes, then `smartctl -a /dev/<disk>`.
+- [x] On a PC with smartmontools (or GSmartControl): `smartctl -t long /dev/<disk>`, wait about 60 minutes, then `smartctl -a /dev/<disk>`.
 - Done when: the self-test log shows `Completed without error`, attributes 5, 179, 181, 182, 183, 187, 197 and 199 are 0, and 177
   `Wear_Leveling_Count` is still 98 or close. Any read failure: return the disk, stop here.
 - If no PC is available, the test runs in task 5 instead (exec, consent).
+- Result 2026-12-01: done, passed by a full read instead of the self-test. Over the owner's USB adapter (ASMedia ASM1156) on Windows the
+  extended self-test was aborted by the host at 90 % remaining four times (`-d sat` and `-d sat,12`), so the disk was read end to end in WSL
+  (`wsl --mount --bare`, `dd if=/dev/sdX of=/dev/null bs=4M iflag=direct`): 960,197,124,096 bytes, no I/O error, 409 MB/s. Before and after:
+  attributes 5, 179, 181 to 184, 187, 195, 197 and 199 all 0, 180 spare blocks 2,865, 177 at 98, 241 unchanged, 242 rose by 1,875,387,313
+  sectors (the whole disk). smartctl `-i`: model `SAMSUNG MZ7LH960HAJR-00005`, firmware HXT7404Q, 512-byte logical, 4096-byte physical sectors.
 
 ## 2. Prepare the git PR (no effect until merged)
 
