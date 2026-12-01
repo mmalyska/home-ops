@@ -7,9 +7,10 @@
 # together, so a source missing here is still allowed (at L4, also through the proxy), but a
 # source added here and not there would widen access. Change both together.
 #
-# Proxy behaviour that comes with the redirect (Cilium 1.20 defaults, `envoy.*` in the cilium
-# values): a request fails after 1 hour, a stream with no bytes in either direction for 5 minutes
-# is cut, and a 5xx answered before any response bytes is retried up to 3 times.
+# Proxy behaviour that comes with the redirect (`envoy.*` in the cilium values): a request fails
+# after 1 hour and a stream with no bytes in either direction for 5 minutes is cut (Cilium 1.20
+# defaults). Proxy retries are off (`envoy.httpRetryCount: 0`), so a failed model request is not
+# resent; see "L7 proxy" in docs/src/general/network.md.
 #
 # Rollback: revert, then delete the CNP by hand (the app has `prune: false`).
 apiVersion: cilium.io/v2
