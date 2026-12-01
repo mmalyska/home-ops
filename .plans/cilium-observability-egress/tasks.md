@@ -80,7 +80,7 @@ bootstrap helmfile `provision/talos/apps/helmfile.yaml`). The cilium ArgoCD app 
       its address, the Multus pods on it keep `net1` connectivity, and `hubble_drop_total{reason="VLAN_FILTERED"}`
       for that node drops to zero; then the rest. No cluster change. Benefit: less noise, and a node can no longer
       reach other VLANs at layer 2 through a VLAN sub-interface.
-- [x] **1.11 Envoy metric volume (optional).** (Done on `chore/cilium-envoy-metric-trim`: no Cilium dashboard and no
+- [x] **1.11 Envoy metric volume (optional).** (Done on `chore/cilium-envoy-metric-trim`, PR #6541: no Cilium dashboard and no
       rule in the repo uses an `envoy_*` metric, so the keep rule is `envoy_(server|cilium)_.+`, 278 of 8,211 live
       series; series count after merge in `evidence.md`.) `cilium-envoy` adds about 7.9k series (of about 17.4k new) while no L7
       rule uses Envoy (phase 2 was dropped on 2026-12-01). Add `envoy.prometheus.serviceMonitor.metricRelabelings`
