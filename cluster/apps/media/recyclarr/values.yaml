@@ -1,17 +1,11 @@
 app-template:
   controllers:
     recyclarr:
-      type: cronjob
-      cronjob:
-        schedule: "30 4 * * *"
-        concurrencyPolicy: Forbid
-        backoffLimit: 1
-        successfulJobsHistory: 1
-        failedJobsHistory: 3
+      # v9 is a long-running server with its own scheduler (server.schedule in settings.yml).
+      strategy: Recreate
       annotations:
-        secret.reloader.stakater.com/reload: "recyclarr-secrets"
+        reloader.stakater.com/auto: "true"
       pod:
-        restartPolicy: Never
         securityContext:
           runAsUser: 1001
           runAsGroup: 1001
@@ -25,9 +19,10 @@ app-template:
             repository: ghcr.io/recyclarr/recyclarr
             tag: 9.0.0@sha256:4973d11b18b5ef09fb226f4161eecb16434ff7e6b43c56d50fceb52fb22c66c7
             pullPolicy: IfNotPresent
-          args: ["sync"]
           env:
             TZ: CET
+            RECYCLARR_DATA_DIR: /data
+            RECYCLARR_STATE_DIR: /state
           envFrom:
             - secretRef:
                 name: recyclarr-secrets
@@ -38,16 +33,43 @@ app-template:
               drop: ["ALL"]
           resources:
             requests:
-              cpu: 25m
-              memory: 128Mi
-            limits:
+              cpu: 50m
               memory: 256Mi
+            limits:
+              memory: 512Mi
+          # The management port opens only after the first guide download, so the startup probe is long.
+          probes:
+            startup:
+              enabled: true
+              custom: true
+              spec:
+                httpGet: {path: /livez, port: 7983}
+                periodSeconds: 10
+                failureThreshold: 60
+            liveness:
+              enabled: true
+              custom: true
+              spec:
+                httpGet: {path: /livez, port: 7983}
+                periodSeconds: 30
+            readiness:
+              enabled: true
+              custom: true
+              spec:
+                httpGet: {path: /readyz, port: 7983}
+                periodSeconds: 30
 
   configMaps:
     config:
       data:
         # TRaSH WEB-1080p (Sonarr) and HD Bluray + WEB (Radarr), taken from the
         # recyclarr config-templates with only the default custom format groups.
+        settings.yml: |
+          server:
+            logging:
+              files: false
+            schedule:
+              cron: "30 4 * * *"
         recyclarr.yml: |
           sonarr:
             web-1080p:
@@ -81,12 +103,24 @@ app-template:
                   - trash_id: a3ac6af01d78e4f21fcb75f601ac96df # [Unwanted] Unwanted Formats
 
   persistence:
-    config:
+    # Which Sonarr and Radarr resources Recyclarr owns, and the job history. Rebuildable, so no volsync backup.
+    state:
+      type: persistentVolumeClaim
+      storageClass: ceph-block
+      accessMode: ReadWriteOnce
+      size: 1Gi
+      retain: true
+      advancedMounts:
+        recyclarr:
+          app:
+            - path: /state
+    # Downloaded guide resources, fetched again at startup.
+    data:
       type: emptyDir
       advancedMounts:
         recyclarr:
           app:
-            - path: /config
+            - path: /data
     config-file:
       type: configMap
       identifier: config
@@ -95,6 +129,9 @@ app-template:
           app:
             - path: /config/recyclarr.yml
               subPath: recyclarr.yml
+              readOnly: true
+            - path: /config/settings.yml
+              subPath: settings.yml
               readOnly: true
     tmp:
       type: emptyDir
