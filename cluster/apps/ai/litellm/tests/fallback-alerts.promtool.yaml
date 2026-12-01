@@ -95,3 +95,28 @@ tests:
               description: >-
                 20 429 responses in 30 min. Calls run on the OpenRouter fallbacks (per-token cost) until the limit
                 lifts, and fail once those are out of budget.
+
+  # 2026-11-30: llm-embeddings was down about 35 s during a rollout and LiteLLM's retries hid it, so a short gap
+  # must not fire. A gap of 4 minutes outlasts the retries and fires after 2 minutes.
+  - name: embed backend short rollout gap does not fire, long outage does
+    interval: 30s
+    input_series:
+      - series: 'kube_deployment_status_replicas_available{namespace="llm",deployment="llm-embeddings"}'
+        values: "1x10 0 0 1x10 0x10 1x4"
+    alert_rule_test:
+      - eval_time: 6m
+        alertname: LiteLLMEmbedBackendDown
+        exp_alerts: []
+      - eval_time: 14m
+        alertname: LiteLLMEmbedBackendDown
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+            exp_annotations:
+              summary: The `embed` backend (llm-embeddings) has been down for more than 2 minutes
+              description: >-
+                LiteLLM's retries for `embed` last about 64 s, so callers (Honcho) now get errors and there is no
+                fallback model. Check the llm-embeddings pod in namespace llm (rollout, image pull, model PVC, node).
+      - eval_time: 18m
+        alertname: LiteLLMEmbedBackendDown
+        exp_alerts: []
