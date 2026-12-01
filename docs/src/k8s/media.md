@@ -13,7 +13,7 @@ is its own ArgoCD app built on bjw-s `app-template`, with images from `ghcr.io/h
 | `sonarr` / `radarr` / `lidarr` | TV / movies / music                  | `<app>.<private-domain>`    |
 | `bazarr`                       | subtitles for Sonarr and Radarr      | `bazarr.<private-domain>`   |
 | `lingarr`                      | subtitle translation for Bazarr      | `lingarr.<private-domain>`  |
-| `recyclarr`                    | daily CronJob, syncs TRaSH profiles  | -                           |
+| `recyclarr`                    | server, syncs TRaSH profiles daily   | -                           |
 | `media-storage`                | the shared `/media` PV and PVC       | -                           |
 
 All routes are on `envoy-internal` only. The \*arrs run with `AUTH__REQUIRED=Enabled` and no preset method, so the first
@@ -84,19 +84,24 @@ reads the old `tv-series`, `movies` and `music` QNAP shares any more, so they ca
 
 ## Recyclarr
 
-A CronJob (`30 4 * * *`) runs `recyclarr sync` against Sonarr and Radarr and keeps the TRaSH quality definitions, the
-`WEB-1080p` profile (Sonarr) and the `HD Bluray + WEB` profile (Radarr) with their custom formats in place. Recyclarr
-v8 templates are complete configs, so the config in `cluster/apps/media/recyclarr/values.yaml` is a copy of those two
-templates (default custom format groups only). To change a profile or enable an optional group, edit that ConfigMap
-using the templates in the `recyclarr/config-templates` repository as the reference. Lidarr is not managed.
+Recyclarr v9 runs as a server (Deployment) that syncs Sonarr and Radarr daily (`server.schedule.cron` in
+`settings.yml`, 04:30 CET) and keeps the TRaSH quality definitions, the `WEB-1080p` profile (Sonarr) and the
+`HD Bluray + WEB` profile (Radarr) with their custom formats in place. The `recyclarr.yml` in
+`cluster/apps/media/recyclarr/values.yaml` is a copy of those two templates from the `recyclarr/config-templates`
+repository (default custom format groups only). To change a profile or enable an optional group, edit that ConfigMap.
+Lidarr is not managed.
 
-After the first deploy, run a sync once and read the log:
+The server needs `RECYCLARR_API_KEY` (at least 32 characters, from Bitwarden through `recyclarr-secrets`). State is on
+a small ceph-block PVC that is not backed up; if it is lost, the next sync adopts the existing resources again.
+
+It does not sync on startup. After the first deploy, run a sync once and read the output:
 
 ```sh
-kubectl -n media create job --from=cronjob/recyclarr recyclarr-manual
-kubectl -n media logs job/recyclarr-manual
-kubectl -n media delete job recyclarr-manual
+kubectl -n media exec deploy/recyclarr -- recyclarr sync
 ```
+
+A failed scheduled sync no longer fails a Kubernetes Job, so nothing alerts on it; check `kubectl -n media logs
+deploy/recyclarr`.
 
 Then pick the new profile on the series and movies (the default profile is not changed by Recyclarr).
 
