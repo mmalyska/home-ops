@@ -4,9 +4,9 @@ owner: repository owner
 profile: STANDARD
 topology: SOLO
 base_sha: 9069e6569f94f8ab08ffcfe6214a3aae3d2664e3
-branch: fix/litellm-drop-l7-visibility
-worktree: .worktrees/fix/litellm-drop-l7-visibility
-pr: "#6521, #6522, #6523, #6524, #6526, #6527, #6528, #6529, #6530, #6537, #6538, #6540"
+branch: chore/cilium-envoy-metric-trim
+worktree: .worktrees/chore/cilium-envoy-metric-trim
+pr: "#6521, #6522, #6523, #6524, #6526, #6527, #6528, #6529, #6530, #6537, #6538, #6540, #6541"
 started: 2026-11-30
 updated: 2026-12-01
 ---
@@ -133,6 +133,10 @@ Details, checks and rollback per task are in [tasks.md](tasks.md).
   2: the per-request view duplicates LiteLLM's own metrics and spend logs per team and key, Hubble keeps about a
   minute of flows so it is a live view only, and the redirect adds a hop, a 5-minute idle cut and a second policy
   to keep in step. Task 1.11 applies again as first written; `httpRetryCount: 0` stays.
+- 2026-12-01: #6540 merged and the CNP deleted with the owner's consent (task 2.4). Task 1.11: no Cilium dashboard
+  (6 rendered) and no repo rule or dashboard uses `envoy_*`; Prometheus had 8,211 `cilium-envoy` series (about 2,000
+  per node, mostly `envoy_cluster`, `envoy_http` and `envoy_listener` histograms). The ServiceMonitor now keeps
+  `envoy_server_*` and `envoy_cilium_*` only (278 series); the render changes only that ServiceMonitor.
 
 ## Phase 1c design (task 1c.1, 2026-11-30)
 

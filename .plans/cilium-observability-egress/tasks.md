@@ -80,7 +80,9 @@ bootstrap helmfile `provision/talos/apps/helmfile.yaml`). The cilium ArgoCD app 
       its address, the Multus pods on it keep `net1` connectivity, and `hubble_drop_total{reason="VLAN_FILTERED"}`
       for that node drops to zero; then the rest. No cluster change. Benefit: less noise, and a node can no longer
       reach other VLANs at layer 2 through a VLAN sub-interface.
-- [ ] **1.11 Envoy metric volume (optional).** `cilium-envoy` adds about 7.9k series (of about 17.4k new) while no L7
+- [x] **1.11 Envoy metric volume (optional).** (Done on `chore/cilium-envoy-metric-trim`, PR #6541: no Cilium dashboard and no
+      rule in the repo uses an `envoy_*` metric, so the keep rule is `envoy_(server|cilium)_.+`, 278 of 8,211 live
+      series; series count after merge in `evidence.md`.) `cilium-envoy` adds about 7.9k series (of about 17.4k new) while no L7
       rule uses Envoy (phase 2 was dropped on 2026-12-01). Add `envoy.prometheus.serviceMonitor.metricRelabelings`
       that keep only the series the Cilium dashboards use, render, and compare the series count after merge (consent
       at merge; impact: cilium-envoy ServiceMonitor change only, no pod restart).
@@ -211,7 +213,8 @@ default if one is added later.
       passed; the long streaming and Lingarr-sized requests were not run before the phase was dropped.) Owner: `hubble observe -n ai --protocol http --last 50` shows L7 records. Run one long streaming
       completion (over 2 minutes) through the gateway and one Lingarr-sized request; both complete. If streaming breaks,
       revert and record why in plan.md.
-- [ ] **2.4 Remove (consent).** Merge the removal PR (impact: "the CNP is no longer rendered; the litellm app has
+- [x] **2.4 Remove (consent).** (Done 2026-12-01: #6540 merged; the owner approved the delete; `kubectl -n ai get cnp`
+      empty, Cilium removed the listener on mc3, litellm Synced, LiteLLM logs the gateway pod's address again.) Merge the removal PR (impact: "the CNP is no longer rendered; the litellm app has
       `prune: false`, so traffic keeps going through cilium-envoy until the CNP is deleted; rollback: revert"), then
       with separate consent delete the live object:
 
