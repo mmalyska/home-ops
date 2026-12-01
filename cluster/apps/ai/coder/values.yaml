@@ -84,7 +84,7 @@ templatePush:
   # Bitwarden secret id of a Coder API token (user with the template-admin role). Required when enabled.
   tokenBwsId: "719b6268-99cf-499f-b272-b50b00abcf4a" #gitleaks:allow #CODER_TEMPLATE_ADMIN_TOKEN
   # Coder CLI, copied into the Job. Keep the version equal to the coder chart version in Chart.yaml.
-  image: ghcr.io/coder/coder:v2.39.5@sha256:40fade40473a8a143d762f8ba0be07c0239be9932651f22046c0c0b21800552d
+  image: ghcr.io/coder/coder:v2.40.0@sha256:175abc3dde31fdfa258069c30c23b168a02add283cac732bcefda58a0519a0ef
   # Runs the push script and the Coder API calls (needs sh, curl and jq).
   toolsImage: docker.io/alpine/k8s:1.37.3@sha256:13dc944ef9f90986517337e9145e0f25457a825ff2b5c285e06252542326e5aa
   templates:
