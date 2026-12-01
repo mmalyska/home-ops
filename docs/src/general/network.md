@@ -236,6 +236,10 @@ the operator (`:9963`), `cilium-envoy`, Hubble (`:9965`, host port) and Hubble r
 `kube-system`. Hubble metrics carry namespace labels only, never pod names, to keep the series count low; add a
 pod-level context only for a specific investigation. The chart ships the Cilium, operator and Hubble Grafana
 dashboards as ConfigMaps labelled `grafana_dashboard: "1"`, which the Grafana sidecar picks up from any namespace.
+The `cilium-envoy` ServiceMonitor keeps only `envoy_server_*` and `envoy_cilium_*` (process health and Cilium's filter
+stats, about 280 series in all); Envoy's per-listener and per-cluster histograms (about 7.9k series) are dropped,
+because no dashboard or rule uses them and no policy sends traffic through the proxy. Widen the `metricRelabelings`
+keep rule if L7 rules come back and their Envoy stats are needed.
 
 Hubble relay (Deployment `hubble-relay`, kept off nv1) serves flows for the whole cluster. **Hubble UI** (deployed by
 the cilium app, kept off nv1) is at `hubble.<domain>` on `envoy-internal` only, so from the home network. Hubble UI has
