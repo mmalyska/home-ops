@@ -198,7 +198,7 @@ Gateway `SecurityPolicy` (OIDC). Hubble UI has no login of its own and shows flo
   Done when: every agent runs with `http-retry-count` 0 (`kubectl -n kube-system exec ds/cilium -- cilium-dbg config -a`
   in the elevated session, or the agent start-up log), checked on all four nodes. Only then merge 2.2.
 
-- [x] **2.1 Policy.** (Done on `feat/litellm-l7-visibility`: CNP `litellm-l7-visibility`, two ingress rules matching
+- [x] **2.1 Policy.** (Done on `feat/litellm-l7-visibility`, PR #6538: CNP `litellm-l7-visibility`, two ingress rules matching
       the NetworkPolicy's two; the proxy defaults it brings are in plan.md "Progress".) Add `cluster/apps/ai/litellm/templates/ciliumnetworkpolicy-l7.yaml`: a `CiliumNetworkPolicy`
       selecting the litellm pods, ingress on TCP 4000 from exactly the sources in the existing `litellm` NetworkPolicy
       (see `docs/src/k8s/ai-gateway.md` "Network policies"), with `rules: http: [{}]` (allow all HTTP, for visibility).
