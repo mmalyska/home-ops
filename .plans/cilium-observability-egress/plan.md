@@ -4,8 +4,8 @@ owner: repository owner
 profile: STANDARD
 topology: SOLO
 base_sha: 9069e6569f94f8ab08ffcfe6214a3aae3d2664e3
-branch: chore/cilium-envoy-metric-trim
-worktree: .worktrees/chore/cilium-envoy-metric-trim
+branch: docs/cilium-plan-envoy-trim-live
+worktree: .worktrees/docs/cilium-plan-envoy-trim-live
 pr: "#6521, #6522, #6523, #6524, #6526, #6527, #6528, #6529, #6530, #6537, #6538, #6540, #6541"
 started: 2026-11-30
 updated: 2026-12-01
@@ -137,6 +137,8 @@ Details, checks and rollback per task are in [tasks.md](tasks.md).
   (6 rendered) and no repo rule or dashboard uses `envoy_*`; Prometheus had 8,211 `cilium-envoy` series (about 2,000
   per node, mostly `envoy_cluster`, `envoy_http` and `envoy_listener` histograms). The ServiceMonitor now keeps
   `envoy_server_*` and `envoy_cilium_*` only (278 series); the render changes only that ServiceMonitor.
+- 2026-12-01: #6541 merged; 90 s later `job=cilium-envoy` had 261 series (8,211 before), all four targets up
+  (`evidence.md`).
 
 ## Phase 1c design (task 1c.1, 2026-11-30)
 
