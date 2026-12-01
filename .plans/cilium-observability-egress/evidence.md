@@ -99,3 +99,20 @@ The owner set Native VLAN Cluster (48) and Tagged VLAN Management "Block All" on
 | First sign-in                   | `RBAC: access denied`: the token had no `groups` claim; `hubble-admins` is a client role, in `resource_access.hubble-ui.roles` (seen with Keycloak Clients, `hubble-ui`, Client scopes, Evaluate) |
 | After #6529                     | the rule checks `resource_access.hubble-ui.roles`; the owner signed in and sees flows                                                                                                             |
 | Access logs                     | `envoy-internal` access logs go to the telemetry sink, not the pod logs, so the denial reason was not visible in-cluster                                                                          |
+
+## Phase 2 live check (2026-12-01, after #6538)
+
+Read-only, from the agent's session (Hubble relay port-forward and gateway requests with the owner's consent).
+
+| Item                         | Result                                                                                                                                        |
+| ---------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| Proxy retries (task 2.0)     | after #6537 and the agent restart, every agent's start-up log shows `http-retry-count='0'`                                                    |
+| ArgoCD, CNP                  | `litellm` Synced and Healthy at the merge commit; CNP `litellm-l7-visibility` condition Valid ("Policy validation succeeded")                 |
+| Agent and Envoy on mc3       | CNP imported at 10:46:21, listener `cilium-http-ingress:19124` added and ACKed, Envoy access log connected at 10:46:40; no warnings or errors |
+| Hubble L7 records            | 10:51-11:05: 56 Prometheus scrapes as HTTP request/response pairs; gateway `/health/liveliness` 200 and keyless chat 401 from `envoy-gateway` |
+| Kubelet probes               | not proxied (host identity, L3/L4 only); pod Ready, 0 restarts                                                                                |
+| Drops in `ai`                | 0 in the 14-minute recording                                                                                                                  |
+| Real client traffic          | 11:31: 9 chat completions, 4 embeddings, 1 model list, all 200; 1 `GET /v1/props` 404 (a llama.cpp endpoint LiteLLM does not have)            |
+| Client address               | every request logged from 10.244.2.106 (mc3 `CiliumInternalIP`); before: Hermes 10.244.2.188, Honcho 10.244.2.127 and .114                    |
+| Hubble retention             | the relay buffer was full (16,380 flows at about 400/s), so flows are kept for about a minute; the 11:31 burst was gone by 11:35              |
+| Long streaming, Lingarr-size | not run: needs a virtual key; phase dropped before normal use covered it                                                                      |

@@ -4,9 +4,9 @@ owner: repository owner
 profile: STANDARD
 topology: SOLO
 base_sha: 9069e6569f94f8ab08ffcfe6214a3aae3d2664e3
-branch: feat/litellm-l7-visibility
-worktree: .worktrees/feat/litellm-l7-visibility
-pr: "#6521, #6522, #6523, #6524, #6526, #6527, #6528, #6529, #6530, #6537, #6538"
+branch: fix/litellm-drop-l7-visibility
+worktree: .worktrees/fix/litellm-drop-l7-visibility
+pr: "#6521, #6522, #6523, #6524, #6526, #6527, #6528, #6529, #6530, #6537, #6538, #6540"
 started: 2026-11-30
 updated: 2026-12-01
 ---
@@ -52,7 +52,7 @@ needs the owner's consent at merge time (GITOPS_TRIGGER), with the impact statem
 | D6  | LiteLLM egress by domain (`toFQDNs`) taken from observed DNS, plus its in-cluster targets                                                                               | Replaces "no egress policy" in the AI gateway doc                                                                                                                                              |
 | D7  | Tetragon runs log-only (`Post` actions, no `Sigkill`/`Override`) for at least 3 weeks; enforcement is a separate owner decision                                         | Kill rules can break workloads; the pilot must show the `sandboxd` interaction is sound first                                                                                                  |
 | D8  | Not doing: mutual auth (SPIRE), WireGuard/IPsec or ztunnel encryption, Cilium Gateway API, traffic management, BGP, ClusterMesh, native routing                         | Solve problems this single-owner, single-LAN cluster does not have, or cost nv1 memory; native routing stays a possible later TODO item                                                        |
-| D9  | L7 HTTP visibility only for LiteLLM, optional, after phase 1                                                                                                            | Uses the already-running Envoy; L7 redirect has streaming risk (see risks)                                                                                                                     |
+| D9  | L7 HTTP visibility only for LiteLLM, optional, after phase 1 (dropped 2026-12-01, see Progress)                                                                         | Uses the already-running Envoy; L7 redirect has streaming risk (see risks)                                                                                                                     |
 | D10 | Hubble TLS moves from the chart's `certgen` CronJob to cert-manager (phase 1c), with a long-lived CA and an expiry alert                                                | `certgen` never renews its CA: from one year before CA expiry every leaf issuance fails (seen 2026-11-30). cert-manager is already in the cluster and renews leaves on its own                 |
 
 ## Phases
@@ -62,7 +62,7 @@ needs the owner's consent at merge time (GITOPS_TRIGGER), with the impact statem
 | 1     | Metrics, ServiceMonitors, dashboards, Hubble relay, `hubble` CLI task          | #6522 |
 | 1b    | Hubble UI with Keycloak sign-in on `envoy-internal`                            | #6528 |
 | 1c    | Hubble TLS from cert-manager instead of the `certgen` CronJob, CA expiry alert | #6526 |
-| 2     | (optional) L7 HTTP visibility on LiteLLM ingress                               | —     |
+| 2     | (optional) L7 HTTP visibility on LiteLLM ingress — dropped 2026-12-01          | #6538 |
 | 3     | Egress `CiliumNetworkPolicy` for workspaces and LiteLLM                        | —     |
 | 4     | Tetragon pilot, log-only, workspace namespaces, events to Loki                 | —     |
 | 5     | Docs, skill update, archive                                                    | —     |
@@ -124,6 +124,15 @@ Details, checks and rollback per task are in [tasks.md](tasks.md).
   `kubectl -n kube-system rollout restart ds/cilium`. The agents on mc1, mc2, mc3 and nv1 restarted one at a time
   without errors, each start-up log shows `http-retry-count='0'`; cilium-envoy, hubble-relay and LiteLLM unaffected;
   the cilium app stayed Synced and Healthy.
+- 2026-12-01, phase 2 live and dropped: #6538 merged at 10:46 UTC. Cilium accepted the CNP and opened the HTTP
+  listener on mc3; Hubble showed L7 records; real client traffic (Hermes and Honcho, 11:31) all succeeded; no drops,
+  no 5xx (`evidence.md`). Found: LiteLLM logged every client as 10.244.2.106, mc3's `CiliumInternalIP`. The Cilium
+  1.20.5 source shows why and that no setting changes it: `pkg/proxy/envoyproxy.go` uses the original source address
+  for egress redirects only, and the HTTP listener sets `SkipXffAppend: true` (`pkg/envoy/model.go`). Phase 3 would
+  not change it (its policies are L3/L4 and do not touch LiteLLM's ingress). The owner weighed it and dropped phase
+  2: the per-request view duplicates LiteLLM's own metrics and spend logs per team and key, Hubble keeps about a
+  minute of flows so it is a live view only, and the redirect adds a hop, a 5-minute idle cut and a second policy
+  to keep in step. Task 1.11 applies again as first written; `httpRetryCount: 0` stays.
 
 ## Phase 1c design (task 1c.1, 2026-11-30)
 
