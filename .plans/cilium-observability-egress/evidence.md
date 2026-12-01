@@ -116,3 +116,14 @@ Read-only, from the agent's session (Hubble relay port-forward and gateway reque
 | Client address               | every request logged from 10.244.2.106 (mc3 `CiliumInternalIP`); before: Hermes 10.244.2.188, Honcho 10.244.2.127 and .114                    |
 | Hubble retention             | the relay buffer was full (16,380 flows at about 400/s), so flows are kept for about a minute; the 11:31 burst was gone by 11:35              |
 | Long streaming, Lingarr-size | not run: needs a virtual key; phase dropped before normal use covered it                                                                      |
+
+## Task 1.11 live check (2026-12-01, after #6541)
+
+| Item                       | Result                                                                                                     |
+| -------------------------- | ---------------------------------------------------------------------------------------------------------- |
+| ArgoCD, ServiceMonitor     | `cilium` Synced and Healthy at the merge commit; `cilium-envoy` ServiceMonitor carries the keep rule       |
+| Series, `job=cilium-envoy` | 261 at 12:13 UTC, 90 s after the merge (8,211 before): 64-68 per node, plus the `count:up1` recording rule |
+| Samples per scrape         | about 1,960-2,045 scraped per target, 59-63 kept after metric relabelling                                  |
+| Target health              | `up{job="cilium-envoy"}` = 1 on mc1, mc2, mc3 and nv1                                                      |
+| Other names                | none besides `envoy_server_*`, `envoy_cilium_*`, `up`, `scrape_*` and `count:up1`                          |
+| Estimate vs result         | the 278 counted before the merge included mc3's `envoy_cilium_*` series for the removed L7 listener        |
