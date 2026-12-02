@@ -74,6 +74,10 @@ TALOSCONFIG=/workspaces/home-ops/provision/talos/clusterconfig/talosconfig talos
 - [ ] `talosctl -n 192.168.48.4 get discoveredvolumes`: note any partition, filesystem or RAID signature on the PM883.
 - [ ] If task 1 was skipped: run the long self-test through the owner's elevated session in the mc3 `smartmon-exporter` pod
       (`smartctl -t long`, then `smartctl -l selftest` after about 60 minutes), with the owner's consent for the exec.
+- Result 2026-12-02 about 10:10 Europe/Warsaw: mc3 `Ready,SchedulingDisabled`. `sda`, SATA, model `SAMSUNG MZ7LH960`, 960,197,124,096 bytes
+  (same as the task 1 read), 512-byte logical sectors, io size 4096. by-id `ata-SAMSUNG_MZ7LH960HAJR-00005_<serial>`: matches the task 2
+  filter. `discoveredvolumes`: no partition table, filesystem or other signature on `sda`. NVMe system disk is `nvme0n1`. `rook-ceph-osd-2`
+  is `Pending` (node cordoned) rather than crash-looping. Serial checked by the owner against the purchase (not recorded here).
 - Done when: model, serial, size and by-id name are confirmed. A wrong or failing disk: shut down, put the MX500 back, power on,
   `ceph osd unset noout` (consent), stop.
 
@@ -87,6 +91,8 @@ TALOSCONFIG=/workspaces/home-ops/provision/talos/clusterconfig/talosconfig talos
 
 - [ ] `talosctl -n 192.168.48.4 get discoveredvolumes` again: no signature left on the PM883. If one remains (RAID metadata at the end of the
       disk), repeat with `--method ZEROES` (about 30 minutes for 960 GB), with consent.
+- Result 2026-12-02: run although task 5 found no signature, on the owner's call (MegaRAID metadata Talos might not detect). `sda`
+  re-checked as the PM883 (model, size, WWID) right before; `wipe disk sda --method FAST` exit 0; `discoveredvolumes sda`: no signature.
 - Never pass the NVMe system disk. Check the device name against the model and serial from task 5 immediately before running.
 
 ## 7. Purge osd.2 and uncordon (consent; point of no return)
