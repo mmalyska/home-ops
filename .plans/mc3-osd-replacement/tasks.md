@@ -106,6 +106,11 @@ kubectl uncordon mc3
 
 - Done when: `ceph osd tree` has no `osd.2` and host `mc3` is empty, `rook-ceph-osd-2` does not come back, mc3 is schedulable and its pods
   (mon, crashcollector, exporter) are running. `ceph status` shows 3 mons in quorum, 2 OSDs, PGs `undersized+degraded`.
+- Result 2026-12-02 about 10:30 Europe/Warsaw: done, with the owner's consent, four commands one at a time, each OK. `ceph osd tree`: no
+  `osd.2`, host `mc3` weight 0. Deployment `rook-ceph-osd-2` NotFound. mc3 `Ready`; mon-h, crashcollector, exporter, discover and CSI
+  plugins Running on it; quorum `d,g,h`. 2 OSDs up and in, 20 remapped PGs; PGs 79 `active+undersized+degraded`, 70 `active+undersized`,
+  19 `active+clean+remapped`, 1 `active+clean`. Extra warning `OSD count 2 < osd_pool_default_size 3` (expected). No pod outside Running
+  or Completed cluster-wide. Health also lists a NOOUT flag on 1 OSD or CRUSH node besides the global `noout`: check and clear in task 9.
 
 ## 8. Merge the PR from task 2 (GitOps trigger, consent)
 
