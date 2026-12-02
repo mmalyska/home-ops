@@ -4,9 +4,9 @@ owner: repository owner
 profile: STANDARD
 topology: SOLO
 base_sha: 9069e6569f94f8ab08ffcfe6214a3aae3d2664e3
-branch: docs/cilium-plan-envoy-trim-live
-worktree: .worktrees/docs/cilium-plan-envoy-trim-live
-pr: "#6521, #6522, #6523, #6524, #6526, #6527, #6528, #6529, #6530, #6537, #6538, #6540, #6541"
+branch: docs/cilium-plan-handoff
+worktree: .worktrees/docs/cilium-plan-handoff
+pr: "#6521, #6522, #6523, #6524, #6526, #6527, #6528, #6529, #6530, #6537, #6538, #6540, #6541, #6542"
 started: 2026-11-30
 updated: 2026-12-01
 ---
@@ -139,6 +139,8 @@ Details, checks and rollback per task are in [tasks.md](tasks.md).
   `envoy_server_*` and `envoy_cilium_*` only (278 series); the render changes only that ServiceMonitor.
 - 2026-12-01: #6541 merged; 90 s later `job=cilium-envoy` had 261 series (8,211 before), all four targets up
   (`evidence.md`).
+- 2026-12-01: handoff for the next session written to `handoff.md`: resume at 1.8, which needs the owner to choose
+  how to collect destinations (no 7-day Hubble history).
 
 ## Phase 1c design (task 1c.1, 2026-11-30)
 

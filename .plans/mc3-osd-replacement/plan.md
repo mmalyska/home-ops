@@ -8,7 +8,7 @@ branch: fix/ceph-osd-pm883
 worktree: .worktrees/fix/ceph-osd-pm883
 pr: "#6520, #6550"
 started: 2026-11-30
-updated: 2026-12-01
+updated: 2026-12-02
 ---
 
 # Plan: replace the Ceph OSD disk on mc3

@@ -103,3 +103,23 @@ spec:
               requested_model is the alias of the last hop
               ({{ "{{ $labels.requested_model }}" }}; or-deepseek-v4-pro means
               `main`). Check LiteLLMBudgetNearlyUsed and exception_status.
+        # `embed` has one backend pod and no fallback (another model gives different
+        # vectors). LiteLLM retries it 8 times (litellmproxy.yaml), about 64 s, which
+        # covered the 35 s rollout of 2026-11-30 with no caller error. Down longer than
+        # that, callers (Honcho) get errors. Uses backend availability because
+        # litellm_proxy_failed_requests_metric is never emitted here (no series in 30
+        # days, not even for the caller-facing 500s of 2026-11-23), and deployment
+        # failures count retries the caller never sees.
+        - alert: LiteLLMEmbedBackendDown
+          expr: >-
+            max(kube_deployment_status_replicas_available{namespace="llm",deployment="llm-embeddings"}) < 1
+          for: 2m
+          labels:
+            severity: warning
+          annotations:
+            summary: The `embed` backend (llm-embeddings) has been down for more than 2 minutes
+            description: >-
+              LiteLLM's retries for `embed` last about 64 s, so callers (Honcho)
+              now get errors and there is no fallback model. Check the
+              llm-embeddings pod in namespace llm (rollout, image pull, model
+              PVC, node).

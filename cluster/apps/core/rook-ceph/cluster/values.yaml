@@ -255,8 +255,13 @@ rook-ceph-cluster:
       # replaces it node by node (data-centre, PLP; plan .plans/mc3-osd-replacement). A disk only becomes an OSD
       # when its model is listed here, so add a new model before inserting it and drop MX500 once none is left.
       devicePathFilter: /dev/disk/by-id/ata-(CT500MX500SSD1|SAMSUNG_MZ7LH960HAJR-00005)_.*
+    # Experiment (2026-12-01, 2 days): dashboard off to test whether the dashboard module is the rest of the active-mgr
+    # leak. On v20.2.5 the active mgr still grows about 40-50 MiB a day in a straight line (v20.2.4: 86-105), the
+    # standby is flat at about 150 MiB. Turning the module off respawns the mgr, so growth restarts from a clean
+    # baseline. Flat for 2 days means the dashboard leaks: keep it off or report upstream (tracker 48792). Still
+    # growing means it is not the dashboard: set this back to true. The HTTPRoute to the dashboard has no backend meanwhile.
     dashboard:
-      enabled: true
+      enabled: false
       ssl: false
       urlPrefix: /
       prometheusEndpoint: http://prometheus-stack-kube-prom-prometheus.monitoring:9090

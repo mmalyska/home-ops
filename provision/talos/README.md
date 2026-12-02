@@ -221,8 +221,9 @@ install. **Fix (2026-11-06):** Talos v1.14.5 treats this failure as "kexec not u
 report [#14692](https://github.com/siderolabs/talos/issues/14692)): it logs `kexec is skipped as there is no free memory
 region for the kernel` and reboots normally into the new entry. Verified on nv1 with a default-mode same-version upgrade
 and no sysctl. Until then nv1 had `kernel.kexec_load_disabled: "1"` as a workaround (`patches/node/nv1/42-sysctl-kexec.yaml`,
-removed); `policy.rebootMode: powercycle` or `talosctl upgrade --reboot-mode powercycle` also skips kexec. The rename
-workaround below is only needed if an upgrade still boots the old entry. `talosctl
+removed); `policy.rebootMode: powercycle` or `talosctl upgrade --reboot-mode powercycle` also skips kexec. The stale-UKI rename
+that used to follow each nv1 upgrade is no longer needed: the tuppr run of 2026-11-29 (v1.14.5 to v1.14.7) logged the
+skipped kexec, `LoaderEntryDefault` already named the new UKI and nv1 booted v1.14.7 on the first reboot. `talosctl
 upgrade` and `talosctl health` both still succeed. `task talos:upgrade` now
 fails with `ERROR: nv1 runs vX, expected vY` when this happens (the expected version is the alias tag,
 `TALOS_VERSION`; the same applies when tuppr does the upgrade: it patches the image to the alias tag). **Do not re-run
@@ -239,52 +240,24 @@ for v in LoaderEntryDefault LoaderEntrySelected; do
 done
 ```
 
-Fix without a console (verified on nv1 twice, the second time on 2026-10-07 for
-v1.14.0 to v1.14.2): make the stale default point at a file that does not exist,
-so sd-boot falls back to its own ordering (newest UKI first). On 2026-10-07 the
-installer had set `LoaderEntryDefault` to `Talos-v1.14.0~1.efi`, the file of the
-version being replaced, while the new file was `Talos-v1.14.2.efi`; renaming the
-old one to `.bak` and one more reboot booted v1.14.2. Expect to do this on every
-nv1 upgrade.
+If nv1 still comes back on the old version (Talos v1.14.5 or newer should not do this):
 
-1. Run a short-lived privileged pod pinned to nv1 in `kube-system` (exempt from
-   the PodSecurity baseline) with hostPath `/dev` and mount `/dev/nvme0n1p1`
-   (vfat). Talos does not mount the EFI partition at runtime and has no API to
-   write it, so this is the only remote route.
-2. Rename the stale UKI, do not delete it:
-   `mv EFI/Linux/Talos-vOLD.efi EFI/Linux/Talos-vOLD.efi.bak`, then `sync`,
-   `umount`, delete the pod.
-   The pod can do the rename and refuse when it would leave no bootable entry
-   (this is the script that was run; the pod is `privileged`, pinned to nv1 with
-   `nodeName: nv1`, with hostPath `/dev` mounted at `/dev`):
-
-   ```sh
-   set -eu
-   mkdir -p /mnt/efi && mount /dev/nvme0n1p1 /mnt/efi && cd /mnt/efi/EFI/Linux
-   ls -la
-   NEW=$(ls | grep -i -E '^talos-v<NEW VERSION>.*\.efi$' | head -1 || true)   # e.g. v1.14.2
-   [ -n "$NEW" ] || { echo "ABORT: no new UKI, nothing renamed"; cd /; umount /mnt/efi; exit 3; }
-   OLD='Talos-v<OLD VERSION>.efi'                                            # the file named by LoaderEntryDefault
-   [ -f "$OLD" ] || { echo "ABORT: $OLD not found"; cd /; umount /mnt/efi; exit 4; }
-   mv "$OLD" "$OLD.bak" && sync && ls -la && cd / && umount /mnt/efi
-   ```
-
-3. `talosctl reboot --nodes 192.168.48.5`, then confirm the running version,
-   `LoaderEntrySelected`, `nvidia.com/gpu: 1` and `/dev/dri`. Also confirm CDI is still on in containerd, because nv1
-   no longer carries its own `containerd.toml` and relies on the generated config:
+1. Do not re-run the upgrade. Read the two EFI variables above and look in Loki for `kexec` and `revertBootloader`
+   around the reboot, then report it upstream.
+2. Last resort, with the console or the USB image at hand: rename the UKI named by `LoaderEntryDefault` to `.bak` from
+   a privileged pod pinned to nv1 (mount `/dev/nvme0n1p1`), then reboot once. After the rename there is no fallback
+   entry. The full procedure and script were removed on 2026-12-01; find them with
+   `git log -p -S 'Rename the stale UKI' -- provision/talos/README.md`.
+3. After any nv1 reboot confirm the running version, `LoaderEntrySelected`, `nvidia.com/gpu: 1`, `/dev/dri` and that CDI
+   is still on in containerd, because nv1 no longer carries its own `containerd.toml`:
    `talosctl -n 192.168.48.5 logs cri | grep '"config":"' | tail -1 | grep -o 'enableCDI[^,]*,[^]]*]'` must show
-   `enableCDI` true and `cdiSpecDirs` `/run/cdi` (`/var/run` is a symlink to `/run`, which is where `nvidia-cdi-setup` writes the spec).
+   `enableCDI` true and `cdiSpecDirs` `/run/cdi` (`/var/run` is a symlink to `/run`, where `nvidia-cdi-setup` writes the spec).
 
 Notes:
 
 - Editing `loader/loader.conf` (`default <entry>`) does **not** help: the
   `LoaderEntryDefault` EFI variable outranks it. The installer rewrites that file
   on every install anyway.
-- After the rename there is no fallback entry. If the new UKI does not boot, the
-  node needs the console or the USB image. Confirm a matching custom installer
-  exists first (see above).
-- Same-version bumps (only the nvgpu extension changes) hit this too, plus the
-  installer names the new UKI `Talos-vX~N.efi`. Expect to repeat the rename.
 - Do not upgrade nv1 before the control plane: worker one minor behind is fine,
   the reverse is not.
 
