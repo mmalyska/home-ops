@@ -58,6 +58,11 @@ TALOSCONFIG=/workspaces/home-ops/provision/talos/clusterconfig/talosconfig talos
 ```
 
 - Done when: mc3 is `NotReady`, `ceph status` shows 1 mon and 1 OSD down with PGs degraded but active, workloads running on mc1 and mc2.
+- Result 2026-12-02 about 09:50 Europe/Warsaw: done, with the owner's consent. Task 3 re-run at 09:44 first: all pass (same as 12-01; every
+  CNPG primary still on mc2). The auto-mode classifier denied the first `noout` call; it ran after the owner confirmed again. Drain finished
+  without a PDB block. After shutdown: mc3 `NotReady,SchedulingDisabled`, mon `h` out of quorum (`d,g` in), `osd.2` down, `noout` set,
+  169 PGs active (90 `active+undersized`, 79 `active+undersized+degraded`, 33.3 % objects degraded). Pending: `rook-ceph-mon-h`,
+  `rook-ceph-osd-2` (mc3-pinned) and one `adguard-home-replica` (anti-affinity, the other replicas run); everything else Running.
 
 ## 5. Swap the disk and check it in mc3 (owner, then read-only)
 
