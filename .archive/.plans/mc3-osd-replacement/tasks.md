@@ -66,13 +66,13 @@ TALOSCONFIG=/workspaces/home-ops/provision/talos/clusterconfig/talosconfig talos
 
 ## 5. Swap the disk and check it in mc3 (owner, then read-only)
 
-- [ ] Owner: replace the MX500 with the PM883 (label the MX500 "mc3 osd.2, 80 %"), power on.
-- [ ] `kubectl get node mc3` until `Ready` (it stays cordoned). The `rook-ceph-osd-2` pod will crash-loop: expected, its disk is gone.
-- [ ] `talosctl -n 192.168.48.4 get disks -o yaml`: the SATA disk shows model `SAMSUNG MZ7LH960HAJR-00005`, the serial from the purchase,
+- [x] Owner: replace the MX500 with the PM883 (label the MX500 "mc3 osd.2, 80 %"), power on.
+- [x] `kubectl get node mc3` until `Ready` (it stays cordoned). The `rook-ceph-osd-2` pod will crash-loop: expected, its disk is gone.
+- [x] `talosctl -n 192.168.48.4 get disks -o yaml`: the SATA disk shows model `SAMSUNG MZ7LH960HAJR-00005`, the serial from the purchase,
       about 960 GB, and its logical sector size (512 expected; 4096 is also fine for BlueStore, record which). Record its device path and the
       `/dev/disk/by-id/ata-...` name; it must match the filter in task 2, otherwise fix the PR.
-- [ ] `talosctl -n 192.168.48.4 get discoveredvolumes`: note any partition, filesystem or RAID signature on the PM883.
-- [ ] If task 1 was skipped: run the long self-test through the owner's elevated session in the mc3 `smartmon-exporter` pod
+- [x] `talosctl -n 192.168.48.4 get discoveredvolumes`: note any partition, filesystem or RAID signature on the PM883.
+- [x] Not needed (task 1 was done). If task 1 was skipped: run the long self-test through the owner's elevated session in the mc3 `smartmon-exporter` pod
       (`smartctl -t long`, then `smartctl -l selftest` after about 60 minutes), with the owner's consent for the exec.
 - Result 2026-12-02 about 10:10 Europe/Warsaw: mc3 `Ready,SchedulingDisabled`. `sda`, SATA, model `SAMSUNG MZ7LH960`, 960,197,124,096 bytes
   (same as the task 1 read), 512-byte logical sectors, io size 4096. by-id `ata-SAMSUNG_MZ7LH960HAJR-00005_<serial>`: matches the task 2
@@ -89,7 +89,7 @@ Skip if task 5 found no signature at all. Run `talosctl wipe disk --help` first 
 TALOSCONFIG=/workspaces/home-ops/provision/talos/clusterconfig/talosconfig talosctl -n 192.168.48.4 wipe disk <device-from-task-5> --method FAST
 ```
 
-- [ ] `talosctl -n 192.168.48.4 get discoveredvolumes` again: no signature left on the PM883. If one remains (RAID metadata at the end of the
+- [x] `talosctl -n 192.168.48.4 get discoveredvolumes` again: no signature left on the PM883. If one remains (RAID metadata at the end of the
       disk), repeat with `--method ZEROES` (about 30 minutes for 960 GB), with consent.
 - Result 2026-12-02: run although task 5 found no signature, on the owner's call (MegaRAID metadata Talos might not detect). `sda`
   re-checked as the PM883 (model, size, WWID) right before; `wipe disk sda --method FAST` exit 0; `discoveredvolumes sda`: no signature.
@@ -114,31 +114,45 @@ kubectl uncordon mc3
 
 ## 8. Merge the PR from task 2 (GitOps trigger, consent)
 
-- [ ] Impact statement for the owner: ArgoCD syncs the CephCluster with the new filter; the operator runs the OSD prepare job on every node; it
+- [x] Impact statement for the owner: ArgoCD syncs the CephCluster with the new filter; the operator runs the OSD prepare job on every node; it
       matches only the PM883 on mc3, creates a new OSD there (likely id 2 again) and backfill of about 232 GB starts. Existing OSDs keep running.
       Rollback before the OSD exists: revert the PR.
-- [ ] After merge: ArgoCD webhook applies within about a minute (`argocd app get` or the CephCluster's `spec.storage.devicePathFilter`).
-- [ ] `kubectl -n rook-ceph get pods -l app=rook-ceph-osd-prepare -o wide` and the mc3 prepare job's log: the PM883 is provisioned.
+- [x] After merge: ArgoCD webhook applies within about a minute (`argocd app get` or the CephCluster's `spec.storage.devicePathFilter`).
+- [x] `kubectl -n rook-ceph get pods -l app=rook-ceph-osd-prepare -o wide` and the mc3 prepare job's log: the PM883 is provisioned.
       If the operator did not reconcile within about 10 minutes, ask the owner before restarting it (`kubectl -n rook-ceph rollout restart deploy/rook-ceph-operator`).
 - Done when: `ceph osd tree` shows a new OSD under `mc3`, `up` and `in`, with a weight of about 0.87.
+- Result 2026-12-02: done. Before the merge the branch conflicted with `main` (#6552 had turned the Ceph dashboard off next to the filter);
+  `origin/main` was merged into the branch, both changes kept, `check-manifests.sh` PASS. CI green; the `main` ruleset needs a code-owner
+  approval, so the owner merged #6550 at 09:24 UTC (squash `9e49538b`). The uncordon in task 7 had already triggered a prepare run at
+  09:19 UTC with the old filter: the mc3 log showed `device "sda" is available` and `skipping device "sda" that does not match the device
+  filter`, so the wipe was good. ArgoCD applied the new filter within a minute, the operator reran the prepare jobs at 09:26 without a
+  restart, and the new `osd.2` (weight 0.87329, bluestore on `sda`, non-rotational, 960,197,124,096 bytes) was `up` and `in` at about 09:28.
 
 ## 9. Backfill and clear the flag (consent for the flag)
 
-- [ ] Watch `ceph status` until `HEALTH_OK` and all PGs `active+clean` (rough estimate 1 to 3 hours for about 232 GB). The new OSD's larger CRUSH
+- [x] Watch `ceph status` until `HEALTH_OK` and all PGs `active+clean` (rough estimate 1 to 3 hours for about 232 GB). The new OSD's larger CRUSH
       weight changes nothing while there are three hosts and size 3: every host holds one copy.
 
 ```sh consent-gated
 kubectl -n rook-ceph exec deploy/rook-ceph-tools -- ceph osd unset noout
 ```
 
-- [ ] `ceph crash ls-new`: archive crashes from the old osd.2 pod after reading them (`ceph crash archive-all`, consent).
+- [x] `ceph crash ls-new`: archive crashes from the old osd.2 pod after reading them (`ceph crash archive-all`, consent).
 - Done when: `HEALTH_OK`, no flags set.
+- Result 2026-12-02: done, with the owner's consent. Backfill ran from about 09:28 to 10:46 UTC at 43 to 70 MiB/s, client I/O normal. The
+  per-host NOOUT flag from task 7 was gone once the new OSD came up (Rook clears its own maintenance flag). `ceph crash ls-new` was empty,
+  so nothing was archived. `ceph osd unset noout`, then `HEALTH_OK` (only the muted AUTH_* warnings), 169 PGs `active+clean`, 3 OSDs up
+  and in, 625 GiB of 1.8 TiB used.
 
 ## 10. Verify monitoring and update the docs
 
-- [ ] Prometheus: `smartctl_device{node="mc3",device="sda"}` shows `MZ7LH960HAJR-00005`; `smartctl_device_attribute{node="mc3",attribute_name="Wear_Leveling_Count",attribute_value_type="value"}` returns about 98;
+- [x] Prometheus: `smartctl_device{node="mc3",device="sda"}` shows `MZ7LH960HAJR-00005`; `smartctl_device_attribute{node="mc3",attribute_name="Wear_Leveling_Count",attribute_value_type="value"}` returns about 98;
       no `SATAWearHigh` for mc3. Ceph write latency for the new OSD (`ceph osd perf`) noted next to mc1 and mc2.
-- [ ] `docs/src/k8s/ceph-write-load.md` hardware table, `.agents/skills/node-disk-health/SKILL.md` disk tables (then `.agents/bin/sync-skills`),
+- [x] `docs/src/k8s/ceph-write-load.md` hardware table, `.agents/skills/node-disk-health/SKILL.md` disk tables (then `.agents/bin/sync-skills`),
       `.plans/TODO.md` SATA OSD item (mc3 done, open items renumbered), and a comment in `cluster/.tools/wipe-rook.yaml` that it only matches the MX500.
-- [ ] Set this plan to `shipped` and archive it ("Archive after Ship" in `.plans/README.md`), keeping the procedure for mc1 and mc2 in a doc
+- [x] Set this plan to `shipped` and archive it ("Archive after Ship" in `.plans/README.md`), keeping the procedure for mc1 and mc2 in a doc
       (for example `docs/src/k8s/ceph-osd-replacement.md`) before archiving.
+- Result 2026-12-02: Prometheus `smartctl_device` on mc3 `sda` shows `SAMSUNG MZ7LH960HAJR-00005`, `Wear_Leveling_Count` value 98, SMART
+  status 1 on all three nodes, no `SATAWearHigh` for any node. `ceph osd perf` after backfill: `osd.2` (PM883) 1 ms, `osd.0` and `osd.1`
+  (MX500) 4 ms. Docs updated in the archive PR: `docs/src/k8s/ceph-osd-replacement.md` (new, the procedure for mc1 and mc2),
+  `ceph-write-load.md`, the `node-disk-health` skill, `wipe-rook.yaml`, the TODO item.

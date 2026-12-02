@@ -1,5 +1,5 @@
 ---
-status: in-progress
+status: shipped
 owner: repository owner
 profile: STANDARD
 topology: SOLO
@@ -69,5 +69,6 @@ After the purge there is no quick rollback: the MX500's old OSD is gone, and put
 
 ## Status
 
-In progress since 2026-12-01: tasks 1 to 3 done (disk tested off-cluster, PR #6550 open as a draft, pre-checks passed). No cluster change has
-been made. Next is task 4, which needs the owner's consent. State for a new session: [handoff.md](handoff.md).
+Shipped 2026-12-02: osd.2 on mc3 runs on the PM883, `HEALTH_OK`, no flags (results per task in [tasks.md](tasks.md)). The filter and wear
+alert landed in #6550. The procedure for mc1 and mc2 is `docs/src/k8s/ceph-osd-replacement.md`; the open buying and swap work for them is
+the SATA OSD item in `.plans/TODO.md`. [handoff.md](handoff.md) is the state of 2026-12-01, kept as history.

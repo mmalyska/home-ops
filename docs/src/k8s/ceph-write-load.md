@@ -8,12 +8,14 @@ and the SSDs add about 2x write amplification inside. After the cuts below the p
 
 ## Hardware and what is at stake
 
-| Disk | Where | Metric | State (2026-10-29) |
+| Disk | Where | Metric | State |
 |---|---|---|---|
-| NVMe system disk | mc1 to mc3 (etcd, `/var/lib/rook` mons) | `percentage_used` | 4 / 4 / 4 %, about 0.6 MB/s written |
-| SATA SSD (Crucial MX500) | mc1 to mc3, raw Ceph OSD | `Percent_Lifetime_Remain` (raw value is the used percentage) | 71 / 68 / 76 % used, about +0.14 % a day |
+| NVMe system disk | mc1 to mc3 (etcd, `/var/lib/rook` mons) | `percentage_used` | 4 / 4 / 4 %, about 0.6 MB/s written (2026-10-29) |
+| SATA SSD (Crucial MX500 500 GB) | mc1 and mc2 (mc3 until 2026-12-02), raw Ceph OSD | `Percent_Lifetime_Remain` (raw value is the used percentage) | 71 / 68 / 76 % used on mc1 / mc2 / mc3 (2026-10-29), 76 / 73 % on mc1 / mc2 (2026-12-02), about +0.14 % a day |
+| SATA SSD (Samsung PM883 960 GB, used, PLP) | mc3 since 2026-12-02, raw Ceph OSD | `Wear_Leveling_Count` (normalized value is the % of life left) | 98 % left (2026-12-02); `ceph osd perf` 1 ms against 4 ms on the MX500s |
 
-The SATA disks are the problem: mc3 would reach 95 % used in about 130 days at the observed pace. The replacement is an open item in `.plans/TODO.md`.
+The MX500s are the problem: the one in mc3 reached 81 % used and was replaced on 2026-12-02 ([Replace a Ceph OSD disk](ceph-osd-replacement.md)).
+mc1 and mc2 follow when replacement disks are bought (open item in `.plans/TODO.md`).
 
 ## How to measure
 
