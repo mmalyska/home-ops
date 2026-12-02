@@ -252,7 +252,7 @@ rook-ceph-cluster:
       config:
         osdsPerDevice: "1"
       # Matches disk models, not serials: the original Crucial MX500 (consumer, no PLP) and the Samsung PM883 that
-      # replaces it node by node (data-centre, PLP; plan .plans/mc3-osd-replacement). A disk only becomes an OSD
+      # replaces it node by node (data-centre, PLP; docs/src/k8s/ceph-osd-replacement.md). A disk only becomes an OSD
       # when its model is listed here, so add a new model before inserting it and drop MX500 once none is left.
       devicePathFilter: /dev/disk/by-id/ata-(CT500MX500SSD1|SAMSUNG_MZ7LH960HAJR-00005)_.*
     # Experiment (2026-12-01, 2 days): dashboard off to test whether the dashboard module is the rest of the active-mgr
