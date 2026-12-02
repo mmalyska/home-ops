@@ -251,7 +251,10 @@ rook-ceph-cluster:
       useAllDevices: false
       config:
         osdsPerDevice: "1"
-      devicePathFilter: /dev/disk/by-id/ata-CT500MX500SSD1_.*
+      # Matches disk models, not serials: the original Crucial MX500 (consumer, no PLP) and the Samsung PM883 that
+      # replaces it node by node (data-centre, PLP; plan .plans/mc3-osd-replacement). A disk only becomes an OSD
+      # when its model is listed here, so add a new model before inserting it and drop MX500 once none is left.
+      devicePathFilter: /dev/disk/by-id/ata-(CT500MX500SSD1|SAMSUNG_MZ7LH960HAJR-00005)_.*
     # Experiment (2026-12-01, 2 days): dashboard off to test whether the dashboard module is the rest of the active-mgr
     # leak. On v20.2.5 the active mgr still grows about 40-50 MiB a day in a straight line (v20.2.4: 86-105), the
     # standby is flat at about 150 MiB. Turning the module off respawns the mgr, so growth restarts from a clean

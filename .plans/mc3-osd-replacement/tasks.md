@@ -8,31 +8,45 @@ consent in the session. Do not run anything in this file on the strength of the 
 
 ## 1. Self-test the PM883 before it goes into mc3 (owner, off-cluster)
 
-- [ ] On a PC with smartmontools (or GSmartControl): `smartctl -t long /dev/<disk>`, wait about 60 minutes, then `smartctl -a /dev/<disk>`.
+- [x] On a PC with smartmontools (or GSmartControl): `smartctl -t long /dev/<disk>`, wait about 60 minutes, then `smartctl -a /dev/<disk>`.
 - Done when: the self-test log shows `Completed without error`, attributes 5, 179, 181, 182, 183, 187, 197 and 199 are 0, and 177
   `Wear_Leveling_Count` is still 98 or close. Any read failure: return the disk, stop here.
 - If no PC is available, the test runs in task 5 instead (exec, consent).
+- Result 2026-12-01: done, passed by a full read instead of the self-test. Over the owner's USB adapter (ASMedia ASM1156) on Windows the
+  extended self-test was aborted by the host at 90 % remaining four times (`-d sat` and `-d sat,12`), so the disk was read end to end in WSL
+  (`wsl --mount --bare`, `dd if=/dev/sdX of=/dev/null bs=4M iflag=direct`): 960,197,124,096 bytes, no I/O error, 409 MB/s. Before and after:
+  attributes 5, 179, 181 to 184, 187, 195, 197 and 199 all 0, 180 spare blocks 2,865, 177 at 98, 241 unchanged, 242 rose by 1,875,387,313
+  sectors (the whole disk). smartctl `-i`: model `SAMSUNG MZ7LH960HAJR-00005`, firmware HXT7404Q, 512-byte logical, 4096-byte physical sectors.
 
 ## 2. Prepare the git PR (no effect until merged)
 
-- [ ] New worktree and branch, e.g. `.worktrees/fix/ceph-osd-pm883` on `fix/ceph-osd-pm883` from `origin/main`; run `.agents/bin/worktree-preflight`.
-- [ ] `cluster/apps/core/rook-ceph/cluster/values.yaml`: `devicePathFilter: /dev/disk/by-id/ata-(CT500MX500SSD1|SAMSUNG_MZ7LH960HAJR-00005)_.*`
+- [x] New worktree and branch, e.g. `.worktrees/fix/ceph-osd-pm883` on `fix/ceph-osd-pm883` from `origin/main`; run `.agents/bin/worktree-preflight`.
+- [x] `cluster/apps/core/rook-ceph/cluster/values.yaml`: `devicePathFilter: /dev/disk/by-id/ata-(CT500MX500SSD1|SAMSUNG_MZ7LH960HAJR-00005)_.*`
       and a comment that it names models, not serials. Update the comments that call the OSD disks "consumer-grade Crucial MX500" so they stay true.
-- [ ] `cluster/apps/system/prometheus-stack/templates/prometheusrule-smart.yaml`, `SATAWearHigh`: `attribute_name=~"Percent_Lifetime_Remain|Wear_Leveling_Count"`.
+- [x] `cluster/apps/system/prometheus-stack/templates/prometheusrule-smart.yaml`, `SATAWearHigh`: `attribute_name=~"Percent_Lifetime_Remain|Wear_Leveling_Count"`.
       Add a promtool rule test for both attributes, wired like `cluster/apps/system/prometheus-stack/tests/upgrade-alerts.promtool.yaml`.
-- [ ] Render and lint: `helm template` in both app folders, `task lint:all`, `task lint:manifests -- rook-ceph`, `task lint:manifests -- prometheus-stack`
+- [x] Render and lint: `helm template` in both app folders, `task lint:all`, `task lint:manifests -- rook-ceph`, `task lint:manifests -- prometheus-stack`
       (read the output, the tasks always exit 0).
-- [ ] Commit. Push and PR only on the owner's instruction. Do not merge: the merge is task 8.
+- [x] Commit. Push and PR only on the owner's instruction. Do not merge: the merge is task 8.
 - Done when: the rendered CephCluster has the new filter and the rule test passes.
+- Result 2026-12-01: done. Commit 2d9787ac on `fix/ceph-osd-pm883`, PR #6550 opened on the owner's instruction as a draft with
+  `do-not-merge`. `check-manifests.sh rook-ceph-cluster prometheus-stack` PASS (render, kubeconform, promtool with the new
+  `tests/smart.promtool.yaml`).
 
 ## 3. Pre-checks (read-only)
 
-- [ ] `ceph status`: `HEALTH_OK`, all PGs `active+clean`. `ceph osd tree`: `osd.2` under host `mc3`, `up`, `in`.
-- [ ] Prometheus: `smartctl_device_smart_status{device="sda"}` is 1 on mc1 and mc2, reallocated and uncorrectable counts 0.
-- [ ] `kubectl get talosupgrade,kubernetesupgrade -A`: no run in progress; the time is outside Sunday 07:00 to 11:00 Europe/Warsaw.
-- [ ] Last CNPG and VolSync backups succeeded (`kubectl get backups.postgresql.cnpg.io -A`, `kubectl get replicationsource -A`).
-- [ ] `kubectl get pdb -A`: nothing with 0 allowed disruptions that has pods on mc3.
+- [x] `ceph status`: `HEALTH_OK`, all PGs `active+clean`. `ceph osd tree`: `osd.2` under host `mc3`, `up`, `in`.
+- [x] Prometheus: `smartctl_device_smart_status{device="sda"}` is 1 on mc1 and mc2, reallocated and uncorrectable counts 0.
+- [x] `kubectl get talosupgrade,kubernetesupgrade -A`: no run in progress; the time is outside Sunday 07:00 to 11:00 Europe/Warsaw.
+- [x] Last CNPG and VolSync backups succeeded (`kubectl get backups.postgresql.cnpg.io -A`, `kubectl get replicationsource -A`).
+- [x] `kubectl get pdb -A`: nothing with 0 allowed disruptions that has pods on mc3.
 - Done when: all pass. Any failure: stop and report.
+- Result 2026-12-01 22:57 Europe/Warsaw: all pass. `HEALTH_OK` (only the 4 long-muted AUTH_* warnings), 169 PGs `active+clean`, 3 mons,
+  3 OSDs up and in, `osd.2` under `mc3`, 650 GiB of 1.4 TiB used. SMART health 1 on mc1 to mc3, uncorrectable, pending, NAND reallocation
+  and CRC counts 0; life left mc1 24 %, mc2 27 %, mc3 19 % (`SATAWearHigh` firing for mc3, expected). tuppr `MaintenanceWindow`, Kubernetes
+  upgrade `Completed`. CNPG backups of all 8 clusters `completed` that night, all 28 VolSync sources `Successful` within 24 h. The 8 CNPG
+  primary PDBs allow 0 disruptions but every primary was on mc2; Ceph PDBs allow 1. mc3 ran 57 pods, none failing.
+  Re-run task 3 before task 4 if more than a few hours have passed.
 
 ## 4. Drain and shut down mc3 (consent)
 
@@ -44,6 +58,11 @@ TALOSCONFIG=/workspaces/home-ops/provision/talos/clusterconfig/talosconfig talos
 ```
 
 - Done when: mc3 is `NotReady`, `ceph status` shows 1 mon and 1 OSD down with PGs degraded but active, workloads running on mc1 and mc2.
+- Result 2026-12-02 about 09:50 Europe/Warsaw: done, with the owner's consent. Task 3 re-run at 09:44 first: all pass (same as 12-01; every
+  CNPG primary still on mc2). The auto-mode classifier denied the first `noout` call; it ran after the owner confirmed again. Drain finished
+  without a PDB block. After shutdown: mc3 `NotReady,SchedulingDisabled`, mon `h` out of quorum (`d,g` in), `osd.2` down, `noout` set,
+  169 PGs active (90 `active+undersized`, 79 `active+undersized+degraded`, 33.3 % objects degraded). Pending: `rook-ceph-mon-h`,
+  `rook-ceph-osd-2` (mc3-pinned) and one `adguard-home-replica` (anti-affinity, the other replicas run); everything else Running.
 
 ## 5. Swap the disk and check it in mc3 (owner, then read-only)
 
@@ -55,6 +74,10 @@ TALOSCONFIG=/workspaces/home-ops/provision/talos/clusterconfig/talosconfig talos
 - [ ] `talosctl -n 192.168.48.4 get discoveredvolumes`: note any partition, filesystem or RAID signature on the PM883.
 - [ ] If task 1 was skipped: run the long self-test through the owner's elevated session in the mc3 `smartmon-exporter` pod
       (`smartctl -t long`, then `smartctl -l selftest` after about 60 minutes), with the owner's consent for the exec.
+- Result 2026-12-02 about 10:10 Europe/Warsaw: mc3 `Ready,SchedulingDisabled`. `sda`, SATA, model `SAMSUNG MZ7LH960`, 960,197,124,096 bytes
+  (same as the task 1 read), 512-byte logical sectors, io size 4096. by-id `ata-SAMSUNG_MZ7LH960HAJR-00005_<serial>`: matches the task 2
+  filter. `discoveredvolumes`: no partition table, filesystem or other signature on `sda`. NVMe system disk is `nvme0n1`. `rook-ceph-osd-2`
+  is `Pending` (node cordoned) rather than crash-looping. Serial checked by the owner against the purchase (not recorded here).
 - Done when: model, serial, size and by-id name are confirmed. A wrong or failing disk: shut down, put the MX500 back, power on,
   `ceph osd unset noout` (consent), stop.
 
@@ -68,6 +91,8 @@ TALOSCONFIG=/workspaces/home-ops/provision/talos/clusterconfig/talosconfig talos
 
 - [ ] `talosctl -n 192.168.48.4 get discoveredvolumes` again: no signature left on the PM883. If one remains (RAID metadata at the end of the
       disk), repeat with `--method ZEROES` (about 30 minutes for 960 GB), with consent.
+- Result 2026-12-02: run although task 5 found no signature, on the owner's call (MegaRAID metadata Talos might not detect). `sda`
+  re-checked as the PM883 (model, size, WWID) right before; `wipe disk sda --method FAST` exit 0; `discoveredvolumes sda`: no signature.
 - Never pass the NVMe system disk. Check the device name against the model and serial from task 5 immediately before running.
 
 ## 7. Purge osd.2 and uncordon (consent; point of no return)
@@ -81,6 +106,11 @@ kubectl uncordon mc3
 
 - Done when: `ceph osd tree` has no `osd.2` and host `mc3` is empty, `rook-ceph-osd-2` does not come back, mc3 is schedulable and its pods
   (mon, crashcollector, exporter) are running. `ceph status` shows 3 mons in quorum, 2 OSDs, PGs `undersized+degraded`.
+- Result 2026-12-02 about 10:30 Europe/Warsaw: done, with the owner's consent, four commands one at a time, each OK. `ceph osd tree`: no
+  `osd.2`, host `mc3` weight 0. Deployment `rook-ceph-osd-2` NotFound. mc3 `Ready`; mon-h, crashcollector, exporter, discover and CSI
+  plugins Running on it; quorum `d,g,h`. 2 OSDs up and in, 20 remapped PGs; PGs 79 `active+undersized+degraded`, 70 `active+undersized`,
+  19 `active+clean+remapped`, 1 `active+clean`. Extra warning `OSD count 2 < osd_pool_default_size 3` (expected). No pod outside Running
+  or Completed cluster-wide. Health also lists a NOOUT flag on 1 OSD or CRUSH node besides the global `noout`: check and clear in task 9.
 
 ## 8. Merge the PR from task 2 (GitOps trigger, consent)
 

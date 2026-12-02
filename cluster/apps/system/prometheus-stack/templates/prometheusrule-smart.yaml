@@ -67,8 +67,10 @@ spec:
           annotations:
             summary: 'SATA drive temperature high on {{`{{ $labels.node }}`}}'
             description: 'Device {{`{{ $labels.device }}`}} on {{`{{ $labels.node }}`}} is at {{`{{ $value }}`}}°C'
+        # The normalized value is the % of rated life left: attribute 202 Percent_Lifetime_Remain on the Crucial
+        # MX500, attribute 177 Wear_Leveling_Count on the Samsung PM883. Neither drive reports the other's name.
         - alert: SATAWearHigh
-          expr: (100 - smartctl_device_attribute{device=~"sda|sdb", attribute_name="Percent_Lifetime_Remain", attribute_value_type="value"}) > 80
+          expr: (100 - smartctl_device_attribute{device=~"sda|sdb", attribute_name=~"Percent_Lifetime_Remain|Wear_Leveling_Count", attribute_value_type="value"}) > 80
           labels:
             severity: warning
           annotations:

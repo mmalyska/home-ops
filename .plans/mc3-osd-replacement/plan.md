@@ -1,14 +1,14 @@
 ---
-status: draft
+status: in-progress
 owner: repository owner
 profile: STANDARD
 topology: SOLO
 base_sha: b3bb57f1629d2b30d77539bb4475129e35cc8941
-branch: docs/mc3-osd-replacement-plan
-worktree: .worktrees/docs/mc3-osd-replacement-plan
-pr: "#6520"
+branch: fix/ceph-osd-pm883
+worktree: .worktrees/fix/ceph-osd-pm883
+pr: "#6520, #6550"
 started: 2026-11-30
-updated: 2026-11-30
+updated: 2026-12-02
 ---
 
 # Plan: replace the Ceph OSD disk on mc3
@@ -69,4 +69,5 @@ After the purge there is no quick rollback: the MX500's old OSD is gone, and put
 
 ## Status
 
-Draft, waiting for the disk to arrive and the owner to approve. No cluster change has been made.
+In progress since 2026-12-01: tasks 1 to 3 done (disk tested off-cluster, PR #6550 open as a draft, pre-checks passed). No cluster change has
+been made. Next is task 4, which needs the owner's consent. State for a new session: [handoff.md](handoff.md).
