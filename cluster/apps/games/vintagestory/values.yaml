@@ -31,6 +31,34 @@ controllers:
         args:
           - --addModPath
           - /mods
+          # Overrides serverconfig.json values on every start. The world is
+          # chosen by SaveFileLocation: older worlds stay in /config/Saves and
+          # can be switched back to by pointing it at their .vcdbs file.
+          # WorldConfiguration only applies when the save file is created;
+          # change a running world with the in-game /worldconfig command.
+          # Seed null = random seed for a new world.
+          - --withconfig
+          - >-
+            {"WorldConfig": {
+            "SaveFileLocation": "/config/Saves/hermit_adventure.vcdbs",
+            "WorldName": "hermit_adventure",
+            "Seed": null,
+            "PlayStyle": "surviveandbuild",
+            "PlayStyleLangCode": "surviveandbuild",
+            "WorldType": "standard",
+            "WorldConfiguration": {
+            "playerHealthPoints": "25",
+            "playerHealthRegenSpeed": "1.25",
+            "playerHungerSpeed": "0.75",
+            "foodSpoilSpeed": "0.75",
+            "deathPunishment": "keep",
+            "toolDurability": "2",
+            "globalDepositSpawnRate": "1.6",
+            "surfaceCopperDeposits": "0.2",
+            "surfaceTinDeposits": "0.03",
+            "propickNodeSearchRadius": "8",
+            "temporalStorms": "rare"
+            }}}
         resources:
           requests:
             cpu: 500m

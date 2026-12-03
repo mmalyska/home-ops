@@ -4,6 +4,10 @@
     "id": "843"
   },
   {
+    "name": "Auto Map Markers",
+    "id": "253"
+  },
+  {
     "name": "BetterRuins",
     "id": "792"
   },
@@ -20,6 +24,10 @@
     "id": "890"
   },
   {
+    "name": "CarryOnLib",
+    "id": "4687"
+  },
+  {
     "name": "configlib",
     "id": "1783"
   },
@@ -28,16 +36,12 @@
     "id": "16"
   },
   {
+    "name": "Food Shelves",
+    "id": "2383"
+  },
+  {
     "name": "vsimgui",
     "id": "1745"
-  },
-  {
-    "name": "wildfarmingrevival",
-    "id": "1174"
-  },
-  {
-    "name": "FarmlandDropsSoil",
-    "id": "40"
   },
   {
     "name": "Primitive Survival",
