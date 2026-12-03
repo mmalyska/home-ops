@@ -1,7 +1,7 @@
 honcho:
   image:
     repository: ghcr.io/plastic-labs/honcho
-    tag: "v3.8.0@sha256:1d7c4ed6122ab5f896bf5b4b7147388aeab8ca9ab10adad5ddd6c5c0489f9937"
+    tag: "v3.8.0@sha256:704a44b4b84c6361e34f1c489a1fea3caf04dff6a77236a1e034325121ff57f1"
   resources:
     requests:
       cpu: 100m
