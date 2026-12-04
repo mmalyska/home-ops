@@ -11,11 +11,11 @@ and the SSDs add about 2x write amplification inside. After the cuts below the p
 | Disk | Where | Metric | State |
 |---|---|---|---|
 | NVMe system disk | mc1 to mc3 (etcd, `/var/lib/rook` mons) | `percentage_used` | 4 / 4 / 4 %, about 0.6 MB/s written (2026-10-29) |
-| SATA SSD (Crucial MX500 500 GB) | mc2 (mc3 until 2026-12-02, mc1 until 2026-12-04), raw Ceph OSD | `Percent_Lifetime_Remain` (raw value is the used percentage) | 71 / 68 / 76 % used on mc1 / mc2 / mc3 (2026-10-29), 76 / 73 % on mc1 / mc2 (2026-12-02), 74 % on mc2 (2026-12-04), about +0.14 % a day |
-| SATA SSD (Samsung PM883 960 GB, used, PLP) | mc3 since 2026-12-02, mc1 since 2026-12-04, raw Ceph OSD | `Wear_Leveling_Count` (normalized value is the % of life left) | 98 % left on both (mc3 2026-12-02, mc1 2026-12-04); commit latency 1 ms against 5 ms on the mc2 MX500 |
+| SATA SSD (Crucial MX500 500 GB) | none since 2026-12-04 (mc3 until 2026-12-02, mc1 and mc2 until 2026-12-04), raw Ceph OSD | `Percent_Lifetime_Remain` (raw value is the used percentage) | 71 / 68 / 76 % used on mc1 / mc2 / mc3 (2026-10-29), 76 / 73 % on mc1 / mc2 (2026-12-02), 74 % on mc2 (2026-12-04), about +0.14 % a day |
+| SATA SSD (Samsung PM883 960 GB, used, PLP) | mc3 since 2026-12-02, mc1 and mc2 since 2026-12-04, raw Ceph OSD | `Wear_Leveling_Count` (normalized value is the % of life left) | 98 / 97 / 98 % left on mc1 / mc2 / mc3 (2026-12-04); commit latency 0 to 1 ms against 4 to 5 ms on the MX500s |
 
-The MX500s are the problem: the one in mc3 reached 81 % used and was replaced on 2026-12-02, the one in mc1 at 77 % used on 2026-12-04
-([Replace a Ceph OSD disk](ceph-osd-replacement.md)). mc2 is next; its PM883 is bought and tested (open item in `.plans/TODO.md`).
+The MX500s were the problem: the one in mc3 reached 81 % used and was replaced on 2026-12-02, the ones in mc1 and mc2 at 77 and 74 % used
+on 2026-12-04 ([Replace a Ceph OSD disk](ceph-osd-replacement.md)). At about 31 GB a day the PM883s (1.3 DWPD) have decades of endurance.
 
 ## How to measure
 
