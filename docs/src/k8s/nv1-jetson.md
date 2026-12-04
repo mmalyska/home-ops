@@ -117,6 +117,8 @@ nv1 had a leftover platform network config in the Talos META partition (key `0x0
 
 nv1 has 15.6 GiB of unified memory shared between the system and the GPU. Since 2026-10-28 it serves LFM3 (text-only 1.7B, LFM3-VL-2B from 2026-10-29, the text-only 1.7B again from 2026-11-13), which needs a fraction of what Gemma did.
 
+**vLLM does not fit beside it (dropped 2026-12-04).** The JetPack 7, sm_87 and PTX JIT blockers are cleared (upstream `vllm/vllm-openai` aarch64 images are reported to run), but vLLM reserves GPU memory up front, so on nv1 it would replace `llama-server` rather than run next to it; bf16 LFM2.5-8B-A1B alone is about 16 GB and the image about 10 GB. The reason to try it, the llama.cpp hybrid-state corruption, went away: LFM3 hybrids measured 0 corrupt turns at `-np 1` and `-np 2` (2026-10-29). Pausing `llama-server` for a GPU test is in the repo memory `reference_nv1_gpu_test_pause`.
+
 ### LFM3-1.7B (measured 2026-10-29)
 
 Config: `-c 131072 -np 1 --cache-ram 2048 --ctx-checkpoints 16 -ctk q8_0 -ctv q8_0 -ub 256`, after about 30 minutes with the speed benchmark, a 10-turn corruption run and several translation tests (never more than two concurrent sessions).
