@@ -25,7 +25,7 @@ controllers:
       vintagestory:
         image:
           repository: ghcr.io/mmalyska/vintagestory
-          tag: 1.22.7@sha256:a6adfb672bccae085208375455556452415b2cdba7a2972b5a1f026cb4ac80af
+          tag: 1.22.7@sha256:d854d79353370f2bb2e2bf7a6fc24137bc9f36a8c2f440a9cc6d5e5ce85b14ee
         env:
           DATA_PATH: /config
         args:
