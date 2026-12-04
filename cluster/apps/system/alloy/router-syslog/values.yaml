@@ -19,6 +19,17 @@ alloy:
           forward_to = [loki.write.loki.receiver]
         }
 
+        loki.source.syslog "slzb" {
+          listener {
+            address       = "0.0.0.0:1515"
+            protocol      = "udp"
+            syslog_format = "rfc3164"
+            labels        = { source = "slzb" }
+          }
+
+          forward_to = [loki.write.loki.receiver]
+        }
+
         loki.write "loki" {
           endpoint {
             url = "http://loki.monitoring.svc.cluster.local:3100/loki/api/v1/push"
@@ -28,6 +39,10 @@ alloy:
       - name: syslog-udp
         port: 1514
         targetPort: 1514
+        protocol: UDP
+      - name: slzb-syslog-udp
+        port: 1515
+        targetPort: 1515
         protocol: UDP
   controller:
     type: deployment

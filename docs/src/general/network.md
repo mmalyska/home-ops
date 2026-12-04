@@ -191,7 +191,7 @@ Cilium LB IPAM (`cluster/apps/core/cilium/templates/config.yaml`) has two pools 
 | `192.168.48.21` | `envoy-internal` gateway |
 | `192.168.48.22` | Jellyfin |
 | `192.168.48.23` | Minecraft Bedrock |
-| `192.168.48.24` | `alloy-router-syslog` (monitoring: router syslog receiver) |
+| `192.168.48.24` | `alloy-router-syslog` (monitoring: syslog receiver; UDP 1514 router, UDP 1515 SLZB-MR4U Zigbee coordinator) |
 | `192.168.48.25` | AdGuard Home primary (DNS, live; IPv6 `fd80:c04a:5687:48::25`) |
 | `192.168.48.26` | MQTT broker (Mosquitto, `mqtt.PRIVATE_DOMAIN`) |
 | `192.168.48.27` | Home automation voice services, shared (Whisper, Piper, OpenWakeWord) |
