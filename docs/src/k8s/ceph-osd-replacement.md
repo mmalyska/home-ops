@@ -1,7 +1,7 @@
 # Replace a Ceph OSD disk
 
 How to swap the SATA OSD disk of one mc node, as done for mc3 on 2026-12-02 (worn Crucial MX500 500 GB to a used Samsung PM883 960 GB).
-mc1 and mc2 follow the same way when their disks are bought (`.plans/TODO.md`, SATA OSD item). The full run with every result is archived in
+mc1 followed on 2026-12-04 (results at the end); mc2 follows the same way (`.plans/TODO.md`, SATA OSD item). The full run with every result is archived in
 `.archive/.plans/mc3-osd-replacement/` (history; check the live state first).
 
 Every cluster command below changes runtime state and needs the owner's consent in the session, per action (`AGENTS.md`, Permissions and
@@ -23,6 +23,8 @@ Check the mapping before starting: `ceph osd tree` (the OSD under the host).
 - **Rook only takes disks its filter names.** `devicePathFilter` in `cluster/apps/core/rook-ceph/cluster/values.yaml` lists disk models by
   their `/dev/disk/by-id/ata-<model>_<serial>` prefix, not serials. A new model needs a PR before it can become an OSD. The suffix matters:
   `MZ7LH960HAJR-00005` is listed; another suffix or a Dell/HPE variant is not. Ask the seller for the full model number.
+- **A model already in the filter means no PR, and the OSD is created at the uncordon.** The operator prepares the disk as soon as the
+  node is schedulable again (mc1: new OSD up 2 minutes after the uncordon), so the wipe (step 6) must be done before step 7.
 - **Swap first, purge after.** Until `ceph osd purge`, putting the old disk back restores the OSD as it was. The purge is the point of no
   return, so it comes only after the new disk is checked in the node.
 - **Merge the filter PR only after the purge and the uncordon**, so the prepare job runs on a clean disk on a schedulable node.
@@ -37,12 +39,20 @@ Check the mapping before starting: `ceph osd tree` (the OSD under the host).
    is aborted by the host at 90 %, so read the disk end to end instead (WSL `wsl --mount --bare`, then
    `dd if=/dev/sdX of=/dev/null bs=4M iflag=direct`, about 40 minutes for 960 GB). Pass: no I/O error, attributes 5, 179, 181 to 184, 187,
    195, 197 and 199 still 0 after the read. Note model, firmware and sector sizes (`smartctl -i`). Return the disk if it fails.
-2. **PR (no effect until merged):** add the model to `devicePathFilter` if it is new; extend `SATAWearHigh` if the wear attribute is new.
+   SMART does not work inside WSL: `wsl --mount` passes the disk through a virtual SCSI layer that drops the ATA pass-through commands
+   (`Read Device Identity failed: scsi error unsupported scsi opcode`). Read SMART on Windows with
+   `"C:\Program Files\smartmontools\bin\smartctl.exe" -d sat -i -A /dev/sdX` (admin shell; `/dev/sdb` is `\\.\PHYSICALDRIVE1`) while the
+   disk is not mounted in WSL, before and after the read. Two disks read in parallel on the adapter ran at 219 MB/s each (73 minutes).
+   Attribute 242 (`Total_LBAs_Read`) rises by about 1,875,387,000 sectors when the whole 960 GB disk was read.
+2. **PR (no effect until merged), only for a new model:** add the model to `devicePathFilter`; extend `SATAWearHigh` if the wear attribute is new.
    Render and lint (`.taskfiles/lint/resources/check-manifests.sh rook-ceph-cluster prometheus-stack`). Open it as a draft with `do-not-merge`.
 3. **Pre-checks (read-only), the same day:** `ceph status` `HEALTH_OK`, all PGs `active+clean`; SMART health 1 and error counts 0 on the
    two other nodes; no tuppr run in progress; last CNPG and VolSync backups succeeded; `kubectl get pdb -A`. **The CNPG primary PDBs allow 0
    disruptions:** if any primary runs on the node to drain, the drain blocks. On 2026-12-01 and 12-02 all eight primaries were on mc2, so
-   mc2's swap needs a CNPG switchover of each first (consent).
+   mc2's swap needs a CNPG switchover of each first (consent). On 2026-12-04 they were all still on mc2.
+   **CPU room:** compare the drained node's pod requests with what is free on the other two (`kubectl describe node`, "Allocated
+   resources"). On 2026-12-04 mc2 and mc3 were at 95 and 99 % of allocatable CPU requests. **Ceph metrics on:** no `metricsDisabled`
+   experiment running and no silences on Ceph alerts, so a real failure during the degraded window alerts.
 4. **Drain and shut down (consent):**
 
    ```sh
@@ -54,6 +64,9 @@ Check the mapping before starting: `ceph osd tree` (the OSD under the host).
 
    Expected: the node `NotReady`, 1 mon out of quorum, 1 OSD down, every PG active (`active+undersized`, some `+degraded`). Pending pods:
    the node's mon and OSD, and one `adguard-home-replica` (anti-affinity, the other replicas run).
+   mc1 (2026-12-04): about 20 pods were Pending for about 3 minutes with `Insufficient cpu` or not yet tried, then the scheduler placed
+   all but the adguard-home primary, one CNPG replica (anti-affinity), the mon and the OSD. The two Envoy gateway pods took about 3
+   minutes to terminate, so the drain returned late; wait for it before the shutdown.
 
 5. **Swap the disk (owner) and check it (read-only):** after power-on the node stays cordoned and the old OSD pod stays `Pending`.
    `talosctl -n <ip> get disks <dev> -o yaml`: model, size, sector size and the by-id name, which must match the filter; the owner checks the
@@ -74,12 +87,17 @@ Check the mapping before starting: `ceph osd tree` (the OSD under the host).
    The uncordon starts a prepare run at once; with the old filter its log shows the new disk as `available` but skipped by the filter,
    which confirms the wipe.
 
-8. **Merge the PR (GitOps trigger, consent).** Rebase or merge `main` first if it conflicts. The `main` ruleset needs a code-owner approval,
+8. **Merge the PR (GitOps trigger, consent); skip when there is no PR (model already listed).** Rebase or merge `main` first if it conflicts. The `main` ruleset needs a code-owner approval,
    so the owner merges. ArgoCD applies within a minute; the operator reran the prepare jobs within 2 minutes without a restart and the new
    OSD (usually the same id) came up about 4 minutes after the merge. If nothing happens in 10 minutes, ask before restarting the operator.
 9. **Backfill, then clear the flag (consent):** wait for all PGs `active+clean` (mc3: about 80 minutes for 266 GiB of data at 43 to 70
    MiB/s, client I/O unaffected). Rook clears its own per-host NOOUT flag; then `ceph crash ls-new` (archive after reading, consent) and
    `ceph osd unset noout`. Done when `HEALTH_OK` and no flags.
+   **Faster backfill (consent, temporary):** under mClock the limit is `osd_max_backfills` 1 (one PG at a time onto the new OSD; the
+   disks stay 10 to 20 % busy), and the `high_recovery_ops` profile alone did not change the rate on mc1 (47 against 50 MiB/s). With
+   `ceph config set osd osd_mclock_profile high_recovery_ops`, `ceph config set osd osd_mclock_override_recovery_settings true` and
+   `ceph config set osd osd_max_backfills 3` it went to 90 to 134 MiB/s, commit latency up to 8 ms on the new OSD. Remove all three
+   with `ceph config rm osd <option>` before `unset noout`. Not more than 3: the remaining MX500s serve the copies.
 10. **Verify and record:** `smartctl_device` shows the new model on the node, the wear attribute about the seller's value, no `SATAWearHigh`;
     `ceph osd perf` next to the other OSDs. Update the hardware tables in [ceph-write-load.md](ceph-write-load.md) and the
     `node-disk-health` skill.
@@ -92,3 +110,15 @@ a new OSD (wipe and backfill).
 - New `osd.2`: PM883 960 GB, CRUSH weight 0.873 (the MX500s are 0.455; with three hosts and size 3 each host still holds one full copy).
 - `ceph osd perf` after backfill: 1 ms on the PM883 against 4 ms on the MX500s (data-centre disk with power-loss protection).
 - Wear: `Wear_Leveling_Count` 98 (% left), against 19 % left on the MX500 it replaced.
+
+## Result on mc1 (2026-12-04)
+
+- New `osd.1`: PM883 960 GB (firmware HXT7404Q), the same id, `Wear_Leveling_Count` 98, commit latency 1 ms (the mc2 MX500: 5 ms).
+  The MX500 it replaced had 23 % life left (77 % used, 233.7 GB held); keep it labelled as a spare, like the one from mc3.
+- Off-cluster test of both disks bought for mc1 and mc2: no read error, all error attributes 0 before and after. The mc2 disk has the
+  older firmware HXT7304Q, 97 % life left, about 96 TB written; the firmware is left as it is.
+- Timeline (UTC): drain 20:18, shutdown 20:21, back up 20:27, wipe, purge and uncordon by 20:29, new OSD up 20:31, backfill done
+  21:17 (about 208 GB written to the new OSD; 8 minutes at 50 MiB/s with the defaults, the rest at 90 to 134 MiB/s after the settings in step 9). 59 minutes on two copies.
+- No PR: the model was already in the filter. A second operator reconcile at 20:55 ran another prepare job, which skipped the disk
+  (`contains a filesystem "ceph_bluestore"`). The `ceph_*` metrics were gone for about 30 seconds then, most likely the mgr respawning
+  in place (restart count stays 0).
