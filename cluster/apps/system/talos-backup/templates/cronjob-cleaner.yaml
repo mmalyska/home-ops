@@ -10,7 +10,7 @@ spec:
         spec:
           containers:
             - name: talos-backup-cleaner
-              image: ghcr.io/mmalyska/s3-bucket-cleaner:2.43.1@sha256:fc65931301901dc1790f5188d92bd67c4544f5823a610dc548a9e4157973a35c
+              image: ghcr.io/mmalyska/s3-bucket-cleaner:2.43.2@sha256:a73d5f47347ca10d48debb2279dad9b027230c782153bd5926775e645ebe6ee4
               imagePullPolicy: IfNotPresent
               env:
                 - name: AWS_ACCESS_KEY_ID
