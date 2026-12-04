@@ -1,17 +1,9 @@
-apiVersion: v2
-name: jellyfin
-description: A Helm chart for Jellyfin Media Server
-type: application
-home: https://jellyfin.org/
-icon: https://jellyfin.org/images/logo.svg
-keywords:
-  - jellyfin
-  - media
-  - self-hosted
-version: 3.0.0
-appVersion: 10.11.5
 annotations:
   artifacthub.io/changes: |
+    - kind: added
+      description: Add options for customizing the ingress service
+    - kind: fixes
+      description: Fix NOTES.txt templating for Gateway API host/path rendering and remove redundant conditional
     - kind: deprecated
       description: Deprecate initContainers parameter in favor of extraInitContainers for consistency (will be removed after 2030)
     - kind: fixed
@@ -38,3 +30,15 @@ annotations:
       description: Add revisionHistoryLimit parameter to control rollback history retention (defaults to 3 instead of Kubernetes default 10)
     - kind: changed
       description: Improve health probe configuration examples for IPv6 compatibility
+apiVersion: v2
+appVersion: "12.4"
+description: A Helm chart for Jellyfin Media Server
+home: https://jellyfin.org/
+icon: https://jellyfin.org/images/logo.svg
+keywords:
+- jellyfin
+- media
+- self-hosted
+name: jellyfin
+type: application
+version: 3.7.0

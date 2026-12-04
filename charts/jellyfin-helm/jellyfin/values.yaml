@@ -82,12 +82,12 @@ dnsPolicy: ""
 deploymentStrategy:
   type: RollingUpdate
 
+# -- Labels to add to the deployment.
+deploymentLabels: {}
 # -- Annotations to add to the deployment.
 deploymentAnnotations: {}
 
 service:
-  # # -- Custom name for the service port
-  # name: http
   # -- Service type (ClusterIP, NodePort, or LoadBalancer).
   type: ClusterIP
   # -- Configure dual-stack IP family policy. See: https://kubernetes.io/docs/concepts/services-networking/dual-stack/
@@ -129,6 +129,10 @@ ingress:
   annotations: {}
     # kubernetes.io/ingress.class: nginx
     # kubernetes.io/tls-acme: "true"
+  # -- Optional: custom backend service (defaults to the chart's service name and port)
+  service: {}
+  #   name: my-other-service
+  #   port: 8096
   hosts:
     - host: chart-example.local
       paths:
@@ -157,6 +161,14 @@ httpRoute:
         - path:
             type: PathPrefix
             value: /
+      # -- Configure optional filters (https://gateway-api.sigs.k8s.io/reference/api-spec/main/spec/#httproutefilter)
+      # -- Sample filter
+      #filters:
+      #  - type: RequestHeaderModifier
+      #    requestHeaderModifier:
+      #      add:
+      #        - name: my-header
+      #          value: foo
 
 # -- Resource requests and limits for the Jellyfin container.
 resources: {}
@@ -237,7 +249,7 @@ podPrivileges:
   hostPID: false
 
 jellyfin:
-  # -- Enable DLNA. Requires host network. See: https://jellyfin.org/docs/general/networking/dlna.html
+  # -- Enable DLNA. Requires host network. See: https://jellyfin.org/docs/general/post-install/networking/dlna
   enableDLNA: false
   # -- Custom command to use as container entrypoint.
   command: []
@@ -266,30 +278,46 @@ persistence:
   config:
     # -- set to false to use emptyDir
     enabled: true
+    # -- Type of volume for media storage (pvc, hostPath, nfs, emptyDir). If 'enabled' is false, 'emptyDir' is used regardless of this setting.
+    type: pvc
+    hostPath: ""
+    # -- PVC specific settings, only used if type is 'pvc'.
     accessMode: ReadWriteOnce
     size: 5Gi
+    # -- Custom labels to be added to the PVC
+    labels: {}
     # -- Custom annotations to be added to the PVC
     annotations: {}
     # -- If undefined (the default) or set to null, no storageClassName spec is set, choosing the default provisioner.
     storageClass: ''
     ## -- Use an existing PVC for this mount
     # existingClaim: ''
+    # -- NFS specific settings, only used if type is 'nfs'.
+    nfsServer: ""
+    nfsPath: ""
+    readOnly: true
   media:
     # -- set to false to use emptyDir
     enabled: true
-    # -- Type of volume for media storage (pvc, hostPath, emptyDir). If 'enabled' is false, 'emptyDir' is used regardless of this setting.
+    # -- Type of volume for media storage (pvc, hostPath, nfs, emptyDir). If 'enabled' is false, 'emptyDir' is used regardless of this setting.
     type: pvc
     # -- Path on the host node for media storage, only used if type is 'hostPath'.
     hostPath: ""
     # -- PVC specific settings, only used if type is 'pvc'.
     accessMode: ReadWriteOnce
     size: 25Gi
+    # -- Custom labels to be added to the PVC
+    labels: {}
     # -- Custom annotations to be added to the PVC
     annotations: {}
     # -- If undefined (the default) or set to null, no storageClassName spec is set, choosing the default provisioner.
     storageClass: ''
     ## -- Use an existing PVC for this mount
     # existingClaim: ''
+    # -- NFS specific settings, only used if type is 'nfs'.
+    nfsServer: ""
+    nfsPath: ""
+    readOnly: true
   cache:
     # -- set to false to use emptyDir
     enabled: false
@@ -300,6 +328,8 @@ persistence:
     # -- PVC specific settings, only used if type is 'pvc'.
     accessMode: ReadWriteOnce
     size: 10Gi
+    # -- Custom labels to be added to the PVC
+    labels: {}
     # -- Custom annotations to be added to the PVC
     annotations: {}
     # -- If undefined (the default) or set to null, no storageClassName spec is set, choosing the default provisioner.
@@ -503,4 +533,5 @@ networkPolicy:
     # Default selector works with prometheus-operator and kube-prometheus-stack.
     # Adjust if your Prometheus uses different labels.
     podSelector:
-      app.kubernetes.io/name: prometheus
+      matchLabels:
+        app.kubernetes.io/name: prometheus
