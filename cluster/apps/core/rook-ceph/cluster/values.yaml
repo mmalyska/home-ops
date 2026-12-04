@@ -41,14 +41,9 @@ rook-ceph-cluster:
     mds_cache_memory_limit = 1073741824
   monitoring:
     enabled: true
-    # Experiment (2 days from rollout, started 2026-12-03): find the rest of the active-mgr leak (about 30 MiB a day
-    # on v20.2.5 with the dashboard off; standby flat). The growth is smooth, so the suspect is a module on a short
-    # loop, and the prometheus module collects every 10 s. Rook v1.21.3 turns that module off only through
-    # metricsDisabled, which also deletes the ceph-exporter daemons: no ceph_* metrics and no Ceph health alerts
-    # while it is on, and PrometheusJobExporterMissing and TargetDown for rook-ceph-mgr fire. Container memory comes
-    # from cAdvisor, so the test can still be read. Flat for 2 days: the prometheus module leaks. Still growing:
-    # remove this line and try nfs/iostat (.plans/TODO.md).
-    metricsDisabled: true
+    # metricsDisabled was set from 2026-12-03 to 2026-12-04 to test the active-mgr leak: the prometheus module is
+    # about half of what is left on v20.2.5 (about 16 of 30 MiB a day; .plans/TODO.md). Setting it turns off the
+    # mgr prometheus module and with it every ceph_* mgr metric and the Ceph alerts that read them.
     # Leave the interval unset (Rook's default is 10s). 60s was tried on
     # 2026-10-23 and reverted: Rook also sets the mgr prometheus module's
     # scrape_interval to this value (the module's own default is 15), and from
