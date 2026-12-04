@@ -4,8 +4,8 @@ type: application
 version: 1.0.0
 dependencies:
   - name: jellyfin
-    version: "3.0.0"
-    repository: "file://../../../../charts/jellyfin-helm/jellyfin"
+    version: "3.7.0"
+    repository: https://jellyfin.github.io/jellyfin-helm
   - name: volsync
     version: "1.0.0"
     repository: "file://../../../../charts/volsync/"
