@@ -1,12 +1,10 @@
 # TODO
 
-General backlog items not tied to a specific plan. Last reviewed 2026-12-02. Finished items are moved to `.archive/TODO.md`.
+General backlog items not tied to a specific plan. Last reviewed 2026-12-04. Finished items are moved to `.archive/TODO.md`.
 
 ---
 
 ## To do
-
-- [ ] **See the ChatGPT subscription limit before LiteLLM hits it (found 2026-11-17).** In the 25 hours of the docs-build-supply-chain run, `main` and `main-cheap` got 690 HTTP 429s against 981 successful responses, so about 700 requests ran on fallbacks (on 2026-11-16 afternoon down to `cheap` and `local-think`, before #6319). LiteLLM's `litellm_remaining_api_key_*` metrics describe only LiteLLM's own key limits (unlimited here); the existing `LiteLLMSubscriptionRateLimited` alert fires only after 429s. ChatGPT no longer sends `x-codex-*` usage headers; the app reads `GET https://chatgpt.com/backend-api/wham/usage` with the OAuth token and `ChatGPT-Account-Id`, which returns `rate_limit.primary_window` and `secondary_window` (`used_percent`, `limit_window_seconds`, `reset_at`). Option: a small exporter in the `ai` namespace that polls it every 5 minutes with the token LiteLLM already holds and exposes `chatgpt_usage_used_percent{window}` and `chatgpt_usage_reset_at{window}`, with an alert at 80 %. Unofficial endpoint, so it can change; needs a decision on where the token is read from (it must not be copied into another Secret by hand).
 
 - [ ] **Talos upgrade: check the hook silence when a run parks between nodes (split from the upgrade-alerts item archived in `.archive/TODO.md`, "Moved 2026-12-01").** The 2026-11-29 run (v1.14.7) went straight through, so the case where the maintenance window closes between nodes and the run resumes a week later is still not observed. The pre hook runs once per run, so no new silence is made on resume; the hook silence has an 8 h hard stop and will have lapsed, and tuppr's own lease silence is created only after the first drain of the resumed batch. At the next run that parks: check `curl .../api/v2/silences` before the first resumed drain and whether `CephMonDown` or `CephMonDownQuorumAtRisk` paged. If it did, make the pre hook (or a per-batch hook) create the silence again, and optionally file an upstream tuppr issue that the lease silence is created only after the first drain and dropped between nodes. History: `docs/src/k8s/tuppr.md` ("The third Talos upgrade").
 
