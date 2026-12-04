@@ -168,6 +168,6 @@ Dropped by the owner on 2026-12-04; at that date D5 was done (`dotfiles` manages
 
 ## Moved 2026-12-04 (Jellyfin chart)
 
-Done on 2026-12-04: the vendored chart was re-vendored at 3.7.0 (from the published package) in the same change; the Gateway API part was already done, since the vendored chart renders the HTTPRoute from its own `httpRoute` values and the app has no `templates/httproute.yaml`.
+Done on 2026-12-04: the vendored copy was removed and the app now pulls 3.7.0 from the upstream Helm repository (`https://jellyfin.github.io/jellyfin-helm`), so Renovate tracks it; the Gateway API part was already done, since the chart renders the HTTPRoute from its own `httpRoute` values and the app has no `templates/httproute.yaml`.
 
 - [ ] **Jellyfin: bump the vendored chart.** The app already uses the official chart, vendored under `charts/jellyfin-helm/jellyfin` (3.0.0); upstream is at 3.4.0 on 2026-10-20 and Renovate does not track the local copy. Re-vendor if a newer version is wanted, and check whether it supports Gateway API `route:` natively (would let `templates/httproute.yaml` go).
