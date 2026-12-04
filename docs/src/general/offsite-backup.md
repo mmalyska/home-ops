@@ -1,8 +1,9 @@
 # Offsite backup of the QNAP
 
-Status: **proposed** (2026-11-24). The owner has not picked a provider yet. This page holds the comparison and the
-plan, so the choice can be made and checked before the family's photos are imported into Nextcloud. Nothing here
-changes the cluster: the copy is set up on the QNAP.
+Status: **provider chosen** (2026-12-04): Backblaze B2 in the EU Central region, through Hybrid Backup Sync, as in
+the recommendation below; no second copy for now. Setup has not started. This page holds the comparison and the plan,
+so the copy can be set up and checked before the family's photos are imported into Nextcloud. Nothing here changes
+the cluster: the copy is set up on the QNAP.
 
 ## Why
 
@@ -88,7 +89,7 @@ The Hetzner Storage Box BX11 (1 TB, EUR 3.20) no longer fits the size.
       password manager and **store it outside the QNAP**. Without it the copy cannot be restored.
 - [ ] Run the first upload, then restore a small folder and a large file to another place and compare them.
 - [ ] Only then tell the family that "free up space" on the phones is safe.
-- [ ] Optional: trial the Hetzner Storage Box.
+- [ ] Optional, not chosen on 2026-12-04 (B2 only for now): trial the Hetzner Storage Box.
 - [ ] Add an alert or a monthly reminder that the last HBS job succeeded (the QNAP exporter in Prometheus does not
       report HBS jobs).
 
