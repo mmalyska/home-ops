@@ -1,6 +1,6 @@
 # Full Rook reset only: wipes /var/lib/rook and every Crucial MX500 (CT500MX500SSD1) OSD disk on mc1, mc2 and mc3.
-# It does not match the Samsung PM883 in mc3 (since 2026-12-02), and it must never be used to replace one OSD disk:
-# see docs/src/k8s/ceph-osd-replacement.md.
+# Since 2026-12-04 all three OSD disks are Samsung PM883s, which it does NOT match: as it stands it wipes no OSD disk,
+# so change the filter before a full reset. It must never be used to replace one OSD disk: see docs/src/k8s/ceph-osd-replacement.md.
 ---
 apiVersion: v1
 kind: Pod
