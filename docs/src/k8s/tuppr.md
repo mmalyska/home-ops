@@ -349,6 +349,12 @@ there is no free memory region for the kernel` and reboots normally. From 2026-1
 on the `TalosUpgrade` would also skip kexec but applies to every node of the CR (it was set for a few hours on
 2026-10-21 before the sysctl was found).
 
+**Root cause fixed upstream (not released on 2026-12-04).** The analysis below was posted on siderolabs/talos#14692 on
+2026-11-25; Talos merged [siderolabs/talos#15171](https://github.com/siderolabs/talos/pull/15171) ("fix: load the kexec
+kernel without CMA placement") on main on 2026-12-03, which passes `KEXEC_FILE_NO_CMA`. v1.14.7 does not have it and
+`release-1.14` had no backport on 2026-12-04; until a release has it, nv1 keeps skipping kexec as v1.14.5 does.
+Confirming kexec on nv1 after that upgrade is an open item in `.plans/TODO.md`.
+
 **Why the load fails (found 2026-11-25, from the kernel source and nv1's boot log; not tested).** Talos calls
 `kexec_file_load` with no flags (`internal/app/machined/pkg/runtime/v1alpha1/bootloader/kexec/kexec.go`), so since
 Linux 6.17 (commit `07d24902977e`, "kexec: enable CMA based contiguous allocation") the kernel first tries to put
@@ -402,8 +408,8 @@ The first run did not try kexec (a config change cannot lower the value without 
 fix on this hardware. Each run took about 2 to 3 minutes.
 
 EFI variable writes persisted in separate tests, so the earlier theory that the Jetson firmware drops the installer's
-write was wrong (corrected on schwankner/talos-jetson-orin#69). Why the kexec load fails on this hardware is still not known (the kernel reports no free memory region);
-the upstream report is [siderolabs/talos#14692](https://github.com/siderolabs/talos/issues/14692); finding the cause is an open item in `.plans/TODO.md`.
+write was wrong (corrected on schwankner/talos-jetson-orin#69). The cause of the failed kexec load is the CMA placement described above;
+the upstream report is [siderolabs/talos#14692](https://github.com/siderolabs/talos/issues/14692) and the fix is siderolabs/talos#15171.
 The sysctl is a one-way switch (the value stays 1 until the node reboots), which is why the removal needed the reboot
 above. The kernel error is the same one that failed the reboot sequence on v1.14.4 (there it was followed by
 `failed to load kernel for kexec: ... cannot assign requested address` and `reboot failed: error running phase 13 in
