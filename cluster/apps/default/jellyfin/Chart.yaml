@@ -5,7 +5,7 @@ version: 1.0.0
 dependencies:
   - name: jellyfin
     version: "3.7.0"
-    repository: "file://../../../../charts/jellyfin-helm/jellyfin"
+    repository: https://jellyfin.github.io/jellyfin-helm
   - name: volsync
     version: "1.0.0"
     repository: "file://../../../../charts/volsync/"
