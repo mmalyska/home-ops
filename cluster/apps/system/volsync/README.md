@@ -52,8 +52,13 @@ retry, so the finalizer stays. This happened 12 times in 30 days.
 
 Upstream fixed this in csi-provisioner v6.3.0 (issue kubernetes-csi/external-provisioner#1507, PR #1519): a
 `SnapshotFinalizerController` sweeps for orphaned finalizers and removes them. It has cleaned every conflict since
-2026-11-06 (10 of 10, about 90 seconds after the warning; the log line is `SnapshotFinalizerProtection: removed orphaned
-finalizer from snapshot`). The two stuck snapshots came before that. Both conflicts were on the same provisioner pod
+2026-11-06 (24 of 24 to 2026-12-04; the log line is `SnapshotFinalizerProtection: removed orphaned finalizer from
+snapshot`). Until 2026-11-29 the rbd provisioner cleared its own conflicts about 90 seconds after the warning. Since the
+pods were recreated by the Talos upgrade that day, the **cephfs** provisioner (`rook-ceph.cephfs.csi.ceph.com-ctrlplugin`)
+clears the rbd snapshots, about 3 minutes 40 seconds after the warning, and the rbd provisioner has removed none, although
+it holds its leader lease and logs `Started SnapshotFinalizerProtection controller` (Loki, checked 2026-12-04). Why is not
+known; the finalizer name is not driver-specific, so either sweeper can remove it. The two stuck snapshots came before
+that. Both conflicts were on the same provisioner pod
 (`...ctrlplugin-84bf789b4c-b5w5g`, csi-provisioner v6.3.0, started 2026-10-21 11:39 UTC), and it did not clear either
 snapshot in 11 days, while every pod started since the Talos drain on 2026-11-06 14:50 UTC logs `Starting
 SnapshotFinalizerProtection controller` and clears a conflict in about 90 seconds. Whether that old pod started the
@@ -62,8 +67,8 @@ controller is not known: its startup is older than Loki's retention (about a mon
 `rook-ceph-rbd-csi-ceph-com-ctrlplugin-cr` allows `get`, `list`, `watch` and `update` on `volumesnapshots`, which the sweeper
 needs, and ArgoCD last wrote that role on 2026-10-03, before the old pod started on 2026-10-21. (ceph-csi-operator v1.0.4
 did not grant `update` there; v1.1.0 does.) Why the old pod did not clear the snapshots is not known. So a stuck
-snapshot should be rare now; the alert and the steps below are the fallback. If one appears, check that the provisioner
-pod logs `Starting SnapshotFinalizerProtection controller` (read it before Loki drops it) and that the ClusterRole still
+snapshot should be rare now; the alert and the steps below are the fallback. If one appears, check which provisioner
+pods (rbd and cephfs) log `Starting SnapshotFinalizerProtection controller` and which one logged the last removal (read it before Loki drops it) and that the ClusterRole still
 allows `update` on `volumesnapshots`
 (`kubectl get clusterrole rook-ceph-rbd-csi-ceph-com-ctrlplugin-cr -o json | jq '.rules[] | select(.resources | index("volumesnapshots"))'`).
 
