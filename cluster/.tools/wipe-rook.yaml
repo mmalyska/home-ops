@@ -12,7 +12,7 @@ spec:
   nodeName: mc1
   initContainers:
     - name: data
-      image: docker.io/library/alpine:latest@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf
+      image: docker.io/library/alpine:latest@sha256:69447917796609cfd4bc55d0e4989e311549510ca3c5ee4eb768e25dce5f78bc
       command: ["/bin/sh", "-c"]
       args: ["rm -rf /mnt/host_var/lib/rook"]
       volumeMounts:
@@ -23,7 +23,7 @@ spec:
       resources: {}
   containers:
     - name: disk
-      image: docker.io/library/alpine:latest@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf
+      image: docker.io/library/alpine:latest@sha256:69447917796609cfd4bc55d0e4989e311549510ca3c5ee4eb768e25dce5f78bc
       command: ["/bin/sh", "-c"]
       args:
         - |
@@ -60,7 +60,7 @@ spec:
   nodeName: mc2
   initContainers:
     - name: data
-      image: docker.io/library/alpine:latest@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf
+      image: docker.io/library/alpine:latest@sha256:69447917796609cfd4bc55d0e4989e311549510ca3c5ee4eb768e25dce5f78bc
       command: ["/bin/sh", "-c"]
       args: ["rm -rf /mnt/host_var/lib/rook"]
       volumeMounts:
@@ -71,7 +71,7 @@ spec:
       resources: {}
   containers:
     - name: disk
-      image: docker.io/library/alpine:latest@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf
+      image: docker.io/library/alpine:latest@sha256:69447917796609cfd4bc55d0e4989e311549510ca3c5ee4eb768e25dce5f78bc
       command: ["/bin/sh", "-c"]
       args:
         - |
@@ -108,7 +108,7 @@ spec:
   nodeName: mc3
   initContainers:
     - name: data
-      image: docker.io/library/alpine:latest@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf
+      image: docker.io/library/alpine:latest@sha256:69447917796609cfd4bc55d0e4989e311549510ca3c5ee4eb768e25dce5f78bc
       command: ["/bin/sh", "-c"]
       args: ["rm -rf /mnt/host_var/lib/rook"]
       volumeMounts:
@@ -119,7 +119,7 @@ spec:
       resources: {}
   containers:
     - name: disk
-      image: docker.io/library/alpine:latest@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf
+      image: docker.io/library/alpine:latest@sha256:69447917796609cfd4bc55d0e4989e311549510ca3c5ee4eb768e25dce5f78bc
       command: ["/bin/sh", "-c"]
       args:
         - |
