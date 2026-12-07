@@ -90,6 +90,8 @@ from tuppr's source, not observed here.
     ends in seconds, before the window opens, so it does not hold the "Jobs idle" health check. Not yet seen on a real
     park: at the first one, check `kubectl logs -n tuppr job/<tuppr-resume-silence-...>` and the silence list before
     the first resumed drain.
+    Reported upstream as [tuppr#796](https://github.com/home-operations/tuppr/issues/796) (2026-12-07): when a tuppr
+    release starts the lease before the first drain, this CronJob can go (`.plans/TODO.md`).
 
 ## Health gate
 
