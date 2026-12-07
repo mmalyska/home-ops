@@ -69,16 +69,18 @@ from tuppr's source, not observed here.
     Jobs are best effort (the scripts always exit 0, so a missing Alertmanager never blocks the upgrade) and use the
     `alpine/k8s` image (curl, jq) already used elsewhere in the repo.
   - **tuppr's own silence (fallback):** `spec.silences`, `maxDuration: 2h`, a short lease re-extended while the run is
-    active. It is created only on the reconcile after the first drain: the sync runs at the start of each reconcile
-    (`syncAlertSilences` in `processUpgrade`, still so in 0.5.16) and starts a lease only once the phase is `Draining`
-    or later, while the drain runs inside one reconcile and can already take a mon out of quorum (2026-11-29: mc1's
-    drain started 06:26:14, `mon.h` left quorum at 06:26:45, the lease came at 06:29:22). Up to 0.5.14 it was also
-    expired between nodes, which is why it alone let the first alerts of each node through on 2026-11-06; from 0.5.15
-    (tuppr#770) it is held through the handoff between nodes. It is still expired to a short tail when the run parks
-    (`MaintenanceWindow`, a `Pending` wait) or is suspended.
+    active. The sync runs at the start of each reconcile (`syncAlertSilences` in `processUpgrade`, still so in 0.5.16)
+    and starts a lease only in an in-flight phase (`PreHook`, `Draining` and later; not `HealthChecking`), while the
+    drain runs inside one reconcile and can already take a mon out of quorum. Up to 0.5.14 the lease was expired at
+    every handoff (after the pre hooks and between nodes), so each node's lease came only after its drain: on
+    2026-11-29 mc1's drain started 06:26:14, `mon.h` left quorum at 06:26:45 and the lease came at 06:29:22; that is
+    also why it alone let the first alerts of each node through on 2026-11-06. From 0.5.15 (tuppr#770) the lease made
+    during the pre hooks is held through the handoffs, so a fresh run is covered by it too. It is still expired to a
+    short tail when the run parks (`MaintenanceWindow`, a `Pending` wait) or is suspended, and after a park it starts
+    again only on the reconcile after the first resumed drain.
   - **Resume CronJob `tuppr-resume-silence` (2026-12-07):** a run parked between nodes resumes in a later window with
-    no silence at all: the pre hook does not run again (its silence lapsed at the 8 h hard stop) and the lease above
-    comes only after the first resumed drain, so `CephMonDownQuorumAtRisk` (critical, `for: 30s`) would page. The
+    no silence at all: the pre hooks do not run again (the hook silence lapsed at its 8 h hard stop) and the lease
+    above comes only after the first resumed drain, so `CephMonDownQuorumAtRisk` (critical, `for: 30s`) would page. The
     CronJob in `templates/talosupgrade.yaml` runs every Sunday at 06:55 Europe/Warsaw, 5 minutes before the window.
     When a run is underway (`status.preHookIndex` at least 1 and the phase not `Completed`, `Failed` or `PostHook`)
     and no `tuppr-hook` silence is active, it creates the same silence as the pre hook (same regex, creator
