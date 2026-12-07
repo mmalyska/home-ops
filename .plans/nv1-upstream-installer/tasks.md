@@ -8,7 +8,7 @@ and any Talos upgrade are the owner's actions, each with its own consent. Read-o
 
 ## Phase 1: dual-layout `cdi-setup` (PR 1)
 
-- [ ] **1.1 Write the change.** In `cluster/apps/system/nvidia/resources/cdi-setup.yaml`, replace the firmware block:
+- [x] **1.1 Write the change.** In `cluster/apps/system/nvidia/resources/cdi-setup.yaml`, replace the firmware block:
       if `/host-firmware/nvidia/ga10b` exists (new layout), remove `/host-var/fw-fresh` and do not write
       `firmware_class.path`; else run today's copy, stale-file removal and redirect unchanged. Log which branch ran.
       Update the header comment (point 3) to describe both. Take the wording of the removal from upstream's
