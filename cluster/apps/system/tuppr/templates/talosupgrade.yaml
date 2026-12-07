@@ -93,3 +93,100 @@ spec:
       kind: Job
       expr: "!has(status.active) || status.active == 0"
       timeout: 1h
+---
+# A run that parks between nodes (the window closes) resumes a week later without a silence: the pre hook ran once and
+# its silence lapsed at the 8h hard stop, and tuppr creates its own lease only after the first drain, which can already
+# take a mon out of quorum (CephMonDownQuorumAtRisk is critical with `for: 30s`). Shortly before each window this Job
+# creates the same `tuppr-hook` silence again when a run is underway (its pre hook has run) and no such silence is
+# active; the post hook expires it when the run ends. Best effort, like the hooks: the script always exits 0.
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: tuppr-resume-silence
+spec:
+  # 5 minutes before the TalosUpgrade maintenance window above (Sunday 07:00, Europe/Warsaw).
+  schedule: "55 6 * * 0"
+  timeZone: Europe/Warsaw
+  concurrencyPolicy: Forbid
+  startingDeadlineSeconds: 1800
+  successfulJobsHistoryLimit: 1
+  failedJobsHistoryLimit: 1
+  jobTemplate:
+    spec:
+      backoffLimit: 0
+      activeDeadlineSeconds: 300
+      ttlSecondsAfterFinished: 86400
+      template:
+        spec:
+          serviceAccountName: tuppr-resume-silence
+          restartPolicy: Never
+          containers:
+            - name: resume-silence
+              image: docker.io/alpine/k8s:1.37.3@sha256:13dc944ef9f90986517337e9145e0f25457a825ff2b5c285e06252542326e5aa
+              command: ["/bin/bash", "-c"]
+              env:
+                - name: ALERTMANAGER
+                  value: http://prometheus-stack-kube-prom-alertmanager.monitoring:9093
+                - name: ALERTS_RE
+                  value: ^({{ $silenced }})$
+              args:
+                - |
+                  set -u -o pipefail
+                  tu=$(kubectl get talosupgrade cluster -o json) || { echo "WARNING: could not read TalosUpgrade/cluster"; exit 0; }
+                  phase=$(jq -r '.status.phase // ""' <<<"$tu")
+                  pre=$(jq -r '.status.preHookIndex // 0' <<<"$tu")
+                  # preHookIndex is 1 from the pre hook until the run completes; a run still waiting for its first
+                  # window has 0, and its own pre hook creates the silence.
+                  case "$phase" in Completed|Failed|PostHook|"") underway=false ;; *) underway=true ;; esac
+                  if [ "$underway" != true ] || [ "$pre" -lt 1 ]; then
+                    echo "no run underway (phase=$phase, preHookIndex=$pre), nothing to do"
+                    exit 0
+                  fi
+                  active=$(curl -fsS -m 20 "$ALERTMANAGER/api/v2/silences" | jq '[.[] | select(.createdBy == "tuppr-hook" and .status.state == "active")] | length') || { echo "WARNING: could not list silences"; exit 0; }
+                  if [ "$active" -gt 0 ]; then
+                    echo "a tuppr-hook silence is already active (phase=$phase), nothing to do"
+                    exit 0
+                  fi
+                  starts=$(date -u +%Y-%m-%dT%H:%M:%SZ)
+                  ends=$(date -u -d "@$(( $(date +%s) + 28800 ))" +%Y-%m-%dT%H:%M:%SZ)
+                  body=$(jq -n --arg re "$ALERTS_RE" --arg s "$starts" --arg e "$ends" '{matchers: [{name: "alertname", value: $re, isRegex: true, isEqual: true}], startsAt: $s, endsAt: $e, createdBy: "tuppr-hook", comment: "tuppr resume: Talos upgrade parked between nodes resumes in this window, expired by the post hook (8h hard stop)"}')
+                  if curl -fsS -m 20 -X POST -H 'Content-Type: application/json' -d "$body" "$ALERTMANAGER/api/v2/silences"; then
+                    echo " silence created until $ends (phase=$phase)"
+                  else
+                    echo "WARNING: silence not created, alerts stay live"
+                  fi
+                  exit 0
+              resources:
+                requests:
+                  cpu: 10m
+                  memory: 32Mi
+                limits:
+                  memory: 64Mi
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: tuppr-resume-silence
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: tuppr-resume-silence
+rules:
+  - apiGroups: ["tuppr.home-operations.com"]
+    resources: ["talosupgrades"]
+    resourceNames: ["cluster"]
+    verbs: ["get"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: tuppr-resume-silence
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: tuppr-resume-silence
+subjects:
+  - kind: ServiceAccount
+    name: tuppr-resume-silence
+    namespace: tuppr

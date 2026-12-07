@@ -48,7 +48,8 @@ from tuppr's source, not observed here.
 - **Window:** the maintenance window is checked at the start and between batches, before the health gate, so a node may
   start up to about 1h after the window closes (the gate wait). A node whose upgrade already started always finishes.
   If the window closes between nodes the run parks as `MaintenanceWindow` and is expected to resume in the next window
-  (to be confirmed on the first run). Mixed versions for up to a week are expected then (nv1 is last).
+  (to be confirmed on the first run). Mixed versions for up to a week are expected then (nv1 is last). The resume is
+  covered by the `tuppr-resume-silence` CronJob (see "Silences").
 - **Silences:** two layers cover
   `CephMonDown|CephMonDownQuorumAtRisk|CephOSDDown|CephOSDDownHigh|CephOSDHostDown|KubeNodeUnreachable|TargetDown|KubeClientCertificateExpiration|etcdHighNumberOfLeaderChanges`
   (the list is one Helm variable in `templates/talosupgrade.yaml`). `KubeClientCertificateExpiration` is in it because
@@ -68,9 +69,27 @@ from tuppr's source, not observed here.
     Jobs are best effort (the scripts always exit 0, so a missing Alertmanager never blocks the upgrade) and use the
     `alpine/k8s` image (curl, jq) already used elsewhere in the repo.
   - **tuppr's own silence (fallback):** `spec.silences`, `maxDuration: 2h`, a short lease re-extended while the run is
-    active. It is created only on the reconcile after the first drain: in tuppr 0.5.13 the sync runs at the start of each
-    reconcile (`syncAlertSilences` in `processUpgrade`) while the drain runs inside one, and the drain already stops the
-    mon and OSD pods. It is expired to a short tail whenever the run parks, including between nodes. That is why it alone let the first alerts of each node through on 2026-11-06.
+    active. The sync runs at the start of each reconcile (`syncAlertSilences` in `processUpgrade`, still so in 0.5.16)
+    and starts a lease only in an in-flight phase (`PreHook`, `Draining` and later; not `HealthChecking`), while the
+    drain runs inside one reconcile and can already take a mon out of quorum. Up to 0.5.14 the lease was expired at
+    every handoff (after the pre hooks and between nodes), so each node's lease came only after its drain: on
+    2026-11-29 mc1's drain started 06:26:14, `mon.h` left quorum at 06:26:45 and the lease came at 06:29:22; that is
+    also why it alone let the first alerts of each node through on 2026-11-06. From 0.5.15 (tuppr#770) the lease made
+    during the pre hooks is held through the handoffs, so a fresh run is covered by it too. It is still expired to a
+    short tail when the run parks (`MaintenanceWindow`, a `Pending` wait) or is suspended, and after a park it starts
+    again only on the reconcile after the first resumed drain.
+  - **Resume CronJob `tuppr-resume-silence` (2026-12-07):** a run parked between nodes resumes in a later window with
+    no silence at all: the pre hooks do not run again (the hook silence lapsed at its 8 h hard stop) and the lease
+    above comes only after the first resumed drain, so `CephMonDownQuorumAtRisk` (critical, `for: 30s`) would page. The
+    CronJob in `templates/talosupgrade.yaml` runs every Sunday at 06:55 Europe/Warsaw, 5 minutes before the window.
+    When a run is underway (`status.preHookIndex` at least 1 and the phase not `Completed`, `Failed` or `PostHook`)
+    and no `tuppr-hook` silence is active, it creates the same silence as the pre hook (same regex, creator
+    `tuppr-hook`, 8 h hard stop), so the post hook expires it when the run ends. Otherwise it does nothing; a run still
+    waiting for its first window has `preHookIndex` 0 and its own pre hook makes the silence. It reads only
+    `TalosUpgrade/cluster` (ClusterRole `tuppr-resume-silence`, `get` on that one object) and always exits 0. Its Job
+    ends in seconds, before the window opens, so it does not hold the "Jobs idle" health check. Not yet seen on a real
+    park: at the first one, check `kubectl logs -n tuppr job/<tuppr-resume-silence-...>` and the silence list before
+    the first resumed drain.
 
 ## Health gate
 
