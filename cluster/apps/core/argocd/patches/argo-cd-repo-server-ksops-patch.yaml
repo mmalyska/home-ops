@@ -20,7 +20,7 @@ spec:
       containers:
         - name: secret-replacer-plugin-kustomize
           command: [/var/run/argocd/argocd-cmp-server]
-          image: ghcr.io/mmalyska/argocd-secret-replacer:rolling@sha256:1dd499621874bc25b7dbd380ffac7b8a27335888931910c22ed4fecf16eec4c6
+          image: ghcr.io/mmalyska/argocd-secret-replacer:rolling@sha256:6c38533327b2e00f12416326a13d55aa432434c35bf270cb75d6e1a5d46f3763
           securityContext:
             runAsNonRoot: true
             runAsUser: 999
@@ -46,7 +46,7 @@ spec:
               readOnly: true
         - name: secret-replacer-plugin-helm
           command: [/var/run/argocd/argocd-cmp-server]
-          image: ghcr.io/mmalyska/argocd-secret-replacer:rolling@sha256:1dd499621874bc25b7dbd380ffac7b8a27335888931910c22ed4fecf16eec4c6
+          image: ghcr.io/mmalyska/argocd-secret-replacer:rolling@sha256:6c38533327b2e00f12416326a13d55aa432434c35bf270cb75d6e1a5d46f3763
           securityContext:
             runAsNonRoot: true
             runAsUser: 999
