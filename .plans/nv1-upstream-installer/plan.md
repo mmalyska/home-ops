@@ -1,12 +1,12 @@
 ---
-status: draft
+status: in-progress
 owner: repository owner
 profile: STANDARD
 topology: SOLO
 base_sha: f82e3bd1e0ffb50eac8bc3e4ca4d3ce5ddb86a8e
-branch: docs/nv1-upstream-installer-plan
-worktree: .worktrees/docs/nv1-upstream-installer-plan
-pr: "#6596"
+branch: fix/nvidia-cdi-setup-dual-layout
+worktree: .worktrees/fix/nvidia-cdi-setup-dual-layout
+pr: "#6596, #6640"
 started: 2026-12-04
 updated: 2026-12-08
 ---
@@ -100,4 +100,12 @@ CDI writer with NVIDIA's device plugin and container toolkit, as upstream did (p
 ## Progress
 
 - 2026-12-04: plan written (draft), waiting for the owner's review.
+- 2026-12-07: phase 1 started on `fix/nvidia-cdi-setup-dual-layout`. Task 1.1 done: `cdi-setup` takes the new-layout
+  branch when `/usr/lib/firmware/nvidia/ga10b` exists, otherwise today's copy and redirect; each branch logs its name.
+  Checks: `kubectl kustomize` PASS; `task lint:manifests -- nvidia` PASS (render, kubeconform, promtool, rule tests);
+  `task lint:all` no finding for the file; `sh -n` PASS; firmware block run in a sandbox for both layouts PASS (old:
+  copy, stale file removed, path written; new: `/var/fw-fresh` removed, path not written). Live before the change: the
+  pod logs the redirect, nv1 allocatable `nvidia.com/gpu: 1`. Found for phase 4: upstream's `cdi-setup.yaml` (at
+  `ed06f82`) also mounts `/var/lib/nvidia-tegra-libs/nv_tegra_release` at `/etc/nv_tegra_release` in the CDI spec;
+  not taken here (outside the firmware block), compare it in 4.1/4.2.
 - 2026-12-08: phase 5 and D6 added (NVIDIA's device plugin), after the 2026-12-08 plugin-rollout incident (#6637, #6638).

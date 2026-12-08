@@ -15,9 +15,15 @@
 #      the /dev/nvhost-* and /dev/host1x-* nodes that exist; every char device found is injected.
 #      The r36 /dev/nvhost-ctrl compatibility symlink is gone.
 #
-#   3. Firmware handling is unchanged: the nvidia-firmware-ext extension puts the GA10B files
-#      in /usr/lib/firmware/ga10b; they are copied to NVMe /var/fw-fresh and firmware_class.path
-#      is redirected there to avoid -ETXTBSY on squashfs inodes.
+#   3. Firmware handles both layouts of the nvidia-firmware-ext extension, so the manifest works
+#      before and after nv1 moves from our fork's installer image to upstream's:
+#      - new layout (upstream image): the GA10B files are in /usr/lib/firmware/nvidia/ga10b,
+#        the kernel's default search path. Nothing is copied; the old copy in /var/fw-fresh is
+#        removed (it would shadow the firmware of the node image) and firmware_class.path is
+#        not written.
+#      - old layout (fork image): the files are in /usr/lib/firmware/ga10b; they are copied to
+#        NVMe /var/fw-fresh and firmware_class.path is redirected there to avoid -ETXTBSY on
+#        squashfs inodes.
 #
 #   4. Writes /var/run/cdi/nvidia-jetson.yaml (spec generated dynamically from the device nodes
 #      that actually exist) and keeps it alive across tmpfs resets.
@@ -129,6 +135,7 @@ data:
 
     CDI_DIR=/var/run/cdi
     CDI_SPEC="${CDI_DIR}/nvidia-jetson.yaml"
+    FW_NEW=/host-firmware/nvidia/ga10b
     FW_SRC=/host-firmware/ga10b
     FW_DEST=/host-var/fw-fresh/ga10b
 
@@ -196,29 +203,43 @@ data:
       echo "[cdi-setup] CDI spec written: ${CDI_SPEC} (${DEV_COUNT} device nodes)"
     }
 
-    # ── Firmware sync (idempotent) ─────────────────────────────────────────
-    # /var survives node upgrades, and firmware_class.path below points at it,
-    # so a copy made once would shadow newer firmware from the node image
-    # (JetPack 6 PMU firmware on a JetPack 7 nvgpu: the PMU does not boot and the
-    # node resets). Copy every file that is missing or differs, drop the extras.
-    if [ -d "${FW_SRC}" ]; then
-      mkdir -p "${FW_DEST}"
-      for f in "${FW_SRC}"/*; do
-        b=$(basename "${f}")
-        if ! cmp -s "${f}" "${FW_DEST}/${b}"; then
-          echo "[cdi-setup] firmware: updating ${b}"
-          cp -f "${f}" "${FW_DEST}/${b}"
-        fi
-      done
-      for f in "${FW_DEST}"/*; do
-        [ -e "${f}" ] || continue
-        [ -e "${FW_SRC}/$(basename "${f}")" ] || { echo "[cdi-setup] firmware: removing stale $(basename "${f}")"; rm -f "${f}"; }
-      done
+    # ── Firmware (two layouts) ─────────────────────────────────────────────
+    if [ -d "${FW_NEW}" ]; then
+      # New layout: the kernel loads the firmware from its default search path.
+      # Remove the copy that the old-layout branch made. Without the copy the kernel
+      # falls back to its default search path, even while the old firmware_class.path
+      # setting is still active (until the next reboot).
+      echo "[cdi-setup] firmware: new layout (${FW_NEW}), no copy, no firmware_class.path"
+      if [ -d /host-var/fw-fresh ]; then
+        rm -rf /host-var/fw-fresh
+        echo "[cdi-setup] removed the old firmware copy in /var/fw-fresh"
+      fi
     else
-      echo "[cdi-setup] WARNING: ${FW_SRC} not found, firmware not synced"
+      # Old layout: copy to NVMe and redirect firmware_class.path there.
+      # /var survives node upgrades, and firmware_class.path points at it,
+      # so a copy made once would shadow newer firmware from the node image
+      # (JetPack 6 PMU firmware on a JetPack 7 nvgpu: the PMU does not boot and the
+      # node resets). Copy every file that is missing or differs, drop the extras.
+      echo "[cdi-setup] firmware: old layout (${FW_SRC}), copy to /var/fw-fresh"
+      if [ -d "${FW_SRC}" ]; then
+        mkdir -p "${FW_DEST}"
+        for f in "${FW_SRC}"/*; do
+          b=$(basename "${f}")
+          if ! cmp -s "${f}" "${FW_DEST}/${b}"; then
+            echo "[cdi-setup] firmware: updating ${b}"
+            cp -f "${f}" "${FW_DEST}/${b}"
+          fi
+        done
+        for f in "${FW_DEST}"/*; do
+          [ -e "${f}" ] || continue
+          [ -e "${FW_SRC}/$(basename "${f}")" ] || { echo "[cdi-setup] firmware: removing stale $(basename "${f}")"; rm -f "${f}"; }
+        done
+      else
+        echo "[cdi-setup] WARNING: ${FW_SRC} not found, firmware not synced"
+      fi
+      echo "[cdi-setup] Redirecting firmware_class.path -> /var/fw-fresh"
+      echo -n '/var/fw-fresh' > /sys/module/firmware_class/parameters/path
     fi
-    echo "[cdi-setup] Redirecting firmware_class.path -> /var/fw-fresh"
-    echo -n '/var/fw-fresh' > /sys/module/firmware_class/parameters/path
 
     # ── Device permissions ────────────────────────────────────────────────
     for dev in \
