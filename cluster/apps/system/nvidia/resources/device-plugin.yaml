@@ -52,6 +52,12 @@ spec:
       tolerations:
         - operator: Exists
       priorityClassName: system-node-critical
+      # On SIGTERM the plugin removes its socket and calls GracefulStop, which
+      # waits for ListAndWatch, an endless loop that never returns. The pod then
+      # holds the GPU unusable for the whole grace period: on 2026-12-08 that
+      # was 28 s, and nv1 refused every GPU pod meanwhile. The plugin keeps no
+      # state and deletes a stale socket at start, so a short grace is safe.
+      terminationGracePeriodSeconds: 3
       containers:
         - name: jetson-device-plugin
           image: ghcr.io/schwankner/jetson-device-plugin:v1.0.0@sha256:9e362878dcc57d1349a65fc7de3578d9cd861c254f45ec19f33f9c781d2bdd08

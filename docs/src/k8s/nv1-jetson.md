@@ -44,6 +44,7 @@ nv1 runs the JetPack 7 build of the custom installer (`ghcr.io/mmalyska/custom-i
 - `nvidia-device-plugin` advertises **exactly one** `nvidia.com/gpu` (hard-coded, no config). Only one pod at a time can hold it.
 - A `kubelet-watchdog` sidecar restarts the plugin whenever the kubelet re-creates `kubelet.sock`. Without it, any kubelet restart leaves the node at `nvidia.com/gpu: 0` because the plugin never re-registers.
 - Alert `NodeGpuUnavailable` fires when allocatable GPU is 0 for 5 minutes.
+- The plugin has `terminationGracePeriodSeconds: 3`. On SIGTERM it closes its socket and then hangs in `GracefulStop` (its `ListAndWatch` never returns), so with the default 30 s every plugin rollout left the GPU unusable for about 28 s.
 
 ## Rules for GPU images
 
@@ -52,11 +53,12 @@ nv1 runs the JetPack 7 build of the custom installer (`ghcr.io/mmalyska/custom-i
 
 ## Symptoms and recovery
 
-| Symptom                                                                                          | Cause                                                | Fix                                                                                                                 |
-| ------------------------------------------------------------------------------------------------ | ---------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
-| GPU pod `Pending`, `Insufficient nvidia.com/gpu`; node allocatable `nvidia.com/gpu: 0`           | Kubelet restarted; plugin lost registration          | Watchdog fixes it in about a minute; manual: `kubectl rollout restart ds/nvidia-device-plugin -n nvidia-system`     |
-| Kubelet restarts every 10–20 min                                                                 | Extra DHCP address on the NIC flapping the static IP | See below                                                                                                           |
-| `cilium-envoy`/`node-exporter` CrashLoopBackOff, DNS timeouts, llama-server slows to a few tok/s | Node-wide OOM (see memory budget below)              | Check `talosctl -n 192.168.48.5 dmesg \| grep -i oom` and `read /proc/meminfo`; keep llama-server within its budget |
+| Symptom                                                                                          | Cause                                                | Fix                                                                                                                          |
+| ------------------------------------------------------------------------------------------------ | ---------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| GPU pod `Pending`, `Insufficient nvidia.com/gpu`; node allocatable `nvidia.com/gpu: 0`           | Kubelet restarted; plugin lost registration          | Watchdog fixes it in about a minute; manual: `kubectl rollout restart ds/nvidia-device-plugin -n nvidia-system`              |
+| Many GPU pods `Failed` with `UnexpectedAdmissionError` ("no healthy devices present")            | GPU pod created while the plugin was restarting      | The ReplicaSet retries until the plugin is back; the descheduler `failed-pods` profile deletes the failed pods after an hour |
+| Kubelet restarts every 10–20 min                                                                 | Extra DHCP address on the NIC flapping the static IP | See below                                                                                                                    |
+| `cilium-envoy`/`node-exporter` CrashLoopBackOff, DNS timeouts, llama-server slows to a few tok/s | Node-wide OOM (see memory budget below)              | Check `talosctl -n 192.168.48.5 dmesg \| grep -i oom` and `read /proc/meminfo`; keep llama-server within its budget          |
 
 ## Metrics
 
