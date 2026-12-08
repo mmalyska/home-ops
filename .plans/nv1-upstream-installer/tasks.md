@@ -19,11 +19,11 @@ and any Talos upgrade are the owner's actions, each with its own consent. Read-o
       running `llama-server` keeps its device. Rollback: revert. (#6640. The restart did not happen: the scripts were
       in a fixed-name ConfigMap, so only the ConfigMap changed; fixed by generating it, see plan.md "Progress".)
       Done when: the PR is open with that impact statement.
-- [ ] **1.3 Check after merge (read-only).** Runs after the PR that generates the scripts ConfigMap: that merge rolls
+- [x] **1.3 Check after merge (read-only).** Runs after the PR that generates the scripts ConfigMap: that merge rolls
       the pod. The new pod logs the old-layout branch; `/var/fw-fresh/ga10b` still
       exists; nv1 still has `nvidia.com/gpu: 1` allocatable; `llama-server` answers a request; no GPU alert.
-      Done when: each check is recorded in plan.md "Progress". Status 2026-12-08: four checks PASS, the
-      `llama-server` request is open (plan.md "Progress").
+      Done when: each check is recorded in plan.md "Progress". Status 2026-12-08: all five checks PASS; the
+      `llama-server` request was confirmed by the owner (plan.md "Progress").
 
 ## Phase 2: point nv1 at upstream (PR 2, then the owner's apply)
 

@@ -4,9 +4,9 @@ owner: repository owner
 profile: STANDARD
 topology: SOLO
 base_sha: f82e3bd1e0ffb50eac8bc3e4ca4d3ce5ddb86a8e
-branch: docs/nv1-phase1-checks
-worktree: .worktrees/docs/nv1-phase1-checks
-pr: "#6596, #6640, #6641, #6642"
+branch: docs/nv1-phase1-done
+worktree: .worktrees/docs/nv1-phase1-done
+pr: "#6596, #6640, #6641, #6642, #6643"
 started: 2026-12-04
 updated: 2026-12-08
 ---
@@ -128,3 +128,5 @@ CDI writer with NVIDIA's device plugin and container toolkit, as upstream did (p
     the rollout (`llamacpp:n_decode_total` +0 in 30 min). One request from an allowed client closes the check.
   - The old fixed-name `nvidia-cdi-setup-scripts` ConfigMap is left over (prune off) and keeps the `nvidia` app
     OutOfSync until the owner deletes it.
+- 2026-12-08: task 1.3 closed. The owner confirmed `llama-server` answers after the rollout; Prometheus agrees
+  (`llamacpp:n_decode_total` +1082 in 30 min, `jetson_gpu_load_ratio` up to 0.999). Phase 1 done; phase 2 is next.
