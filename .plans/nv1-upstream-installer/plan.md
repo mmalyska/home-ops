@@ -4,8 +4,8 @@ owner: repository owner
 profile: STANDARD
 topology: SOLO
 base_sha: f82e3bd1e0ffb50eac8bc3e4ca4d3ce5ddb86a8e
-branch: feat/nv1-upstream-installer-image
-worktree: .worktrees/feat/nv1-upstream-installer-image
+branch: docs/nv1-phase2-done
+worktree: .worktrees/docs/nv1-phase2-done
 pr: "#6596, #6640, #6641, #6642, #6643, #6644"
 started: 2026-12-04
 updated: 2026-12-08
@@ -139,3 +139,8 @@ CDI writer with NVIDIA's device plugin and container toolkit, as upstream did (p
   rewritten (upstream owns the alias, the digest check before a bump), `nv1-jetson.md`, `provision/talos/README.md`,
   the `cluster-reference` skill and the tuppr memory note name upstream for git and the fork's build as what nv1
   still runs and the rollback target.
+- 2026-12-08: task 2.4 done, phase 2 done. #6644 merged; the owner ran `task talos:diff -- nv1` (only `installer.image`,
+  `ghcr.io/mmalyska/...` to `ghcr.io/schwankner/custom-installer-jp7:v1.14.7`), then `task talos:apply N=nv1` ("Applied
+  configuration without a reboot", health gate OK), then `task talos:diff -- nv1`: no differences, running v1.14.7.
+  Read-only after: nv1 booted 2026-11-29 (no reboot), Ready, `nvidia.com/gpu: 1`, `llama-server` Running, only
+  `Watchdog` active. nv1 still runs the fork's build; the next Talos bump installs upstream's (phase 3, check 3.1 first).
