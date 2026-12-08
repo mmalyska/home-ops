@@ -33,7 +33,7 @@ from tuppr's source, not observed here.
 - **Order:** the node that runs the tuppr controller first, then by name (mc1, mc2, mc3), nv1 last (the controller cannot
   schedule on nv1).
 - **Pre-pull:** at the start of a run, before anything is cordoned, tuppr checks the installer image of every pending
-  node (for nv1 the alias tag `ghcr.io/mmalyska/custom-installer-jp7:v<talos>`) and pre-pulls it. A missing image holds the
+  node (for nv1 the alias tag `ghcr.io/schwankner/custom-installer-jp7:v<talos>`) and pre-pulls it. A missing image holds the
   whole run: it parks as `Pending` with reason `PrePullFailed` and a 1 to 5 minute backoff, so mc1 to mc3 are held too and
   nothing is cordoned. `WaitingForImage` is the per-batch registry check.
 - **Drain:** with `policy.waitForVolumeDetach: true` tuppr drains the node itself: cordon, evict respecting PDBs, wait
@@ -174,34 +174,38 @@ Kubernetes is held at `<=1.36` in `.github/renovate/allowedVersions.json5`.
 
 ## nv1 and the alias tag
 
-nv1 runs our own Jetson installer. tuppr uses the node's install image with the tag swapped to the target version and
-patches the live config to it, so git holds the plain alias tag `ghcr.io/mmalyska/custom-installer-jp7:v<talos>`
+nv1 runs a custom Jetson installer. tuppr uses the node's install image with the tag swapped to the target version and
+patches the live config to it, so git holds the plain alias tag `ghcr.io/schwankner/custom-installer-jp7:v<talos>`
 (`provision/talos/patches/node/nv1/20-install-image.yaml.tpl`), not the compound `v<talos>-<kernel>-nvgpu...` tag.
-The JetPack 7 installer has its own repository `custom-installer-jp7` (the r36 line stays in `custom-installer`). The
-fork `mmalyska/talos-jetson-orin` pushes that alias tag (same digest as the compound tag) next to the compound
-tag, and the package must stay public. The kernel and nvgpu part stay in the fork's release notes. **Upstream since 2026-11-24:** the alias commit (`4e07d0e7b4`, "release: also tag each installer with the plain Talos version") is on upstream `main` with `schwankner/talos-jetson-orin#65`, and upstream publishes `ghcr.io/schwankner/custom-installer-jp7:v<talos>` (`:v1.14.7` checked 2026-11-25); nv1 still uses the fork's alias (see `.plans/TODO.md`). A change of the kernel or
-nvgpu part is built in the fork first and its alias re-pointed.
+The JetPack 7 installer has its own repository `custom-installer-jp7` (the r36 line stays in `custom-installer`).
 
-**Done 2026-10-12:** the fork change lives on branch `pr/jetpack7-r39` of `mmalyska/talos-jetson-orin` (the head of the
-upstream draft PR `schwankner/talos-jetson-orin#65`; the earlier fork PR #11 is superseded). It gives each JetPack line
-its own repository and pushes the alias tag. The publish (run 38250608703 on commit 0193c66) succeeded and anonymous
-GETs return 200: `custom-installer-jp7:v1.14.2` is the same image as `:v1.14.2-6.18.54-nvgpu39.2.1-jp7`
-(`sha256:ce05b088dcb880975577d217454df6c7cdbc81af26d23376115d9a52105cfd34`), and the package is public. A retag by hand is not possible (no registry write token outside CI), so the alias
-is mutable and re-pointed by each publish. The jp7 installer is a fresh build; nothing has been applied to nv1 yet, so
-the first real bump installs it. If the alias is ever missing, any bump parks the whole run as `Pending` /
-`PrePullFailed` (the run-start pre-pull covers every pending node, so mc1 to mc3 are held too).
-Re-check before the first run, and before the nv1 install image is applied to the node:
+**Upstream builds it since 2026-12-08** (plan `.plans/nv1-upstream-installer`, phase 2). `schwankner/talos-jetson-orin`
+publishes the alias tag next to the compound tag of the same image, and the package is public. Upstream **moves the
+alias when it re-releases** a Talos version (`-2`, `-3`, ...): on 2026-12-08 `:v1.14.7` was the same image as
+`:v1.14.7-6.18.65-nvgpu39.2.1-jp7-3` (`sha256:174b14f2...`), the release upstream's README names, while
+`:v1.14.7-6.18.65-nvgpu39.2.1-jp7-headless` and `-jp7-2` are other images. Until then git named our fork's alias
+`ghcr.io/mmalyska/custom-installer-jp7`; nv1 keeps running the fork's build until the next Talos bump installs
+upstream's, and the fork's packages stay as the rollback target (plan decision D4).
+
+Before every Talos bump, check that the alias exists and is the release upstream's README names (same digest):
 
 ```sh
-curl -s -o /dev/null -w '%{http_code}\n' -H "Authorization: Bearer $(curl -s 'https://ghcr.io/token?scope=repository:mmalyska/custom-installer-jp7:pull' | jq -r .token)" \
-  -H 'Accept: application/vnd.oci.image.index.v1+json, application/vnd.docker.distribution.manifest.v2+json' \
-  https://ghcr.io/v2/mmalyska/custom-installer-jp7/manifests/v1.14.2   # 200 = alias exists
+R=schwankner/custom-installer-jp7
+T=$(curl -s "https://ghcr.io/token?scope=repository:$R:pull" | jq -r .token)
+digest() { curl -sI -H "Authorization: Bearer $T" \
+  -H 'Accept: application/vnd.oci.image.index.v1+json, application/vnd.docker.distribution.manifest.list.v2+json, application/vnd.oci.image.manifest.v1+json, application/vnd.docker.distribution.manifest.v2+json' \
+  "https://ghcr.io/v2/$R/manifests/$1" | awk 'tolower($1)=="docker-content-digest:" {print $2}'; }
+digest v1.14.7                                  # the alias; empty = missing
+digest v1.14.7-6.18.65-nvgpu39.2.1-jp7-3        # the compound tag in upstream's README
 ```
 
-A 404 means the alias tag is not published (dispatch the publish from `pr/jetpack7-r39`); a 401 or 403 means the
-package exists but is not public (make it public in the package settings).
+An empty alias digest means it is not published: any bump then parks the whole run as `Pending` / `PrePullFailed`
+(the run-start pre-pull covers every pending node, so mc1 to mc3 are held too). A different digest means the alias
+points at another build than the README names: ask upstream or wait, do not bump. A retag by hand is not possible (no
+registry write token), so the alias is whatever upstream's last release pushed.
 
-Upstreaming the alias tag change to `schwankner/talos-jetson-orin` is tracked in `.plans/TODO.md` (history of the kexec item: `.archive/TODO.md`, "Moved 2026-11-23").
+History: the alias tag came from our fork (branch `pr/jetpack7-r39`, first published 2026-10-12, run 38250608703) and
+went upstream with `schwankner/talos-jetson-orin#65` on 2026-11-24 (commit `4e07d0e7b4`).
 
 ## Talos API access
 

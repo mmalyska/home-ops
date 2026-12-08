@@ -179,18 +179,20 @@ nv1 has its own installer image (a custom build tagged like the other nodes' Fac
 apiVersion: v1alpha1
 kind: UnattendedInstallConfig
 installer:
-  image: ghcr.io/mmalyska/custom-installer-jp7:${TALOS_VERSION}
+  image: ghcr.io/schwankner/custom-installer-jp7:${TALOS_VERSION}
 ```
 
 The repo uses the plain Talos version as the tag (`custom-installer-jp7:v1.14.2`; the JetPack 7 installer has its own
-repository, r36 stays `custom-installer`). It is an alias that the fork
-`mmalyska/talos-jetson-orin` pushes next to the compound tag of the same image,
-`v<talos>-<kernel>-nvgpu<version>-<jetpack>` (for example `v1.14.2-6.18.54-nvgpu39.2.1-jp7`), so the tag follows
+repository, r36 stays `custom-installer`). It is an alias that upstream
+`schwankner/talos-jetson-orin` pushes next to the compound tag of the same image,
+`v<talos>-<kernel>-nvgpu<version>-<jetpack>[-N]` (for example `v1.14.7-6.18.65-nvgpu39.2.1-jp7-3`), so the tag follows
 `TALOS_VERSION` like the Factory image of the other nodes and tuppr can patch the live image to the same tag. The
 compound tag is still how to find out which kernel and nvgpu build the alias points at.
 
 To move such a node to a new Talos version, bump `TALOS_VERSION`, nothing else. **Confirm a matching custom
-installer exists first**, that is, the alias tag `v<new talos>` was pushed by the fork. nv1's GPU kernel modules (`host1x`, `tegra_drm`, `nvgpu`, …) are ABI-bound to the exact
+installer exists first**, that is, the alias tag `v<new talos>` was pushed by upstream and is the release its README
+names (check in `docs/src/k8s/tuppr.md`, "nv1 and the alias tag"). Until 2026-12-08 git named our fork's build
+(`ghcr.io/mmalyska/custom-installer-jp7`); it stays the rollback target. nv1's GPU kernel modules (`host1x`, `tegra_drm`, `nvgpu`, …) are ABI-bound to the exact
 kernel build in that image, and Talos loads them during the boot sequence before starting services, so a mismatched
 image can leave the node with networking up but `apid` never starting: reachable at the TCP level, unmanageable, and
 fixable only over the console. See `.archive/.plans/superpowers/specs/2026-08-13-jetson-igpu-design.md` and

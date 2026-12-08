@@ -4,9 +4,9 @@ owner: repository owner
 profile: STANDARD
 topology: SOLO
 base_sha: f82e3bd1e0ffb50eac8bc3e4ca4d3ce5ddb86a8e
-branch: docs/nv1-phase1-done
-worktree: .worktrees/docs/nv1-phase1-done
-pr: "#6596, #6640, #6641, #6642, #6643"
+branch: feat/nv1-upstream-installer-image
+worktree: .worktrees/feat/nv1-upstream-installer-image
+pr: "#6596, #6640, #6641, #6642, #6643, #6644"
 started: 2026-12-04
 updated: 2026-12-08
 ---
@@ -130,3 +130,12 @@ CDI writer with NVIDIA's device plugin and container toolkit, as upstream did (p
     OutOfSync until the owner deletes it.
 - 2026-12-08: task 1.3 closed. The owner confirmed `llama-server` answers after the rollout; Prometheus agrees
   (`llamacpp:n_decode_total` +1082 in 30 min, `jetson_gpu_load_ratio` up to 0.999). Phase 1 done; phase 2 is next.
+- 2026-12-08: phase 2 started on `feat/nv1-upstream-installer-image`. D3 check: upstream's `:v1.14.7` is
+  `sha256:174b14f2...`, the same image as `:v1.14.7-6.18.65-nvgpu39.2.1-jp7-3`, the release upstream's README names
+  (`-jp7-headless` and `-jp7-2` are other images). Task 2.1: the patch names `ghcr.io/schwankner/custom-installer-jp7`,
+  the render test follows; `check-patches` ok, `tests/run.sh` 0 failed (render 173 tests), `task talos:check` PASS
+  after `task talos:config-map`. `task talos:generate` / `talos:diff` NOT RUN: they need the cluster secrets in the
+  environment, which this workspace does not read; the owner runs them in task 2.4. Task 2.2: tuppr runbook section
+  rewritten (upstream owns the alias, the digest check before a bump), `nv1-jetson.md`, `provision/talos/README.md`,
+  the `cluster-reference` skill and the tuppr memory note name upstream for git and the fork's build as what nv1
+  still runs and the rollback target.

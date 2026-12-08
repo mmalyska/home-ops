@@ -27,14 +27,15 @@ and any Talos upgrade are the owner's actions, each with its own consent. Read-o
 
 ## Phase 2: point nv1 at upstream (PR 2, then the owner's apply)
 
-- [ ] **2.1 Patch and test.** In `provision/talos/patches/node/nv1/20-install-image.yaml.tpl` set
+- [x] **2.1 Patch and test.** In `provision/talos/patches/node/nv1/20-install-image.yaml.tpl` set
       `ghcr.io/schwankner/custom-installer-jp7:${TALOS_VERSION}` and rewrite the `Why:` comment (upstream builds it, the
       plain tag moves on re-release, D3). Update `provision/talos/tests/test_render.sh` lines 48 and 54.
       Done when: the render test passes and `task talos:diff -- nv1` shows only the `installer.image` line.
-- [ ] **2.2 Docs.** `docs/src/k8s/tuppr.md` "nv1 and the alias tag" (upstream owns the tag; the check before a bump),
+      (2026-12-08: render test passes; `talos:diff` needs the cluster secrets and moves to the owner's check in 2.4.)
+- [x] **2.2 Docs.** `docs/src/k8s/tuppr.md` "nv1 and the alias tag" (upstream owns the tag; the check before a bump),
       `docs/src/k8s/nv1-jetson.md` (image line 7, firmware line 10), `provision/talos/README.md` (line 182 example).
       Done when: no doc names the fork as nv1's current image.
-- [ ] **2.3 PR.** Impact: none on merge (`provision/talos/**` is applied by hand). Rollback: revert.
+- [x] **2.3 PR.** Impact: none on merge (`provision/talos/**` is applied by hand). Rollback: revert. (#6644)
 - [ ] **2.4 Owner applies nv1's config.** Install-only change, no reboot expected; check with `talos:diff` first.
       Done when: `task talos:diff -- nv1` is empty and the live `installer.image` names upstream.
 
