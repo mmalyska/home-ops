@@ -10,6 +10,13 @@ resources:
   - resources/gpu-exporter.yaml
   - resources/gpu-exporter-rules.yaml
 configMapGenerator:
+  # Generated, not inline in cdi-setup.yaml: the hash suffix changes with the scripts, so the
+  # DaemonSet rolls on every script change. With the old fixed name Argo CD updated the ConfigMap
+  # and the running pod kept the old script (#6640, 2026-12-08).
+  - name: nvidia-cdi-setup-scripts
+    files:
+      - restore-libs.sh=resources/cdi-setup-restore-libs.sh
+      - cdi-writer.sh=resources/cdi-setup-writer.sh
   - name: nvidia-device-plugin-watchdog
     files:
       - watchdog.sh=resources/watchdog.sh
