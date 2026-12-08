@@ -40,7 +40,9 @@ nv1 runs the JetPack 7 build of the custom installer (`ghcr.io/mmalyska/custom-i
 
 ## How GPU access works
 
-- `nvidia-cdi-setup` DaemonSet writes a CDI spec (device nodes + JetPack libs).
+- `nvidia-cdi-setup` DaemonSet writes a CDI spec (device nodes + JetPack libs). Its scripts are `resources/cdi-setup-restore-libs.sh`
+  and `resources/cdi-setup-writer.sh`, generated into a ConfigMap with a hash suffix, so a script change rolls the DaemonSet.
+  Keep it that way: with a fixed-name ConfigMap the running pod keeps its old script.
 - `nvidia-device-plugin` advertises **exactly one** `nvidia.com/gpu` (hard-coded, no config). Only one pod at a time can hold it.
 - A `kubelet-watchdog` sidecar restarts the plugin whenever the kubelet re-creates `kubelet.sock`. Without it, any kubelet restart leaves the node at `nvidia.com/gpu: 0` because the plugin never re-registers.
 - Alert `NodeGpuUnavailable` fires when allocatable GPU is 0 for 5 minutes.

@@ -15,10 +15,12 @@ and any Talos upgrade are the owner's actions, each with its own consent. Read-o
       `manifests/gpu/cdi-setup.yaml` (lines 208-215 at `ed06f82`).
       Done when: `kubectl kustomize cluster/apps/system/nvidia` renders and the diff touches only the firmware block
       and its comment.
-- [ ] **1.2 PR.** Impact: Argo CD restarts the `nvidia-cdi-setup` DaemonSet on nv1; the GPU is not reset, the
-      running `llama-server` keeps its device. Rollback: revert.
+- [x] **1.2 PR.** Impact: Argo CD restarts the `nvidia-cdi-setup` DaemonSet on nv1; the GPU is not reset, the
+      running `llama-server` keeps its device. Rollback: revert. (#6640. The restart did not happen: the scripts were
+      in a fixed-name ConfigMap, so only the ConfigMap changed; fixed by generating it, see plan.md "Progress".)
       Done when: the PR is open with that impact statement.
-- [ ] **1.3 Check after merge (read-only).** The new pod logs the old-layout branch; `/var/fw-fresh/ga10b` still
+- [ ] **1.3 Check after merge (read-only).** Runs after the PR that generates the scripts ConfigMap: that merge rolls
+      the pod. The new pod logs the old-layout branch; `/var/fw-fresh/ga10b` still
       exists; nv1 still has `nvidia.com/gpu: 1` allocatable; `llama-server` answers a request; no GPU alert.
       Done when: each check is recorded in plan.md "Progress".
 
@@ -78,7 +80,9 @@ Why and the preconditions: plan.md D6. Source of the manifests: `schwankner/talo
       `hostNetwork: true` and `automountServiceAccountToken: false` (boot ordering). Remove the `kubelet-watchdog`
       sidecar, `resources/watchdog.sh`, `resources/watchdog.test.sh` and the `nvidia-device-plugin-watchdog` ConfigMap
       generator (D6: NVIDIA's plugin re-registers itself), and drop `terminationGracePeriodSeconds: 3` with its
-      comment (it was for the custom plugin's hang). Leave the time-slicing ConfigMap at its default (one GPU).
+      comment (it was for the custom plugin's hang). Leave the time-slicing ConfigMap at its default (one GPU). Any
+      script upstream keeps in an inline ConfigMap goes into a `configMapGenerator` entry, as `cdi-setup`'s scripts
+      are since 2026-12-08, so that a script change rolls its pod.
       Done when: `kubectl kustomize cluster/apps/system/nvidia` renders and `task lint:manifests -- nvidia` passes.
 - [ ] **5.3 llama-server against the new spec.** Read `cluster/apps/ai/llm/server/` and the `llama-cpp-jetson` image:
       list what it expects from the old spec (`LD_LIBRARY_PATH`, `/usr/lib/aarch64-linux-gnu/nvidia`). If it sets
