@@ -51,6 +51,9 @@ build (`ghcr.io/mmalyska/custom-installer-jp7:v1.14.7`) until the next Talos bum
 - `nvidia-device-plugin` advertises **exactly one** `nvidia.com/gpu` (hard-coded, no config). Only one pod at a time can hold it.
 - A `kubelet-watchdog` sidecar restarts the plugin whenever the kubelet re-creates `kubelet.sock`. Without it, any kubelet restart leaves the node at `nvidia.com/gpu: 0` because the plugin never re-registers.
 - Alert `NodeGpuUnavailable` fires when allocatable GPU is 0 for 5 minutes.
+- `nvidia-cdi-setup`, `nvidia-device-plugin` and `jetson-power-mode` run with `hostNetwork: true` and no service account
+  token (as upstream does): they start right after a reboot without waiting for the CNI or the API server, so the
+  GPU is registered before GPU pods are admitted. `jetson-gpu-exporter` stays on the pod network (Prometheus scrapes it).
 - The plugin has `terminationGracePeriodSeconds: 3`. On SIGTERM it closes its socket and then hangs in `GracefulStop` (its `ListAndWatch` never returns), so with the default 30 s every plugin rollout left the GPU unusable for about 28 s.
 
 ## Rules for GPU images
