@@ -45,6 +45,14 @@ spec:
       tolerations:
         - operator: Exists
       priorityClassName: system-node-critical
+      # Boot ordering (as upstream schwankner/talos-jetson-orin): this pod needs neither the pod
+      # network nor the Kubernetes API. hostNetwork skips the CNI, which is not ready for the first
+      # minute after a reboot, and without the service account token the pod does not wait for the
+      # API server either. So it runs before GPU workloads start; upstream measured the gap from the
+      # first refused GPU pod (UnexpectedAdmissionError) to the plugin registration dropping from 36 s
+      # to 2 s.
+      hostNetwork: true
+      automountServiceAccountToken: false
       containers:
         - name: power-mode
           image: busybox:1.38@sha256:365a051f12e05767b598e643676f14a450fb678a75ccf2beb0052c95d5c73b83
