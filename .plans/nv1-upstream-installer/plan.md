@@ -4,8 +4,8 @@ owner: repository owner
 profile: STANDARD
 topology: SOLO
 base_sha: f82e3bd1e0ffb50eac8bc3e4ca4d3ce5ddb86a8e
-branch: docs/nv1-phase2-done
-worktree: .worktrees/docs/nv1-phase2-done
+branch: docs/nv1-plugin-gap-result
+worktree: .worktrees/docs/nv1-plugin-gap-result
 pr: "#6596, #6640, #6641, #6642, #6643, #6644, #6645"
 started: 2026-12-04
 updated: 2026-12-08
@@ -144,3 +144,9 @@ CDI writer with NVIDIA's device plugin and container toolkit, as upstream did (p
   configuration without a reboot", health gate OK), then `task talos:diff -- nv1`: no differences, running v1.14.7.
   Read-only after: nv1 booted 2026-11-29 (no reboot), Ready, `nvidia.com/gpu: 1`, `llama-server` Running, only
   `Watchdog` active. nv1 still runs the fork's build; the next Talos bump installs upstream's (phase 3, check 3.1 first).
+- 2026-12-08: baseline for task 5.7, with the custom `jetson-device-plugin` and `terminationGracePeriodSeconds: 3`
+  (#6638). The first plugin rollout since then (#6646, which put `cdi-setup`, `device-plugin` and `power-mode` on the
+  host network without a service account token, as upstream does) left about 1 s without a plugin: nv1's kubelet log
+  has `ListAndWatch ended unexpectedly` at 16:35:58 and `Got registration request` at 16:35:59 UTC, with no admission
+  denials. With the default 30 s grace the gap was 28 s (08:36:50 to 08:37:18, 260 denials). The boot-ordering effect
+  of #6646 shows only at nv1's next reboot (phase 3).

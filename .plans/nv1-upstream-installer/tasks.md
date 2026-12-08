@@ -111,5 +111,6 @@ Why and the preconditions: plan.md D6. Source of the manifests: `schwankner/talo
       request at normal speed; no GPU alert; no new `UnexpectedAdmissionError` pods beyond the switch itself.
       Done when: each check is recorded in plan.md "Progress".
 - [ ] **5.7 Plugin restart gap (read-only, next plugin rollout).** In nv1's kubelet log (Loki, `service="kubelet"`), the
-      time from the old plugin's stop to `Got registration request` is a few seconds, not ~28 s.
+      time from the old plugin's stop to `Got registration request` is a few seconds, not ~28 s. Baseline with the
+      custom plugin and a 3 s grace: about 1 s (2026-12-08, plan.md "Progress"); NVIDIA's plugin should not be slower.
       Done when: recorded in plan.md "Progress".
