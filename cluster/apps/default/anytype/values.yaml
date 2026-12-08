@@ -20,7 +20,7 @@ anytype:
   syncnode:
     image:
       repository: ghcr.io/anyproto/any-sync-node
-      tag: v0.13.5@sha256:a68b4260a6453bf685a827076a7b292f9d8e58f8026c1e7143efb515097697b3
+      tag: v0.13.6@sha256:c1faea027c9ef1653e8450291ce8ab531e4d9df3bfbdce996f390b4a29733bbd
   filenode:
     image:
       repository: ghcr.io/anyproto/any-sync-filenode
