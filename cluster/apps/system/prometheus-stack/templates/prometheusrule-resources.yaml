@@ -97,9 +97,17 @@ spec:
             description: >-
               {{ "{{ $labels.namespace }}/{{ $labels.pod }}/{{ $labels.container }}" }} has run for a day without a
               memory limit. Add requests and a memory limit in its values; see docs/src/k8s/resource-sizing.md.
+        # kube-state-metrics keeps limits for Failed and Succeeded pods until they
+        # are deleted, so only Running and Pending pods are counted. On 2026-12-08
+        # 92 llama-server pods rejected at admission (GPU not ready after a nv1
+        # restart) put nv1 at 51x without any real memory pressure.
         - alert: NodeMemoryLimitsOvercommitted
           expr: >-
-            sum by (node) (kube_pod_container_resource_limits{resource="memory"})
+            sum by (node) (
+              kube_pod_container_resource_limits{resource="memory"}
+              and on (namespace, pod)
+              (kube_pod_status_phase{phase=~"Running|Pending"} == 1)
+            )
             / on (node)
             sum by (node) (kube_node_status_allocatable{resource="memory"})
             > 2.5
