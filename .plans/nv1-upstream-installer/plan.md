@@ -8,7 +8,7 @@ branch: docs/nv1-upstream-installer-plan
 worktree: .worktrees/docs/nv1-upstream-installer-plan
 pr: "#6596"
 started: 2026-12-04
-updated: 2026-12-04
+updated: 2026-12-08
 ---
 
 # nv1: move to the upstream r39 installer
@@ -18,6 +18,9 @@ updated: 2026-12-04
 nv1 installs `ghcr.io/schwankner/custom-installer-jp7` (upstream) instead of our fork's
 `ghcr.io/mmalyska/custom-installer-jp7`, with the GPU working the whole time, so the fork no longer has to build images
 for nv1. Decided by the owner on 2026-12-04 (TODO item "nv1: move to the upstream r39 installer").
+
+Added on 2026-12-08 (owner decision): once nv1 runs upstream's image, replace the custom `jetson-device-plugin` and our
+CDI writer with NVIDIA's device plugin and container toolkit, as upstream did (phase 5, D6).
 
 ## Current state (read-only checks, 2026-12-04)
 
@@ -56,6 +59,22 @@ for nv1. Decided by the owner on 2026-12-04 (TODO item "nv1: move to the upstrea
 - D4 **Keep the fork's packages until nv1 has run upstream's image through one bump.** They are the rollback target.
   Stopping the fork's builds is a separate decision in `mmalyska/talos-jetson-orin`, not part of this plan.
 - D5 `power-mode.yaml`: take upstream's version only if the diff stays a no-op for p3767 (task 4.1); otherwise leave it.
+- D6 **NVIDIA's device plugin after phase 3** (owner, 2026-12-08). Upstream dropped `jetson-device-plugin` on
+  2026-12-04 (`3c02a1f`, its PR #99) for `nvcr.io/nvidia/k8s-device-plugin` in Tegra CSV mode plus
+  `nvidia-container-toolkit` for the CDI hook. Reasons here:
+  - The custom plugin hangs on SIGTERM: `GracefulStop()` waits for `ListAndWatch`, which never returns. Each plugin
+    rollout left the GPU unusable for the whole grace period; on 2026-12-08 that was 28 s and left 92 failed
+    `llama-server` pods (`UnexpectedAdmissionError`). Mitigated in #6638 (grace 3 s, descheduler `failed-pods` profile).
+  - Its source is gone upstream and its image `ghcr.io/schwankner/jetson-device-plugin:v1.0.0` is not rebuilt by any
+    CI. A fix would mean building our own image, against the goal of this plan.
+  - NVIDIA's plugin v0.20.2 stops with `server.Stop()` and its `ListAndWatch` returns on stop
+    (`internal/plugin/server.go`); it watches the kubelet socket directory and re-registers by itself
+    (`cmd/nvidia-device-plugin/main.go`), so the `kubelet-watchdog` sidecar can go.
+
+  It needs the siderolabs `glibc` extension on the host for `nvidia-cdi-hook` and `/sbin/ldconfig`. Upstream's r39
+  image has it; our fork's image (on nv1 today) does not: `talosctl get extensions` lists only
+  `kernel-modules-clang`, `nvidia-tegra-nvgpu` and `nvidia-firmware-ext` (2026-12-08). Hence after phase 3, never
+  before.
 
 ## Rollback
 
@@ -63,6 +82,8 @@ for nv1. Decided by the owner on 2026-12-04 (TODO item "nv1: move to the upstrea
 - After phase 3 (nv1 on upstream's image): point the patch back at `ghcr.io/mmalyska/custom-installer-jp7`, apply nv1's
   config and run a Talos upgrade to a fork tag that exists. The fork has `v1.14.7`; for a newer Talos version the fork
   must build it first. The dual-layout `cdi-setup` handles either image, so no manifest change is needed.
+- After phase 5 (NVIDIA's plugin): revert the phase 5 PR **before** any move back to the fork's image, which has no
+  glibc. Running GPU pods keep their old injection until restarted, so restart `llama-server` after the revert syncs.
 
 ## Risks
 
@@ -71,7 +92,12 @@ for nv1. Decided by the owner on 2026-12-04 (TODO item "nv1: move to the upstrea
 - Upstream re-points the plain tag to a build that does not work here: D3, and D4 keeps a rollback.
 - The nv1 first-boot quirks from earlier upgrades (stale UKI, `kexec` failure) are tuppr/Talos behaviour, not image
   behaviour; the 2026-11-29 run needed no manual step (`docs/src/k8s/tuppr.md`, "The third Talos upgrade").
+- Phase 5 changes how every GPU container gets its libraries: the old spec set `LD_LIBRARY_PATH`, NVIDIA's uses the
+  `update-ldcache` hook. Upstream tested Ollama and vLLM this way, not our `llama-cpp-jetson` image; task 5.3 checks it.
+- Phase 5 switches the GPU stack while `llama-server` runs: the new driver root is a ~190 MB download, and GPU pods
+  started before the switch keep the old CDI device until restarted. Expect a few minutes without the GPU.
 
 ## Progress
 
 - 2026-12-04: plan written (draft), waiting for the owner's review.
+- 2026-12-08: phase 5 and D6 added (NVIDIA's device plugin), after the 2026-12-08 plugin-rollout incident (#6637, #6638).

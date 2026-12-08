@@ -55,6 +55,55 @@ and any Talos upgrade are the owner's actions, each with its own consent. Read-o
       that path is unchanged (D5). Keep our sync-wave annotation and namespace handling.
 - [ ] **4.2 cdi-setup.** Once nv1 has run upstream's image through one bump, the old-layout branch may go; decide then
       whether to keep it as a rollback path (D4).
-- [ ] **4.3 Close-out.** Archive the TODO item and this plan ("Archive after Ship" in `.plans/README.md`); extract what
+- [ ] **4.3 Close-out (after phase 5).** Archive the TODO item and this plan ("Archive after Ship" in `.plans/README.md`); extract what
       a later task needs into `docs/src/k8s/nv1-jetson.md`. Whether the fork stops building is the owner's decision in
       `mmalyska/talos-jetson-orin`.
+
+## Phase 5: NVIDIA's device plugin (PR 4)
+
+Why and the preconditions: plan.md D6. Source of the manifests: `schwankner/talos-jetson-orin` (the upstream of our fork),
+`manifests/gpu/{cdi-setup,container-toolkit,device-plugin}.yaml`, pinned to one commit
+(`1a7a9c3` was upstream `main` on 2026-12-08; take the newest at the time and record it). If phase 5 replaces
+`cdi-setup.yaml`, task 4.2 is moot.
+
+- [ ] **5.1 Preconditions (read-only).** Phase 3.2 is done; `talosctl -n 192.168.48.5 get extensions` lists `glibc`;
+      upstream's manifests still use NVIDIA's plugin. Note the upstream commit and the image versions in plan.md
+      "Progress".
+      Done when: all three hold; otherwise stop and report.
+- [ ] **5.2 Write the change.** In `cluster/apps/system/nvidia/`, replace `resources/cdi-setup.yaml` and
+      `resources/device-plugin.yaml` with upstream's versions, add `resources/container-toolkit.yaml` and list it in
+      `kustomization.yaml`. Keep what this repository adds: sync-wave annotations, the namespace from `app-config.yaml`
+      (drop upstream's `Namespace` object if it duplicates it), images pinned by digest, and requests and a memory
+      limit on every container (`ContainerMissingMemoryLimit`, `resource-guardrails`). Keep upstream's
+      `hostNetwork: true` and `automountServiceAccountToken: false` (boot ordering). Remove the `kubelet-watchdog`
+      sidecar, `resources/watchdog.sh`, `resources/watchdog.test.sh` and the `nvidia-device-plugin-watchdog` ConfigMap
+      generator (D6: NVIDIA's plugin re-registers itself), and drop `terminationGracePeriodSeconds: 3` with its
+      comment (it was for the custom plugin's hang). Leave the time-slicing ConfigMap at its default (one GPU).
+      Done when: `kubectl kustomize cluster/apps/system/nvidia` renders and `task lint:manifests -- nvidia` passes.
+- [ ] **5.3 llama-server against the new spec.** Read `cluster/apps/ai/llm/server/` and the `llama-cpp-jetson` image:
+      list what it expects from the old spec (`LD_LIBRARY_PATH`, `/usr/lib/aarch64-linux-gnu/nvidia`). If it sets
+      either itself, plan the values change in the same PR. Ask the owner before any live test on nv1.
+      Done when: the expected behaviour is written down with its source, or the values change is in the PR.
+- [ ] **5.4 Docs.** `docs/src/k8s/nv1-jetson.md` "How GPU access works" and "Symptoms and recovery" (NVIDIA's plugin,
+      the toolkit, the CSV driver root, no watchdog); the header comments of the new manifests name the upstream commit.
+      Done when: no doc names `jetson-device-plugin`, the watchdog or `/var/run/cdi/nvidia-jetson.yaml` as current.
+- [ ] **5.5 PR.** Impact: Argo CD replaces the GPU stack on nv1 (`nvidia` app, prune off: the old watchdog ConfigMap
+      stays until deleted). `cdi-setup` downloads the driver root (~190 MB) and removes the old library directory and
+      CDI spec; the GPU is unusable for a few minutes; `llama-server` must be restarted to get the new CDI device.
+      Rollback: plan.md "Rollback", after phase 5.
+      Done when: the PR is open with that impact statement and the live follow-up below.
+
+  ```sh consent-gated
+  kubectl -n llm rollout restart deploy/llama-server
+  # the generated name carries a hash: find it first, then delete only that ConfigMap
+  kubectl -n nvidia-system get configmap -o name | grep nvidia-device-plugin-watchdog
+  kubectl -n nvidia-system delete configmap <name from the line above>
+  ```
+
+- [ ] **5.6 Check after merge (read-only).** Plugin logs `Registered device plugin for 'nvidia.com/gpu'`; nv1
+      allocatable `nvidia.com/gpu: 1`; after the restart, `llama-server` logs CUDA init on the Orin and answers a
+      request at normal speed; no GPU alert; no new `UnexpectedAdmissionError` pods beyond the switch itself.
+      Done when: each check is recorded in plan.md "Progress".
+- [ ] **5.7 Plugin restart gap (read-only, next plugin rollout).** In nv1's kubelet log (Loki, `service="kubelet"`), the
+      time from the old plugin's stop to `Got registration request` is a few seconds, not ~28 s.
+      Done when: recorded in plan.md "Progress".
