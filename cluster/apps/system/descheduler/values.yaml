@@ -74,3 +74,22 @@ descheduler:
           deschedule:
             enabled:
               - RemovePodsViolatingInterPodAntiAffinity
+      # A pod the kubelet refuses at admission stays Failed until someone deletes it, and its ReplicaSet makes another
+      # at once. On 2026-12-08 the GPU plugin restarting on nv1 left 92 failed llama-server pods. A failed pod is only
+      # deleted, never moved: nodeFit would keep every nv1-only pod and PodsWithPVC would keep llama-server, so this
+      # profile has its own evictor. The global limits above still apply (2 per namespace per 10-minute cycle).
+      - name: failed-pods
+        pluginConfig:
+          - name: DefaultEvictor
+            args:
+              nodeFit: false
+          - name: RemoveFailedPods
+            args:
+              reasons:
+                - UnexpectedAdmissionError
+              # an hour to look at them before they go
+              minPodLifetimeSeconds: 3600
+        plugins:
+          deschedule:
+            enabled:
+              - RemoveFailedPods
