@@ -6,7 +6,7 @@ topology: SOLO
 base_sha: f82e3bd1e0ffb50eac8bc3e4ca4d3ce5ddb86a8e
 branch: docs/nv1-phase2-done
 worktree: .worktrees/docs/nv1-phase2-done
-pr: "#6596, #6640, #6641, #6642, #6643, #6644"
+pr: "#6596, #6640, #6641, #6642, #6643, #6644, #6645"
 started: 2026-12-04
 updated: 2026-12-08
 ---
