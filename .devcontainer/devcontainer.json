@@ -2,7 +2,7 @@
 // https://github.com/microsoft/vscode-dev-containers/tree/v0.245.2/containers/ubuntu
 {
   "name": "home-ops",
-  "image": "ghcr.io/mmalyska/dev-workstation:2.0.0@sha256:70e809334522e4791f239f2f1ac6c11aa125fd61edc9a3b08eac6a8ad72071f7",
+  "image": "ghcr.io/mmalyska/dev-workstation:2.0.0@sha256:81d1b87e94adf57079eb0022e26ee18dee64f9a84b1936c2352381d78700c4db",
   "secrets": {
     "TERRAFORM_TOKEN": {
       "description": "Token to access terraform cloud."

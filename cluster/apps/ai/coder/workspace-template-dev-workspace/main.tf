@@ -65,7 +65,7 @@ locals {
 
   # Pinned by digest, never by the bare tag (the 1.0.0 tag moves on every rebuild). Bump tag and digest
   # together after checking the multi-arch manifest.
-  image = "ghcr.io/mmalyska/dev-workstation:2.0.0@sha256:70e809334522e4791f239f2f1ac6c11aa125fd61edc9a3b08eac6a8ad72071f7"
+  image = "ghcr.io/mmalyska/dev-workstation:2.0.0@sha256:81d1b87e94adf57079eb0022e26ee18dee64f9a84b1936c2352381d78700c4db"
 
   labels = {
     "app.kubernetes.io/name"       = "dev-workspace"
