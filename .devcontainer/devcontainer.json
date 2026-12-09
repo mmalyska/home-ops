@@ -10,6 +10,9 @@
     "BWS_ACCESS_TOKEN": {
       "description": "Token to access BWS API."
     },
+    "BWS_PROJECT_ID": {
+      "description": "BWS project that .envrc loads secrets from."
+    },
     "GITHUB_TOKEN": {
       "description": "Token to access GitHub API."
     },
