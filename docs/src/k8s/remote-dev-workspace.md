@@ -1,8 +1,9 @@
 # Remote development workspace
 
 An always-on development environment on the cluster, run by Coder. It is for working on `home-ops` and the owner's other
-repositories from anywhere on the LAN or VPN. It does not replace the local devcontainer, which stays as the break-glass
-environment. Plan: `.archive/.plans/remote-dev-workspace/`.
+repositories from anywhere on the LAN or VPN. It does not replace the local devcontainer, which stays the place for Talos
+admin work and the break-glass environment (see [Local devcontainer](#local-devcontainer-talos-admin-and-break-glass)).
+Plan: `.archive/.plans/remote-dev-workspace/`.
 
 | Part                           | Where                                                                                |
 | ------------------------------ | ------------------------------------------------------------------------------------ |
@@ -85,19 +86,48 @@ owner's action; the key goes through the memory volume and is deleted at once):
 ## Cluster access
 
 - **Kubernetes**: read-only through the pod ServiceAccount. No Secrets, no exec, no proxy. `kubectl` uses the in-cluster configuration and no kubeconfig exists.
-- **Talos**: `os:reader` only. The config has no nodes list, so pass `--nodes`. Mutating Talos work (`apply-config`, `upgrade`)
-  stays on the local devcontainer. A wider role in this pod would also be reachable through the Coder provisioner, which can
-  create a Deployment here that mounts the credential's Secret.
+- **Talos**: `os:reader` only, for good. The config has no nodes list, so pass `--nodes`. Mutating Talos work (`apply-config`,
+  `upgrade`) stays on the local devcontainer. A wider role in this pod would also be reachable through the Coder provisioner,
+  which can create a Deployment here that mounts the credential's Secret. Kubernetes debugging that needs pod exec is a
+  separate question (exec was granted in #6116 and removed in #6117), open in `.plans/TODO.md`.
 - **Argo CD**: read everything; hard refresh; sync and stop a sync (`terminate-op`) on every application except the
   exclusions in `dev-workspace.md` (Argo CD, bootstrap, access control, storage operators, the workspaces). Prune, replace
   and force are the owner's action.
 - The consent rules of `AGENTS.md` and `.claude/settings.json` apply here as they do locally. A token that can sync does not
   replace consent for each action.
 
-## Break-glass
+## Local devcontainer: Talos admin and break-glass
 
-If the cluster is unhealthy (Ceph, CoreDNS, Argo CD or the Coder database down), the workspace may be down too. Use the local
-devcontainer, which has the full toolset and the mutating Talos access.
+The repository's `.devcontainer`, run on the owner's laptop, is the only environment for changing Talos nodes and the
+break-glass environment. One devcontainer serves both: there is no separate admin configuration and no admin pod in the
+cluster (decided 2026-12-09; history in `.archive/TODO.md`, "Moved 2026-12-09").
+
+**Runs only there:** `task talos:generate`, `talos:apply` (and `apply:restart`, `apply:reinstall`), `talos:upgrade`,
+`talos:upgrade:k8s`, `talos:shutdown`, `talos:pki-parity`, and any recovery while the cluster is unhealthy (Ceph, CoreDNS,
+Argo CD or the Coder database down, when the Coder workspace may be down too). Routine Talos upgrades are run by tuppr in the
+cluster ([tuppr](tuppr.md)); the devcontainer is for the rest.
+
+**Why not a pod in the cluster.** An admin pod was planned in its own namespace and dropped:
+
+- A pod dies when its node reboots, and every node reboots during an upgrade or an `apply:restart`. Pinning it to one node
+  does not help: that node is upgraded too, and the session ends in the middle of the run.
+- It cannot help when the cluster itself is down, so the laptop environment is needed anyway.
+- `task talos:generate` needs the Talos root-of-trust secrets (`TALHELPER_*`; replacing them means rotating the cluster
+  PKI). On the laptop they never enter the cluster. In a pod they would sit next to whatever can create pods in that
+  namespace.
+
+**What it needs:**
+
+- Docker on the laptop and a route to the node network (LAN, or the WireGuard VPN run by the host OS).
+- `.devcontainer/devcontainer.env` (from `devcontainer.env.sample`, gitignored) with `BWS_ACCESS_TOKEN` for the project
+  that holds the `TALHELPER_*` secrets, plus `GITHUB_TOKEN` and `TERRAFORM_TOKEN`. The file is read only when the container
+  is created: rebuild after a change.
+- On start, when `TALHELPER_OSCERT` is set, `task talos:init` writes `provision/talos/clusterconfig/talosconfig` and an
+  admin kubeconfig. `task talos:check-client` fails when `talosctl` is older than `TALOS_VERSION`.
+
+**Keep it working.** A break-glass environment that is opened only in an emergency has usually rotted by then. Open it
+before each planned Talos change, run `task talos:diff` and `task talos:version`, and rebuild it after the image digest in
+`devcontainer.json` changes.
 
 ## Operating it
 
