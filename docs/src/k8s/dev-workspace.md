@@ -5,17 +5,18 @@ that the Coder provisioner must not create. Plan: `.archive/.plans/remote-dev-wo
 
 ## What it creates
 
-| Object                                                                  | Purpose                                                                                                       |
-| ----------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
-| Namespace `dev-workspace`, Pod Security `baseline`                      | Home of the workspace pods                                                                                    |
-| PVC `<workspace>-home` (15 Gi, `ceph-block`)                            | Logins, config, tools added with `mise use -g`; backed up every 6 h                                           |
-| PVC `<workspace>-src` (30 Gi, `ceph-block`)                             | Source code under `/workspaces`; backed up daily                                                              |
-| `ReplicationSource` and restic `ExternalSecret` per PVC                 | VolSync backups from `charts/volsync`, one restic repository per PVC                                          |
-| `ServiceAccount` `<workspace>` and `ClusterRole` `dev-workspace-reader` | Read-only Kubernetes access (explicit lists, no Secrets, no wildcard)                                         |
-| `serviceaccounts.talos.dev` `<workspace>-talos`                         | Talos credential (roles from `talosRoles`, `os:reader` by default); Talos creates a Secret with the same name |
-| `ExternalSecret` `<workspace>-bws` (off until configured)               | `BWS_ACCESS_TOKEN` and `BWS_PROJECT_ID` for the workspace                                                     |
-| `Role` `dev-workspace-provisioner`                                      | The Coder provisioner may manage Deployments here and nothing else                                            |
-| `NetworkPolicy` `default-deny-ingress`                                  | Ingress deny-all; egress stays open                                                                           |
+| Object                                                                   | Purpose                                                                                                       |
+| ------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------- |
+| Namespace `dev-workspace`, Pod Security `baseline`                       | Home of the workspace pods                                                                                    |
+| PVC `<workspace>-home` (15 Gi, `ceph-block`)                             | Logins, config, tools added with `mise use -g`; backed up every 6 h                                           |
+| PVC `<workspace>-src` (30 Gi, `ceph-block`)                              | Source code under `/workspaces`; backed up daily                                                              |
+| `ReplicationSource` and restic `ExternalSecret` per PVC                  | VolSync backups from `charts/volsync`, one restic repository per PVC                                          |
+| `ServiceAccount` `<workspace>` and `ClusterRole` `dev-workspace-reader`  | Read-only Kubernetes access (explicit lists, no Secrets, no wildcard)                                         |
+| `serviceaccounts.talos.dev` `<workspace>-talos`                          | Talos credential (roles from `talosRoles`, `os:reader` by default); Talos creates a Secret with the same name |
+| `Role`/`RoleBinding` `dev-workspace-exec` in each `execNamespaces` entry | `pods/exec` (create, get) for the workspace ServiceAccounts there only, for debugging                         |
+| `ExternalSecret` `<workspace>-bws` (off until configured)                | `BWS_ACCESS_TOKEN` and `BWS_PROJECT_ID` for the workspace                                                     |
+| `Role` `dev-workspace-provisioner`                                       | The Coder provisioner may manage Deployments here and nothing else                                            |
+| `NetworkPolicy` `default-deny-ingress`                                   | Ingress deny-all; egress stays open                                                                           |
 
 The first workspace is `dev-workspace`. The Coder template only references these objects by name.
 
@@ -65,12 +66,33 @@ Run the audit again when a new operator is added: any CRD group that is not in t
   any Secret.
 - Only GitOps may create `serviceaccounts.talos.dev` in this namespace: the namespace may request any role in the cluster-wide
   `KubeTalosAPIAccessConfig` list, `os:admin` included.
+- `pods/exec` only in the namespaces of `execNamespaces` (`values.yaml`): `llm`, `honcho`, `media`, `nextcloud`. Exec reads
+  whatever the pod holds (environment, mounted Secrets, its ServiceAccount token), and the Coder provisioner path reaches
+  the workspace ServiceAccount, so a namespace is added only when its pods hold app credentials alone. Before adding one,
+  list the Secrets its pods reference and the RBAC of their ServiceAccounts (names only, read-only):
+
+  ```sh
+  kubectl -n <ns> get pods -o json | jq -r '[.items[].spec | (.volumes[]?.secret.secretName // empty),
+    (.containers[]?, .initContainers[]? | (.env[]?.valueFrom.secretKeyRef.name // empty), (.envFrom[]?.secretRef.name // empty)),
+    ("sa:" + (.serviceAccountName // "default"))] | unique | join(" ")'
+  kubectl get clusterrolebindings -o json | jq -r '.items[] | select(any(.subjects[]?; .namespace == "<ns>")) | .metadata.name'
+  ```
+
+  Left out after that check (2026-12-09): `ai` (the `litellm-operator` ServiceAccount reads and writes Secrets in every
+  namespace), `agent-workspaces` and `hermes-agent` (the Hermes identity that may merge Renovate PRs, and its signing
+  keys), and every namespace holding cluster credentials (`kube-system`, `argocd`, `external-secrets`, `rook-ceph` with
+  the Ceph admin keyring, `coder`, `talos-backup` and the others listed in `values.yaml`). Each exec still needs the
+  owner's consent.
+
+- The app has `prune: false`: removing a namespace from `execNamespaces` leaves its Role and RoleBinding in the cluster
+  until they are deleted by hand (the owner's action).
 - Deleting a workspace, a template version or this app does not delete the PVCs (`Prune=false,Delete=false`).
 
 ## Checks after the first sync
 
 Read-only, with `kubectl auth can-i --as=system:serviceaccount:dev-workspace:dev-workspace`: `get`, `list`, `watch` on
-`pods`, `nodes`, `namespaces` answer `yes`; `get`, `list`, `watch` on `secrets`, `get` on `pods/exec`, `nodes/proxy`,
+`pods`, `nodes`, `namespaces` answer `yes`; `get`, `list`, `watch` on `secrets`, `get` on `pods/exec` outside
+`execNamespaces`, `nodes/proxy`,
 `create` on `serviceaccounts/token`, and every write verb on pods, deployments, configmaps, roles, clusterroles,
 `externalsecrets` and `serviceaccounts.talos.dev` answer `no`. For the provisioner, `no` on `persistentvolumeclaims`,
 `externalsecrets`, `replicationsources`, `roles` and `serviceaccounts.talos.dev` in `dev-workspace`.
@@ -81,8 +103,11 @@ the flag:
 
 ```sh
 A=--as=system:serviceaccount:dev-workspace:dev-workspace
-kubectl auth can-i get pods --subresource=exec $A                 # no
-kubectl auth can-i create pods --subresource=exec $A              # no
+kubectl auth can-i get pods --subresource=exec $A                 # no (here)
+kubectl auth can-i create pods --subresource=exec $A              # no (here)
+kubectl auth can-i create pods --subresource=exec -n kube-system $A  # no
+kubectl auth can-i create pods --subresource=exec -n ai $A           # no
+kubectl auth can-i create pods --subresource=exec -n media $A        # yes (execNamespaces)
 kubectl auth can-i get nodes --subresource=proxy $A               # no
 kubectl auth can-i create serviceaccounts --subresource=token $A  # no
 kubectl auth can-i get pods --subresource=log $A                  # yes

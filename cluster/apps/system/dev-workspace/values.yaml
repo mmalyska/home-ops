@@ -9,7 +9,8 @@
 workspaces:
   - name: dev-workspace
     # Talos roles of the workspace credential default to os:reader (`talosRoles` overrides). os:admin was tried and reverted:
-    # the Coder provisioner can create a Deployment in this namespace that mounts the credential's Secret (.plans/TODO.md).
+    # the Coder provisioner can create a Deployment in this namespace that mounts the credential's Secret
+    # (docs/src/k8s/remote-dev-workspace.md, "Local devcontainer: Talos admin and break-glass").
     home:
       size: 15Gi
     src:
@@ -20,6 +21,22 @@ workspaces:
     bws:
       accessTokenRef: "f00d5aee-b4fa-454f-b204-b4f701085f96" #gitleaks:allow #BWS_ACCESS_TOKEN
       projectIdRef: "f9ab7df3-81b9-4797-b31e-b4f7010b2311" #gitleaks:allow #BWS_PROJECT_ID
+
+# Namespaces where the workspace ServiceAccounts may exec into pods (pods/exec), for debugging. Exec reads whatever the
+# pod holds (environment, mounted Secrets, its ServiceAccount token), and anything that can run as the workspace
+# ServiceAccount can do it, the Coder provisioner path included. So only namespaces whose pods hold app credentials alone
+# are listed; widen the list one namespace at a time after checking its pods' Secrets and their ServiceAccounts' RBAC.
+# Left out on purpose:
+#   - kube-system, argocd, external-secrets, cert-manager, cnpg, coder, identity, monitoring, tuppr, talos-backup,
+#     rook-ceph (the toolbox holds the Ceph admin keyring), cloudflared, cloudflare-dns, dev-workspace itself;
+#   - ai: the litellm-operator ServiceAccount can read and write Secrets in every namespace (ClusterRole);
+#   - agent-workspaces, hermes-agent: the Hermes identity, which may merge Renovate PRs, and its signing keys.
+# Each exec still needs the owner's consent (.agents/policy/permissions.md, .claude/settings.json).
+execNamespaces:
+  - llm
+  - honcho
+  - media
+  - nextcloud
 
 storage:
   storageClass: ceph-block
