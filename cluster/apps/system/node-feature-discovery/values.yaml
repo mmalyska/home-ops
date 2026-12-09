@@ -5,9 +5,9 @@ node-feature-discovery:
     resources:
       requests:
         cpu: 52m
-        memory: 33M
+        memory: 48M
       limits:
-        memory: 33M
+        memory: 48M
   worker:
     tolerations:
       - key: nvidia.com/gpu
@@ -17,9 +17,9 @@ node-feature-discovery:
     resources:
       requests:
         cpu: 5m
-        memory: 40M
+        memory: 64M
       limits:
-        memory: 40M
+        memory: 64M
     config:
       core:
         labelSources:
