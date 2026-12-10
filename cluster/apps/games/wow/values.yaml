@@ -121,7 +121,7 @@ controllers:
       adminer:
         image:
           repository: adminer
-          tag: latest@sha256:2bfb3d6874046c6323f853a22c4bd744ac707219636074fb9f2e042b9668a370
+          tag: latest@sha256:3140eb1e506a3565c88df52b45663c8e4e6eaed432570be47dee6dbe548b50ba
         resources:
           requests:
             cpu: 50m
