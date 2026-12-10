@@ -57,7 +57,7 @@ spec:
               type: RuntimeDefault
           containers:
             - name: occ
-              image: registry.k8s.io/kubectl:v1.36.7@sha256:3f2cf571aa96e47b5df0c4770aef92322e9c6542ca8c3c412a5cb6c108a24ecc
+              image: registry.k8s.io/kubectl:v1.36.8@sha256:77966e0fd3e051675279e947dd669df39ed9875f46ca4a0320a99e0d20c5f7e3
               args:
                 - exec
                 - deploy/nextcloud-app
