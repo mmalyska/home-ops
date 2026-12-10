@@ -25,5 +25,21 @@
       "matchDepTypes": ["indirect"],
       "enabled": true,
     },
+    {
+      "description": "Regenerate the docs lock for a new docs Python, so its header matches .python-version. The command must match allowedCommands in .github/renovate-global.json5.",
+      "matchFileNames": [".github/mkdocs/.python-version"],
+      "matchDepNames": ["python"],
+      "postUpgradeTasks": {
+        "installTools": {
+          "python": {},
+          "uv": {},
+        },
+        "commands": [
+          "uv pip compile --generate-hashes --python-version={{{newVersion}}} --output-file=.github/mkdocs/requirements.txt .github/mkdocs/requirements.in",
+        ],
+        "fileFilters": [".github/mkdocs/requirements.txt"],
+        "executionMode": "update",
+      },
+    },
   ],
 }

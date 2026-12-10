@@ -20,10 +20,11 @@ version.
 
 ## Local prerequisites
 
-The docs environment needs the pinned Python and uv versions from the files above. With mise:
+The docs environment needs the pinned Python and uv versions from the files above. With mise,
+using the versions in `.python-version` and `mise.toml`:
 
 ```sh
-mise install python@3.15.2 uv@0.13.7
+mise install python@<version from .python-version> uv@<version from mise.toml>
 ```
 
 Any other version manager works when it provides exactly those versions. `task mkdocs:build` and
@@ -67,15 +68,23 @@ Renovate parses when it updates the lock.
   `requirements.in`, and regenerates `requirements.txt` with `uv pip compile` in the same PR. Indirect
   lock entries are maintained through the same manager. Review the regenerated hashes with the source
   diff.
-- Python bumps (`.python-version`): Renovate updates the version file only. CI then fails the
-  header-equality invariant until the branch runs `task mkdocs:lock` and commits the regenerated
-  lock. This is intended: the lock must be compiled for the Python that will install it.
+- Python bumps (`.python-version`): a Renovate `postUpgradeTasks` rule in
+  `.github/renovate/managers.json5` runs the same `uv pip compile` command as `task mkdocs:lock`
+  with the new version and commits the regenerated `requirements.txt` in the same PR. The existing
+  lock is the output file, so uv keeps its pins and normally only the header changes. Renovate runs
+  a post-upgrade command only when it matches `allowedCommands` in `.github/renovate-global.json5`,
+  the self-hosted config that `.github/workflows/scheduled-renovate.yaml` passes to the action;
+  change the command and that pattern together. The header-equality invariant still fails a PR whose
+  lock was not regenerated. The lock must be compiled for the Python that will install it.
 - uv bumps (`mise.toml`): no regeneration is required. The PR passes when the locked install and the
   strict build succeed with the new uv.
 - Action pins: the workflows reference full commit SHAs with readable version comments; Renovate
   updates both together.
 
 ### Repairing a red Python-bump PR
+
+If the post-upgrade task did not run (for example the command no longer matches `allowedCommands`)
+or Renovate rebased the branch without it:
 
 1. In the Renovate branch, run `task mkdocs:lock` with the new Python installed.
 2. Commit the regenerated `.github/mkdocs/requirements.txt` to that branch.
