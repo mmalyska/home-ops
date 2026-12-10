@@ -456,7 +456,7 @@ kube-prometheus-stack:
       repository: prometheus/node-exporter
       tag: master
       distroless: true
-      digest: sha256:9abe73ae14a26dd0a133b6bd68026945cfcc39dfdd55a6176ebf91dd2e8d753c
+      digest: sha256:86b564b47723e4e818879eb9eac109a934f9481295583e39b766ffc71ff87c2e
     # Filesystem exclude flags come from the subchart's defaultArgs (prometheus-node-exporter 6.0.0+).
     # Do not repeat them here: extraArgs is appended after defaultArgs and node-exporter rejects a repeated flag.
     extraArgs:
