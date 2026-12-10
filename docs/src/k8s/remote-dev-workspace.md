@@ -85,11 +85,13 @@ owner's action; the key goes through the memory volume and is deleted at once):
 
 ## Cluster access
 
-- **Kubernetes**: read-only through the pod ServiceAccount. No Secrets, no exec, no proxy. `kubectl` uses the in-cluster configuration and no kubeconfig exists.
+- **Kubernetes**: read-only through the pod ServiceAccount. No Secrets, no proxy. `exec` only in the namespaces of
+  `execNamespaces` (`llm`, `honcho`, `media`, `nextcloud`; how to add one: [Dev workspace namespace](dev-workspace.md),
+  "Boundaries"), and each exec needs the owner's consent. Debugging elsewhere (the Ceph toolbox, `kube-system`) stays on
+  the local devcontainer. `kubectl` uses the in-cluster configuration and no kubeconfig exists.
 - **Talos**: `os:reader` only, for good. The config has no nodes list, so pass `--nodes`. Mutating Talos work (`apply-config`,
   `upgrade`) stays on the local devcontainer. A wider role in this pod would also be reachable through the Coder provisioner,
-  which can create a Deployment here that mounts the credential's Secret. Kubernetes debugging that needs pod exec is a
-  separate question (exec was granted in #6116 and removed in #6117), open in `.plans/TODO.md`.
+  which can create a Deployment here that mounts the credential's Secret.
 - **Argo CD**: read everything; hard refresh; sync and stop a sync (`terminate-op`) on every application except the
   exclusions in `dev-workspace.md` (Argo CD, bootstrap, access control, storage operators, the workspaces). Prune, replace
   and force are the owner's action.
