@@ -1,0 +1,13 @@
+// Self-hosted (global) Renovate config, passed as configurationFile by
+// .github/workflows/scheduled-renovate.yaml. Only global-only options belong here: Renovate
+// ignores them in the repository config (.github/renovate.json5), which it reads on its own.
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  // postUpgradeTasks commands run only when they match one of these anchored patterns after
+  // templating. Keep each pattern to one exact command; no shell is used.
+  "allowedCommands": [
+    // Docs lock regeneration after a Python bump (see .github/renovate/managers.json5 and
+    // docs/src/contributing/docs-build.md).
+    "^uv pip compile --generate-hashes --python-version=[0-9]+\\.[0-9]+\\.[0-9]+ --output-file=\\.github/mkdocs/requirements\\.txt \\.github/mkdocs/requirements\\.in$",
+  ],
+}
