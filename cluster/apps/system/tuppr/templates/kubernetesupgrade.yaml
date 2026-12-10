@@ -8,7 +8,7 @@ metadata:
 spec:
   kubernetes:
     # renovate: datasource=docker depName=ghcr.io/siderolabs/kubelet
-    version: v1.36.7
+    version: v1.36.8
   maintenance:
     windows:
       - start: "0 7 * * 0"
