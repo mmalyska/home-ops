@@ -4,7 +4,7 @@ anytype:
   mongodb:
     image:
       repository: mongo
-      tag: "9.0@sha256:f3ab7aaf2a3e69494655e418eb450569a0bb6a1a913c3dc624245a0000bfaf4b"
+      tag: "9.0@sha256:0a914fea59146911ea5109112e93a7a2013d8f5c606aae12d86ad3c17b9df4ff"
   redis:
     image:
       repository: redis/redis-stack-server
