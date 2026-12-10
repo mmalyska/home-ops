@@ -3,6 +3,10 @@
 // ignores them in the repository config (.github/renovate.json5), which it reads on its own.
 {
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  // Set by the shared preset (github>mmalyska/renovate-config), but they only take effect here:
+  // run without an onboarding PR and without requiring a repository config file.
+  "onboarding": false,
+  "requireConfig": "optional",
   // postUpgradeTasks commands run only when they match one of these anchored patterns after
   // templating. Keep each pattern to one exact command; no shell is used.
   "allowedCommands": [
