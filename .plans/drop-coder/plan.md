@@ -47,7 +47,10 @@ has never used a workspace outside the home network, and UniFi already provides 
 ## Decisions
 
 - **D1 Access is SSH.** For `dev-workspace`: sshd from the image, as `vscode` on 2222, key login only. A LoadBalancer
-  Service on 192.168.48.51 (taken from `coder-pool`, port 22 → 2222) is reachable from the LAN and the UniFi VPN. VS Code
+  Service on 192.168.48.51 (taken from `coder-pool`, port 22 → 2222) is reachable from the LAN and the UniFi VPN. The NetworkPolicy allows port 2222 from anywhere (owner, 2026-12-11): the
+  IP is LAN-only, login is key-only, and with kube-proxy replacement the client IP may not survive the LoadBalancer path,
+  so a subnet rule could not be relied on. The authorized key is the owner's `ssh-ed25519 …ZX4K` (full public key in
+  task 2.1). VS Code
   connects with Remote-SSH. Unlike the agent workspaces, `AllowTcpForwarding local` is on, because Remote-SSH and `ssh -L`
   need it. The agent workspaces keep their ClusterIP Services and Service names, so Hermes' `TERMINAL_SSH_HOST` stays
   valid.
@@ -81,7 +84,6 @@ has never used a workspace outside the home network, and UniFi already provides 
 
 - Adoption fails on an immutable field (Deployment selector, PVC spec). The sync then errors and the live object stays as
   it is. Mitigation: `argocd app diff` before every merge; it must show only the expected changes.
-- A source IP rewritten by the LoadBalancer path breaks an `ipBlock` NetworkPolicy. Mitigation: task 2.2 checks it.
 - sshd as the main process: `ssh-agent` and the bootstrap run as background children. If sshd exits, the pod restarts,
   which is acceptable.
 - The `cilium-observability-egress` plan (tasks 3.x) lists the `coder` namespace. Update it when this plan ships.
@@ -92,6 +94,15 @@ Until phase 4 the Coder app, its database and the templates stay in place. To go
 `coder create` the workspace again with the same parameters. It references the same PVC names, which survive because of
 `Prune=false,Delete=false` (D3).
 
+## Owner answers (2026-12-11)
+
+- Port 2222 open from anywhere; public key given (D1).
+- Taken as recommended, open to change before the PR that applies each one: 192.168.48.51 and `coder-pool` keeps its name
+  with a comment (task 4.3); auto-sync stays on and a merge is the restart gate (D6); Hermes merges no workspace image
+  bump, its own or `dev-workspace`'s (task 3.3); the last Coder database backup follows the 7-day CNPG retention (D8);
+  the web terminal, the dashboard and UI start/stop are given up (`replicas: 0` in git, `ssh -L`); the `sandbox` template
+  and the `opencode` LiteLLM key go with Coder (task 4.5).
+
 ## Progress
 
-- 2026-12-11: plan drafted.
+- 2026-12-11: plan drafted. Owner answers recorded. Checked: `coder` CLI 2.40.0 has `delete --orphan`.

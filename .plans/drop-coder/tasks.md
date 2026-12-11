@@ -27,16 +27,16 @@ change state, Argo CD syncs and CNPG backups are the owner's actions, each with 
 ## Phase 2: dev-workspace (PR 2, restarts the owner's workspace)
 
 - [ ] **2.1 Values.** In `cluster/apps/system/dev-workspace/`, add the chart dependency and one workspace entry: image
-      moved from `main.tf`, `authorizedKeys` (the owner gives the public key), `service.type: LoadBalancer` with
+      moved from `main.tf`, `authorizedKeys`
+      (`ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIDecctibuxzTFzeaA2hAkquGKkRHLbPuaCFdWSSaZX4K`), `service.type: LoadBalancer` with
       192.168.48.51 (check live first that it is still free), `allowTcpForwarding: local`. Replace the ingress deny-all
-      with deny-all plus "port 2222 from the LAN and UniFi VPN subnets" (the owner gives the VPN subnet). Remove the
+      with deny-all plus "port 2222 from anywhere" (plan D1). Remove the
       `dev-workspace-provisioner` Role and RoleBinding and the `provisioner` values. Update the comments that name Coder.
       Done when: `argocd app diff system/dev-workspace` (after the PR branch is pushed, read-only) shows an update of
       Deployment `ws-dev-workspace` (command, env, label), a new Service and NetworkPolicy, and the removed Role, and
       nothing else.
-- [ ] **2.2 Source IP check.** Find out whether Cilium keeps the client IP for this LoadBalancer path (L2
-      announcement, `externalTrafficPolicy`). If it does not, the NetworkPolicy allows 2222 from anywhere (key-only
-      login) and the PR says so.
+- [x] **2.2 Source IP check.** Dropped: the owner chose port 2222 open from anywhere (plan D1), so no subnet rule
+      depends on the client IP.
 - [ ] **2.3 PR.** Impact: `ws-dev-workspace` restarts once and every session in it ends. After that, the Coder agent
       no longer connects and access is `ssh vscode@192.168.48.51`. Rollback: revert, then `coder start dev-workspace`
       (Coder still holds the workspace).
@@ -62,8 +62,8 @@ change state, Argo CD syncs and CNPG backups are the owner's actions, each with 
 - [ ] **3.2 Hermes config.** `TERMINAL_SSH_HOST` stays valid (same Service names). Check that the sshd host key on the
       home volume is reused, so Hermes' `known_hosts` still matches.
 - [ ] **3.3 Merge policy.** In `.agents/policy/hermes-merge-policy.md` and `pr-gate-check.py`, replace the
-      "Coder workspace templates" digest-only exception with the new values paths, so Hermes cannot merge an image bump
-      that restarts its own workspaces (D6). Add a Renovate rule: no automerge for workspace images. Move the Renovate
+      "Coder workspace templates" digest-only exception with the new values paths, so Hermes cannot merge any workspace
+      image bump, its own or `dev-workspace`'s (D6). Add a Renovate rule: no automerge for workspace images. Move the Renovate
       custom manager from `main.tf` to the values files.
 - [ ] **3.4 PR.** Impact: both Hermes workspaces restart once and Hermes loses its terminal for about a minute. No
       PVC is recreated. Rollback: revert, then `coder start` each workspace.
