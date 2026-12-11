@@ -6,7 +6,7 @@ topology: SOLO
 base_sha: 2e3280388fc2671a90f1ae9c475dd63b8c737b79
 branch: docs/drop-coder-plan
 worktree: .worktrees/docs/drop-coder-plan
-pr: not-opened
+pr: "#6696"
 started: 2026-12-11
 updated: 2026-12-11
 ---
