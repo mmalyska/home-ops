@@ -5,7 +5,7 @@ vars:
   # renovate: datasource=github-releases depName=cilium/cilium-cli
   CILIUM_VERSION: "v0.20.3"
   # renovate: datasource=github-releases depName=cilium/hubble
-  HUBBLE_VERSION: "v1.20.4"
+  HUBBLE_VERSION: "v1.20.5"
   CLI_ARCH:
     sh: 'if [ "$(uname -m)" = "aarch64" ]; then echo "arm64"; else echo "amd64"; fi'
 
