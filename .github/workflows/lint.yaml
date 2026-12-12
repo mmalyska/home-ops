@@ -72,7 +72,7 @@ jobs:
           setup-tools: |
             helm
           # renovate: datasource=github-releases depName=helm/helm
-          helm: "4.3.2"
+          helm: "4.3.3"
 
       - name: Lint Changed Charts
         run: |
