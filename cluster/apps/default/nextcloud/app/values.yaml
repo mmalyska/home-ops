@@ -53,7 +53,7 @@ nextcloud:
   image:
     registry: ghcr.io
     repository: mmalyska/nextcloud
-    tag: 35.0.3@sha256:3e4a1ca783d80566183023d5f4603c7dd2d2ddc68ed39db4b022d213a165d552
+    tag: 35.0.4@sha256:64ce063b7b04fdf9a49e98d0992df499d788d707c2eeb167391a48bc8b545096
   nextcloud:
     # The runtime makes the render node owned by the container's uid:gid, so
     # group 82 (www-data, which runs php-fpm and ffmpeg) gets read/write on
