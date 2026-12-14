@@ -6,7 +6,7 @@ topology: SOLO
 base_sha: 2e3280388fc2671a90f1ae9c475dd63b8c737b79
 branch: feat/agent-workspaces-gitops
 worktree: .worktrees/feat/agent-workspaces-gitops
-pr: "#6696, #6712, #6713"
+pr: "#6696, #6712, #6713, #6715"
 started: 2026-12-11
 updated: 2026-12-14
 ---
