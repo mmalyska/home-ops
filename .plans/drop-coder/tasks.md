@@ -9,7 +9,7 @@ change state, Argo CD syncs and live deletes are the owner's actions, each with 
 
 ## Phase 1: the shared chart (PR 1, no workload changes)
 
-- [ ] **1.1 Write `charts/workspace/`.** Port from `cluster/apps/ai/coder/workspace-template-dev-workspace/` (`main.tf`,
+- [x] **1.1 Write `charts/workspace/`.** Port from `cluster/apps/ai/coder/workspace-template-dev-workspace/` (`main.tf`,
       `bootstrap.sh`) and `.../workspace-template-agent-workspace/main.tf`: the pod spec, the BWS env loader, and one
       startup script in a ConfigMap. The script copies skel, loads the signing key into the ssh-agent (from BWS or a mounted
       Secret), writes the git config, writes the session environment to a memory `emptyDir` (plan D7), starts
@@ -19,13 +19,13 @@ change state, Argo CD syncs and live deletes are the owner's actions, each with 
       annotation on the pod template covers the ConfigMap: without it a script change restarts nothing.
       Done when: `helm template` renders both workspace types, and the result differs from the live Deployments only in the
       command, the Coder variables, the checksum, the script and environment volumes, the `managed-by` label and the image.
-- [ ] **1.2 Render test.** A script in `.github/tests/` checks for both types: the selector equals the live one, password
+- [x] **1.2 Render test.** A script in `.github/tests/` checks for both types: the selector equals the live one, password
       login is off, forwarding is on only where asked, the environment file is on the memory volume, and the source ranges
       and `allocateLoadBalancerNodePorts: false` are set on a LoadBalancer Service.
-- [ ] **1.3 Run the startup script for real** in the `dev-workstation` image as uid 1000, with sshd on localhost, a
+- [x] **1.3 Run the startup script for real** in the `dev-workstation` image as uid 1000, with sshd on localhost, a
       throwaway key and dummy secrets. Check: login works, a second start reuses the host key, the variables of D7 arrive
       in `ssh <host> env`, `sftp` works, no secret is on a disk path, and no zombie processes pile up under sshd.
-- [ ] **1.4 Migration annotation** (plan D5). In `appset-system.yaml` and `appset-ai.yaml`, let an optional
+- [x] **1.4 Migration annotation** (plan D5). In `appset-system.yaml` and `appset-ai.yaml`, let an optional
       `app-config.yaml` key set `argocd.argoproj.io/client-side-apply-migration-manager` on the Application, next to the
       existing `syncWave` annotation. Set it to `HashiCorp` for `dev-workspace` and `agent-workspaces`. Every other
       Application must render unchanged.

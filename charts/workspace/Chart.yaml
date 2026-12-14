@@ -1,0 +1,6 @@
+---
+apiVersion: v2
+name: workspace
+description: Long-lived development workspaces on the dev-workstation image, reached over SSH
+type: application
+version: 1.0.0

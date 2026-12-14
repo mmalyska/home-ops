@@ -1,0 +1,158 @@
+{{- range .Values.workspaces }}
+{{- $ws := include "workspace.values" (dict "defaults" $.Values.defaults "entry" .) | fromYaml }}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: ws-{{ $ws.name }}
+  labels:
+    {{- include "workspace.labels" $ws | nindent 4 }}
+spec:
+  replicas: {{ $ws.replicas }}
+  # One pair of RWO volumes: the old pod must be gone before the new one starts.
+  strategy:
+    type: Recreate
+  # Immutable, and equal to what Coder created: do not change.
+  selector:
+    matchLabels:
+      app.kubernetes.io/instance: {{ $ws.name }}
+  template:
+    metadata:
+      labels:
+        {{- include "workspace.labels" $ws | nindent 8 }}
+      annotations:
+        checksum/config: {{ include "workspace.config" (dict "Files" $.Files "ws" $ws) | sha256sum }}
+    spec:
+      serviceAccountName: {{ $ws.name }}
+      automountServiceAccountToken: {{ $ws.kubernetesAccess }}
+      # The variables of every Service in the namespace would end up in each SSH session. KUBERNETES_SERVICE_* stay.
+      enableServiceLinks: false
+      nodeSelector:
+        kubernetes.io/arch: {{ $ws.arch }}
+      securityContext:
+        runAsUser: 1000
+        runAsGroup: 1000
+        runAsNonRoot: true
+        fsGroup: 1000
+        fsGroupChangePolicy: OnRootMismatch
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: workspace
+          image: {{ $ws.image }}
+          command: ["bash", "/etc/workspace/startup.sh"]
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          env:
+            - name: HOME
+              value: /home/vscode
+            # The in-pod ssh-agent that holds the signing key.
+            - name: SSH_AUTH_SOCK
+              value: /run/signing/agent.sock
+            # kubectl's discovery cache, off the backed-up home volume.
+            - name: KUBECACHEDIR
+              value: /cache/kube
+            {{- if $ws.talosAccess }}
+            # A mounted credential that Talos renews, never a copy. It has no nodes list: pass --nodes.
+            - name: TALOSCONFIG
+              value: /var/run/secrets/talos.dev/config
+            {{- end }}
+            - name: WORKSPACE_BOOTSTRAP
+              value: {{ $ws.bootstrap | quote }}
+            - name: WORKSPACE_GIT_CONFIGURE
+              value: {{ $ws.git.configure | quote }}
+            {{- with $ws.git.userName }}
+            - name: WORKSPACE_GIT_USER_NAME
+              value: {{ . | quote }}
+            {{- end }}
+            {{- with $ws.git.userEmail }}
+            - name: WORKSPACE_GIT_USER_EMAIL
+              value: {{ . | quote }}
+            {{- end }}
+            {{- range $key, $value := $ws.env }}
+            - name: {{ $key }}
+              value: {{ $value | quote }}
+            {{- end }}
+            {{- if $ws.secrets.bws }}
+            {{- range list "BWS_ACCESS_TOKEN" "BWS_PROJECT_ID" }}
+            - name: {{ . }}
+              valueFrom:
+                secretKeyRef:
+                  name: {{ $ws.name }}-bws
+                  key: {{ . }}
+            {{- end }}
+            {{- end }}
+          {{- if $ws.secrets.env }}
+          envFrom:
+            - secretRef:
+                name: {{ $ws.name }}-env
+          {{- end }}
+          # No TCP probe: sshd would log every one as a broken connection.
+          ports:
+            - name: ssh
+              containerPort: 2222
+              protocol: TCP
+          resources:
+            {{- toYaml $ws.resources | nindent 12 }}
+          volumeMounts:
+            - name: home
+              mountPath: /home/vscode
+            - name: src
+              mountPath: /workspaces
+            - name: cache
+              mountPath: /cache
+            - name: tmp
+              mountPath: /tmp
+            - name: signing
+              mountPath: /run/signing
+            - name: config
+              mountPath: /etc/workspace
+              readOnly: true
+            {{- if $ws.talosAccess }}
+            # A directory mount, not subPath, so the renewed credential reaches the pod.
+            - name: talos
+              mountPath: /var/run/secrets/talos.dev
+              readOnly: true
+            {{- end }}
+            {{- if $ws.secrets.signing }}
+            - name: signing-src
+              mountPath: /run/signing-src
+              readOnly: true
+            {{- end }}
+      volumes:
+        - name: home
+          persistentVolumeClaim:
+            claimName: {{ $ws.name }}-home
+        - name: src
+          persistentVolumeClaim:
+            claimName: {{ $ws.name }}-src
+        # Rebuildable caches and scratch: empty after every pod restart.
+        - name: cache
+          emptyDir:
+            sizeLimit: 20Gi
+        - name: tmp
+          emptyDir:
+            sizeLimit: 5Gi
+        # In memory: the ssh-agent socket, the signing key while it is loaded, and the environment of SSH sessions.
+        - name: signing
+          emptyDir:
+            medium: Memory
+            sizeLimit: 64Mi
+        - name: config
+          configMap:
+            name: ws-{{ $ws.name }}
+        {{- if $ws.talosAccess }}
+        - name: talos
+          secret:
+            secretName: {{ $ws.name }}-talos
+        {{- end }}
+        {{- if $ws.secrets.signing }}
+        - name: signing-src
+          secret:
+            secretName: {{ $ws.name }}-signing
+            defaultMode: 288 # octal 0440
+        {{- end }}
+{{- end }}

@@ -50,14 +50,20 @@ spec:
           prune: false
           selfHeal: true
   templatePatch: |
-    {{- if or (hasKey . "appSubfolder") (hasKey . "syncWave") }}
+    {{- if or (hasKey . "appSubfolder") (hasKey . "syncWave") (hasKey . "adoptFieldManager") }}
     metadata:
       {{- if hasKey . "appSubfolder" }}
       name: '{{.values.appName}}-{{.appSubfolder}}'
       {{- end }}
-      {{- if hasKey . "syncWave" }}
+      {{- if or (hasKey . "syncWave") (hasKey . "adoptFieldManager") }}
       annotations:
+        {{- if hasKey . "syncWave" }}
         argocd.argoproj.io/sync-wave: "{{.syncWave}}"
+        {{- end }}
+        {{- if hasKey . "adoptFieldManager" }}
+        # A sync hands the fields this manager owns (operation Update) to Argo CD before it applies.
+        argocd.argoproj.io/client-side-apply-migration-manager: "{{.adoptFieldManager}}"
+        {{- end }}
       {{- end }}
     {{- end }}
     spec:
