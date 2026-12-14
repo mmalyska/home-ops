@@ -8,7 +8,7 @@ branch: docs/drop-coder-plan
 worktree: .worktrees/docs/drop-coder-plan
 pr: "#6696"
 started: 2026-12-11
-updated: 2026-12-11
+updated: 2026-12-14
 ---
 
 # Drop Coder: workspaces as plain GitOps apps
@@ -47,13 +47,20 @@ has never used a workspace outside the home network, and UniFi already provides 
 ## Decisions
 
 - **D1 Access is SSH.** For `dev-workspace`: sshd from the image, as `vscode` on 2222, key login only. A LoadBalancer
-  Service on 192.168.48.51 (taken from `coder-pool`, port 22 → 2222) is reachable from the LAN and the UniFi VPN. The NetworkPolicy allows port 2222 from anywhere (owner, 2026-12-11): the
-  IP is LAN-only, login is key-only, and with kube-proxy replacement the client IP may not survive the LoadBalancer path,
-  so a subnet rule could not be relied on. The authorized key is the owner's `ssh-ed25519 …ZX4K` (full public key in
-  task 2.1). VS Code
+  Service on 192.168.48.51 (taken from `coder-pool`, port 22 → 2222) accepts only clients outside the cluster on the Trusted VLAN (owner, 2026-12-14), in two layers:
+  - `loadBalancerSourceRanges: [192.168.10.0/24]` on the Service. Cilium checks it on the node that receives the packet,
+    before SNAT, so it sees the real client address. `allocateLoadBalancerNodePorts: false`, because the range does not
+    cover NodePorts (`bpf-lb-source-range-all-types=false`).
+  - A CiliumNetworkPolicy on port 2222 that admits only traffic from outside the cluster and refuses pods, which could
+    otherwise use the ClusterIP or pod IP. It cannot filter by subnet: Cilium runs in SNAT mode here, so the pod may see a
+    node address.
+
+  UniFi VPN clients have their own subnet and are refused until it is added to the range (open question). The authorized
+  key is the owner's `ssh-ed25519 …ZX4K` (full public key in task 2.1). VS Code
   connects with Remote-SSH. Unlike the agent workspaces, `AllowTcpForwarding local` is on, because Remote-SSH and `ssh -L`
   need it. The agent workspaces keep their ClusterIP Services and Service names, so Hermes' `TERMINAL_SSH_HOST` stays
   valid.
+
 - **D2 One shared local chart.** `charts/workspace/` renders one workspace: Deployment, SSH Service, sshd config and the
   startup script. `system/dev-workspace` and `ai/agent-workspaces` use it as a dependency, one alias per workspace or
   through a `range` (task 1.1 decides which, after a test render). The startup logic of both templates moves into the
@@ -96,7 +103,8 @@ Until phase 4 the Coder app, its database and the templates stay in place. To go
 
 ## Owner answers (2026-12-11)
 
-- Port 2222 open from anywhere; public key given (D1).
+- Public key given (D1). Port 2222 was first open from anywhere; changed on 2026-12-14 to the Trusted VLAN only (D1).
+- Open: the UniFi VPN subnet, if SSH over the VPN is wanted.
 - Taken as recommended, open to change before the PR that applies each one: 192.168.48.51 and `coder-pool` keeps its name
   with a comment (task 4.3); auto-sync stays on and a merge is the restart gate (D6); Hermes merges no workspace image
   bump, its own or `dev-workspace`'s (task 3.3); the last Coder database backup follows the 7-day CNPG retention (D8);

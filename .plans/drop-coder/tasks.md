@@ -30,19 +30,22 @@ change state, Argo CD syncs and CNPG backups are the owner's actions, each with 
       moved from `main.tf`, `authorizedKeys`
       (`ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIDecctibuxzTFzeaA2hAkquGKkRHLbPuaCFdWSSaZX4K`), `service.type: LoadBalancer` with
       192.168.48.51 (check live first that it is still free), `allowTcpForwarding: local`. Replace the ingress deny-all
-      with deny-all plus "port 2222 from anywhere" (plan D1). Remove the
+      with deny-all plus the CiliumNetworkPolicy of plan D1, and set `loadBalancerSourceRanges` (192.168.10.0/24, plus
+      the VPN subnet if the owner gives it) and `allocateLoadBalancerNodePorts: false` on the Service. Remove the
       `dev-workspace-provisioner` Role and RoleBinding and the `provisioner` values. Update the comments that name Coder.
       Done when: `argocd app diff system/dev-workspace` (after the PR branch is pushed, read-only) shows an update of
       Deployment `ws-dev-workspace` (command, env, label), a new Service and NetworkPolicy, and the removed Role, and
       nothing else.
-- [x] **2.2 Source IP check.** Dropped: the owner chose port 2222 open from anywhere (plan D1), so no subnet rule
-      depends on the client IP.
+- [ ] **2.2 Access check, after the merge.** SSH to 192.168.48.51 works from the Trusted VLAN, and over the VPN only if
+      its subnet is listed. It is refused from another VLAN and from a pod in the cluster (LB IP, ClusterIP and pod IP).
+      Test with the pod on the announcing node and on another node: the identity the policy sees can differ (`world` or
+      `remote-node`), so confirm which entities the policy needs.
 - [ ] **2.3 PR.** Impact: `ws-dev-workspace` restarts once and every session in it ends. After that, the Coder agent
       no longer connects and access is `ssh vscode@192.168.48.51`. Rollback: revert, then `coder start dev-workspace`
       (Coder still holds the workspace).
-- [ ] **2.4 Owner merges, then checks from a LAN host.** `ssh` and VS Code Remote-SSH log in. In the session:
+- [ ] **2.4 Owner merges, then checks from a Trusted VLAN host.** `ssh` and VS Code Remote-SSH log in. In the session:
       `kubectl auth can-i list pods`, `talosctl -n 192.168.48.2 version`, `ssh-add -L` shows the signing key,
-      `[ -n "$GITHUB_TOKEN" ]`, `echo $REMOTE_WORKSPACE`. A signed test commit verifies. Repeat over the VPN.
+      `[ -n "$GITHUB_TOKEN" ]`, `echo $REMOTE_WORKSPACE`. A signed test commit verifies. Repeat over the VPN if its subnet is listed.
 - [ ] **2.5 Orphan the Coder record** (plan D4), after 2.4 passes:
 
   ```sh consent-gated
