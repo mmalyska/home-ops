@@ -122,9 +122,9 @@ Start after `dev-workspace` has run on the chart for a few days.
       `ai-gateway.md`), `docs/src/general/network.md`, the Hermes README, souls and skills, and the comments in the Talos
       access patch, `.envrc` and `Taskfile.yml`. Retire the `coder-workspace-template-deploy` skill, then run
       `.agents/bin/sync-skills`. Leave dated audits alone.
-- [ ] **4.4 PR.** Impact: the merge deletes nothing by itself (plan D10). The `coder` Application reports a missing path
+- [x] **4.4 PR.** Impact: the merge deletes nothing by itself (plan D10). The `coder` Application reports a missing path
       until 4.5. The texts Hermes reads change, so its pod restarts once. Rollback: revert.
-- [ ] **4.5 Live deletes by the owner** (DESTRUCTIVE: the Coder database and its volumes). No workspace is touched.
+- [x] **4.5 Live deletes by the owner** (DESTRUCTIVE: the Coder database and its volumes). No workspace is touched.
 
   ```sh consent-gated
   kubectl delete role,rolebinding dev-workspace-provisioner -n dev-workspace
@@ -140,14 +140,14 @@ Start after `dev-workspace` has run on the chart for a few days.
 
 - [ ] **4.6 Outside this repository (owner).** Remove the Keycloak client `coder`, the Bitwarden secrets only Coder used
       (`CODER_TEMPLATE_ADMIN_TOKEN`, the OIDC client secret), the DNS record if it stays, and the last backup files in S3
-      when they are no longer wanted.
+      when they are no longer wanted. Open at close-out: moved to `.plans/TODO.md`.
 
 ## Phase 5: follow-ups
 
-- [ ] **5.1 dotfiles** (separate PR in `mmalyska/dotfiles`, right after phase 2): `docs/remote-workspace.md` and the
+- [x] **5.1 dotfiles** (separate PR in `mmalyska/dotfiles`, right after phase 2): `docs/remote-workspace.md` and the
       workspace AGENTS template, which tells agents that `CODER` is set and to use `coder update`. `REMOTE_WORKSPACE` stays
       the switch.
-- [ ] **5.2 cilium-observability-egress:** drop the `coder` namespace from its tasks, and check its planned egress
+- [x] **5.2 cilium-observability-egress:** drop the `coder` namespace from its tasks, and check its planned egress
       policies against the new chart's labels.
-- [ ] **5.3 Close-out.** Archive this plan ("Archive after Ship" in `.plans/README.md`). Extract the SSH access and
+- [x] **5.3 Close-out.** Archive this plan ("Archive after Ship" in `.plans/README.md`). Extract the SSH access and
       restart rules into `docs/src/k8s/remote-dev-workspace.md`.

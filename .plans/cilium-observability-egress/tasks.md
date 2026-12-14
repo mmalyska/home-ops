@@ -230,7 +230,8 @@ default if one is added later.
 Before writing: read `evidence.md` from 1.8. The rules below are a template; the evidence decides the allow list.
 
 - [ ] **3.1 Workspace egress template.** For each workspace namespace, a `CiliumNetworkPolicy` in that app's
-      `templates/` (`cluster/apps/ai/agent-workspaces/` and `cluster/apps/system/dev-workspace/`; both from `charts/workspace`) selecting the workspace pods, egress only:
+      `templates/` (`cluster/apps/ai/agent-workspaces/` and `cluster/apps/system/dev-workspace/`; both from `charts/workspace`) selecting the workspace pods
+      (`app.kubernetes.io/name`: `agent-workspace` or `dev-workspace`; checked live 2026-12-14), egress only:
 
   - kube-dns: `toEndpoints` `k8s:io.kubernetes.pod.namespace: kube-system`, `k8s-app: kube-dns`, UDP/TCP 53, with
     `rules: dns: [{matchPattern: "*"}]` (gives DNS visibility and is needed for any `toFQDNs`)

@@ -1,6 +1,6 @@
 # TODO
 
-General backlog items not tied to a specific plan. Last reviewed 2026-12-09. Finished items are moved to `.archive/TODO.md`.
+General backlog items not tied to a specific plan. Last reviewed 2026-12-14. Finished items are moved to `.archive/TODO.md`.
 
 ---
 
@@ -12,7 +12,11 @@ General backlog items not tied to a specific plan. Last reviewed 2026-12-09. Fin
 
 - [ ] **nv1: move to the upstream r39 installer (found 2026-11-25).** Our r39 branch was merged upstream as `schwankner/talos-jetson-orin#65` on 2026-11-24, and r39 is the upstream default line since #87 (2026-11-25). Upstream now publishes `ghcr.io/schwankner/custom-installer-jp7`, including the plain alias tag (`:v1.14.7` is the same digest as `:v1.14.7-6.18.65-nvgpu39.2.1-jp7-headless`). nv1 still runs our fork's `ghcr.io/mmalyska/custom-installer-jp7` (Talos v1.14.5). Decide whether to switch, and if so: change `provision/talos/patches/node/nv1/20-install-image.yaml.tpl` and the render test, compare our `cluster/apps/system/nvidia/resources/cdi-setup.yaml` and `power-mode.yaml` with upstream `manifests/gpu/` (the DaemonSet names did not change), note that the r39 modules are now built headless (`39.2.1-jp7-headless`, tegra-drm without its display code), and update `docs/src/k8s/tuppr.md` ("nv1 and the alias tag"). The switch is a node image change: tuppr installs it at the next Talos bump. The fork then no longer needs to build images for nv1. Background: `docs/src/k8s/nv1-jetson.md`. **Decided 2026-12-04: switch.** Plan: `.plans/nv1-upstream-installer/` (the firmware layout changed upstream, so `cdi-setup` must handle both layouts first).
 
+- [ ] **Coder: clean up outside the cluster (owner, from the drop-coder close-out, 2026-12-14).** Coder is gone from the cluster (`.archive/.plans/drop-coder/plan.md`). Left: the Keycloak client `coder`; the Bitwarden secrets only Coder used (`CODER_TEMPLATE_ADMIN_TOKEN`, `CODER_OIDC_CLIENT_SECRET`); the machine token that `dev-workspace` used before 2026-12-14 (first check that neither the cluster store nor the local devcontainer uses it, then check that the ExternalSecrets still sync); the DNS record, if it still exists; the `coderdb` backups in S3, which nothing expires any more and which are the only copy of that database.
+
 ## Waiting on something external
+
+- [ ] **Renovate: check that `dev-workspace` gets its own image PR (from the drop-coder close-out, 2026-12-14).** A merge restarts the workspace, so `.github/renovate/groups.json5` splits the `dev-workstation` image into separate PRs for `dev-workspace` and `agent-workspaces`. The split was never simulated. At the next `dev-workstation` digest bump, check that no PR changes both `values.yaml` files.
 
 - [ ] **tuppr: drop the `tuppr-resume-silence` CronJob once tuppr#796 is fixed (2026-12-07).** A Talos run parked between nodes resumes with no silence until the first resumed drain is over, so the CronJob (`cluster/apps/system/tuppr/templates/talosupgrade.yaml`, PR #6622) recreates the hook silence before each window. Upstream issue: https://github.com/home-operations/tuppr/issues/796. When a tuppr release starts its lease before the first drain (read its `syncAlertSilences` and the `Draining` path in `upgrade.go`), remove the CronJob, its ServiceAccount, ClusterRole and ClusterRoleBinding (the app has `prune: false`, so delete the live objects by hand with consent) and update `docs/src/k8s/tuppr.md` ("Silences"). Background: same section.
 
