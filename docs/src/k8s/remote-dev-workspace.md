@@ -3,7 +3,7 @@
 An always-on development environment on the cluster, reached over SSH. It is for working on `home-ops` and the owner's other
 repositories from the Trusted VLAN. It does not replace the local devcontainer, which stays the place for Talos
 admin work and the break-glass environment (see [Local devcontainer](#local-devcontainer-talos-admin-and-break-glass)).
-It ran on Coder until 2026-12-14 (`.plans/drop-coder/`).
+It ran on Coder until 2026-12-14 (`.archive/.plans/drop-coder/`).
 
 | Part                                 | Where                                                                                |
 | ------------------------------------ | ------------------------------------------------------------------------------------ |
@@ -21,7 +21,11 @@ Host dev-workspace
     HostName 192.168.48.51
     User vscode
     IdentityFile ~/.ssh/<private key>
+    IdentitiesOnly yes
 ```
+
+With the key in an SSH agent (Bitwarden, for example), save the public key as a file and point `IdentityFile` at that `.pub`
+file. `IdentitiesOnly` then makes SSH offer only this key; without it the agent offers every key it holds.
 
 Then `ssh dev-workspace`, or **Remote-SSH: Connect to Host…** in VS Code. Forward a port with `ssh -L`. The host key is on the
 home volume, so it stays the same after a restart. Agent forwarding is off: a forwarded agent would hide the signing key.

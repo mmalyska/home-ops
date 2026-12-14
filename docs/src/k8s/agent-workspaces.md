@@ -3,7 +3,7 @@
 Namespace `agent-workspaces` holds development workspaces for AI agents (Hermes). The owner's personal workspace is
 separate (see [Dev workspace namespace](dev-workspace.md)). The app `cluster/apps/ai/agent-workspaces` owns everything: the
 workspaces, the read-only role of their pods, the network policies and the guardrails. The pods come from `charts/workspace`.
-They ran on Coder until 2026-12-14 (`.plans/drop-coder/`).
+They ran on Coder until 2026-12-14 (`.archive/.plans/drop-coder/`).
 
 ## What a workspace consists of
 
@@ -110,6 +110,7 @@ Host hermes-main hermes-worker
     User vscode
     ProxyJump dev-workspace
     IdentityFile ~/.ssh/<private key>
+    IdentitiesOnly yes
 ```
 
 Then `ssh hermes-main`. The key is used from the PC and never enters `dev-workspace`, so a process there can reach the port but

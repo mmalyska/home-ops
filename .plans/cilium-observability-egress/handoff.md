@@ -41,7 +41,7 @@ All merged to `main`; no open branch, worktree or uncommitted change belongs to 
   namespace context only (D2) and no DNS query names: they show which namespaces talk, not to which domains or IPs.
 - Options to put to the owner before collecting:
   1. Record `hubble observe -n <ns> --follow -o jsonpb`, plus `--protocol dns`, per namespace (`agent-workspaces`,
-     `dev-workspace`, Coder workspace pods, `ai`) for several hours of normal use, then summarise. No cluster change;
+     `dev-workspace`, `ai`) for several hours of normal use, then summarise. No cluster change;
      covers only the recorded window.
   2. Widen Hubble metrics for a few days (destination context, DNS `query` label), then revert. Each change is a
      Cilium values change: ConfigMap only, agents restarted by hand (`rollOutCiliumPods: false`), consent per step.

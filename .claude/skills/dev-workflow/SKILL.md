@@ -82,6 +82,15 @@ Several apps depend on local charts via `repository: file://../../.../charts/<na
 
 When an app has `ApplyOutOfSyncOnly=true` and a field was added by the `argocd-controller` `Update` field manager, deleting that field from git does not remove it from the live object: the app still shows Synced. Seen on the Rook `CephCluster` `spec.monitoring.interval` (2026-10-23). Fix: remove the field live with `kubectl patch <kind> <name> --type json -p '[{"op":"remove","path":"..."}]'` (needs consent), keep git without the field, and check the live object afterwards. Operators may also have written related state elsewhere (Rook set `mgr/prometheus/scrape_interval`), so revert that too.
 
+### Adopting live objects that another tool created
+
+Server-side apply keeps the fields another field manager owns. When Argo CD adopts an object that Terraform, Helm or a person created, a field missing from git stays live and the app still shows Synced. List the managers with `kubectl get <kind> <name> -o json --show-managed-fields | jq '.metadata.managedFields[] | {manager, operation}'`. Used for the workspaces Coder had created (2026-12-14, Argo CD v3.6.4, `.archive/.plans/drop-coder/plan.md`, D5):
+
+- **Operation `Update`:** put the annotation `argocd.argoproj.io/client-side-apply-migration-manager: <manager>` on the Application **before** the sync that adopts the objects. That sync moves the fields to `argocd-controller` and drops the ones not in git. It handles one manager per Application. If the adopting sync ran first, the app is Synced and nothing triggers the move.
+- **Operation `Apply`:** the annotation does not move it. After Argo CD has adopted the object, server-side apply an object with only `apiVersion`, `kind`, `metadata.name` and `metadata.namespace` with `--field-manager=<manager>` (needs consent). Before the adoption the same command removes the fields, because that manager is their only owner.
+
+Afterwards compare the live `spec` with git; Synced does not prove it.
+
 ### Stuck sync: a fix merges but never deploys
 
 Argo CD runs one operation per app. An automated sync whose new manifests never become healthy (a crash-looping

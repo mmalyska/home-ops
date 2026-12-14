@@ -1,5 +1,5 @@
 ---
-status: in-progress
+status: shipped
 owner: repository owner
 profile: STANDARD
 topology: SOLO
@@ -175,3 +175,9 @@ phase 3 adds the same annotation.
   workspace; pods and PVCs were not touched. `Terraform` gave up its fields on all 12 objects, with every `spec` unchanged.
 - 2026-12-14: phase 4 prepared. Nothing in the workspace namespaces is labelled `managed-by=coder`. Last database backup:
   `coderdb-backup-20261214020000`, completed.
+- 2026-12-14: phase 4 merged (#6717) and the live deletes done by the owner: the provisioner Roles, the `coder` Application
+  and the namespace. The cascade removed everything this time, the CNPG cluster and its volumes included; the namespace held
+  no Secret or virtual key when it was deleted. No workspace restarted. A WebSocket upgrade to Home Assistant through the
+  internal gateway still returns 101 without Coder's `EnvoyPatchPolicy`.
+- 2026-12-14: dotfiles updated (`mmalyska/dotfiles` #38). Closed. Open and moved to `.plans/TODO.md`: the cleanup outside the
+  cluster (4.6) and the check of the Renovate split (D8).
