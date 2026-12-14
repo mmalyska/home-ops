@@ -3,7 +3,7 @@
 Namespace `agent-workspaces` holds development workspaces for AI agents (Hermes). The owner's personal workspace is
 separate (see [Dev workspace namespace](dev-workspace.md)). The app `cluster/apps/ai/agent-workspaces` owns everything: the
 workspaces, the read-only role of their pods, the network policies and the guardrails. The pods come from `charts/workspace`.
-They ran on Coder until phase 3 of `.plans/drop-coder/`.
+They ran on Coder until 2026-12-14 (`.plans/drop-coder/`).
 
 ## What a workspace consists of
 

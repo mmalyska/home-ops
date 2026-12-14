@@ -33,7 +33,7 @@ Hermes Agent deployed as a single-pod application on the home Kubernetes cluster
 | **nginx**                      | Reverse proxy in front of hermes-agent; rewrites Host to `127.0.0.1` so hermes gateway loopback guard passes                                              |
 | **PVC `hermes-agent-data`**    | Persistent state — config, profile homes, sessions, memory, logs, SSH keys                                                                                |
 | **alloy** (sidecar)            | Tails the file logs on the PVC and pushes them to Loki (see Viewing Logs)                                                                                 |
-| **emptyDir `/workspaces`**     | Empty read-only stand-in for `terminal.cwd`: the path lives in the Coder workspace, but Hermes also checks it on this host and warns every 2 s            |
+| **emptyDir `/workspaces`**     | Empty read-only stand-in for `terminal.cwd`: the path lives in the workspace, but Hermes also checks it on this host and warns every 2 s            |
 | **VolSync**                    | Restic backups of the PVC to S3 (every 6 hours)                                                                                                           |
 | **ExternalSecret**             | Discord credentials and the two workspace SSH keys from Bitwarden → K8s Secret (the keys are files, never environment variables)                          |
 | **LiteLLMVirtualKey `hermes`** | Team key for the AI gateway; the operator writes it to Secret `hermes-litellm`, the pod reads it as `LITELLM_API_KEY` (no provider key in this namespace) |
@@ -68,7 +68,7 @@ The dashboard is exposed at `hermes.<private-domain>` via Envoy Gateway (HTTPS).
 
 ## Profiles and workspaces
 
-Two profiles run in one pod. Each has its own Coder workspace, reached over SSH, and its own GitHub account. The pod holds no GitHub credential: the tokens exist only inside the workspaces.
+Two profiles run in one pod. Each has its own workspace, reached over SSH, and its own GitHub account. The pod holds no GitHub credential: the tokens exist only inside the workspaces.
 
 | Profile                        | GitHub account   | Role                                                                                                              | Workspace (SSH terminal) | Model        |
 | ------------------------------ | ---------------- | ----------------------------------------------------------------------------------------------------------------- | ------------------------ | ------------ |
@@ -241,7 +241,7 @@ puts the image's copy back (run it before the lock, as in task T4 of the plan).
 `<HERMES_HOME>/pending/skills/<id>.json` instead of being written. For `default`, review them in Discord: `/skills pending`, `/skills diff <id>`, `/skills approve <id>|all`,
 `/skills reject <id>|all`. The worker has no chat: its staged edits sit in `/opt/data/profiles/worker/pending/skills/`; read them there, or run an interactive `hermes` session in
 the pod with `HERMES_HOME=/opt/data/profiles/worker` and use the same slash commands. The gate covers `skill_manage` only, which is the one write path to the skill files here
-(the file toolset is disabled and the terminal runs in the Coder workspace). Every skill change is also logged: `hermes curator ledger`, and `hermes curator rollback <entry-id>`
+(the file toolset is disabled and the terminal runs in the workspace). Every skill change is also logged: `hermes curator ledger`, and `hermes curator rollback <entry-id>`
 undoes one.
 
 A skill removed from `hermes.profileSkills` stays on the volume, and Hermes keeps loading it, until its directory is deleted by hand (after this rework: `skills/spec-author`).
@@ -330,7 +330,7 @@ Plans written by Hermes before that date (spec, plan and implementation PRs, the
 ### PR gate check
 
 A written rule did not stop PR #6311, which was opened before its verification card had finished. So the `default` profile has a `pre_tool_call` shell hook, `hooks` in its overlay.
-The hook runs `files/scripts/pr-gate-check.py --hook` in the pod before every terminal command. The terminal itself runs in the Coder workspace, which has no `hermes` command and no
+The hook runs `files/scripts/pr-gate-check.py --hook` in the pod before every terminal command. The terminal itself runs in the workspace, which has no `hermes` command and no
 board, so the check cannot run there.
 
 The script first removes each backslash-newline outside single quotes, as bash does, so `gh pr \` and `create` on the next line are one command. Then it splits the command into
@@ -350,7 +350,7 @@ for an implementation PR. It refuses:
 For each named card the script runs `hermes kanban show <id> --json`. A card passes when it is `done` and its latest comment whose first line is `EVIDENCE` was written by the
 `worker` profile, with a `- <check>: PASS` line and no `- <check>: FAIL` line. Kanban records the author from the runtime profile, not from tool arguments, so `default` cannot
 write it for the worker. Only the `kanban_comment` tool does that: the `hermes kanban comment --author` CLI could fake an author, but the CLI runs only in the pod and `default`'s
-terminal is the Coder workspace, which has no board. The `implement-task` skill tells the worker to write that comment. A crash, a timeout or output that is not JSON refuses the command (fail closed).
+terminal is the workspace, which has no board. The `implement-task` skill tells the worker to write that comment. A crash, a timeout or output that is not JSON refuses the command (fail closed).
 `hooks_auto_accept` gives the consent that a gateway cannot ask for.
 
 The block message carries the whole instruction, so Hermes can follow it even if its copy of `run-plan` predates the rule.

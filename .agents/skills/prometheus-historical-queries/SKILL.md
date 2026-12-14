@@ -16,7 +16,7 @@ when_to_use: >
 
 ## Prerequisite: Port-Forward
 
-**In the in-cluster Coder workspace skip this section**: `kubectl port-forward` is forbidden there. Use
+**In the in-cluster dev workspace skip this section**: `kubectl port-forward` is forbidden there. Use
 `http://prometheus-stack-kube-prom-prometheus.monitoring.svc:9090` instead of `http://localhost:9090` in every command below
 (see `prometheus-portforward-session`, "Where Is the Session Running?").
 

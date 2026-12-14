@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Refuses a PR until its gate cards are done and carry the worker's evidence comment.
 
-Hermes' terminal runs in the profile's Coder workspace, which has no kanban board, so this script runs in the Hermes
+Hermes' terminal runs in the profile's workspace, which has no kanban board, so this script runs in the Hermes
 pod, where `hermes kanban show <id> --json` reads the board. Two modes:
 
   pr-gate-check.py <card-id>...   Checks the cards, prints one line per card, exits 0 when all pass, 1 otherwise.

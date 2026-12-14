@@ -18,7 +18,7 @@ if [ -n "${CODESPACES}" ] && [ -n "${WG_PRIVATE_KEY}" ]; then
   fi
 fi
 
-# The Coder workspace has no TALHELPER_* secrets and reaches Talos through a mounted os:reader config.
+# The dev workspace has no TALHELPER_* secrets and reaches Talos through a mounted os:reader config.
 if [ -n "${TALHELPER_OSCERT}" ]; then
   task talos:init
 fi

@@ -3,7 +3,7 @@
 An always-on development environment on the cluster, reached over SSH. It is for working on `home-ops` and the owner's other
 repositories from the Trusted VLAN. It does not replace the local devcontainer, which stays the place for Talos
 admin work and the break-glass environment (see [Local devcontainer](#local-devcontainer-talos-admin-and-break-glass)).
-It ran on Coder until phase 2 of `.plans/drop-coder/`.
+It ran on Coder until 2026-12-14 (`.plans/drop-coder/`).
 
 | Part                                 | Where                                                                                |
 | ------------------------------------ | ------------------------------------------------------------------------------------ |
@@ -94,8 +94,7 @@ owner's action; the key goes through the memory volume and is deleted at once):
   "Boundaries"), and each exec needs the owner's consent. Debugging elsewhere (the Ceph toolbox, `kube-system`) stays on
   the local devcontainer. `kubectl` uses the in-cluster configuration and no kubeconfig exists.
 - **Talos**: `os:reader` only, for good. The config has no nodes list, so pass `--nodes`. Mutating Talos work (`apply-config`,
-  `upgrade`) stays on the local devcontainer. Until Coder is removed, its provisioner can create a Deployment here
-  that mounts the credential's Secret, so a wider role would reach further than this pod.
+  `upgrade`) stays on the local devcontainer.
 - **Argo CD**: read everything; hard refresh; sync and stop a sync (`terminate-op`) on every application except the
   exclusions in `dev-workspace.md` (Argo CD, bootstrap, access control, storage operators, the workspaces). Prune, replace
   and force are the owner's action.

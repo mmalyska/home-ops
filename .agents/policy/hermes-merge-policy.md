@@ -55,9 +55,9 @@ In home-ops:
 - `cilium` (the chart; `cilium-cli` is allowed)
 - `rook-ceph*`, `cloudnative-pg` and Postgres images used by CNPG clusters
 - `argo-cd`, `envoy-gateway`, `cert-manager`, `external-secrets`, `coredns`
-- Workspace images and everything else in `cluster/apps/system/dev-workspace/**`, and the Coder workspace templates
+- Workspace images and everything else in `cluster/apps/system/dev-workspace/**`
 - Terraform providers and modules
-- Hermes's own stack: `hermes-agent`, `litellm`, `litellm-operator`, `honcho`, `agent-workspaces`, `coder`
+- Hermes's own stack: `hermes-agent`, `litellm`, `litellm-operator`, `honcho`, `agent-workspaces`
 
 In other repositories: all of `github-workflows` and `renovate-config`, because they change every other repository.
 

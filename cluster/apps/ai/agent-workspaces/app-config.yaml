@@ -1,8 +1,5 @@
 - enabled: "true"
   namespace: agent-workspaces
-  # Coder's Terraform created objects here as this field manager. Argo CD takes its fields over when it adopts them, or a
-  # field that is not in git would stay live. Remove it with Coder (.plans/drop-coder, D5).
-  adoptFieldManager: HashiCorp
   managedNamespaceMetadata:
     labels:
       pod-security.kubernetes.io/enforce: baseline

@@ -57,7 +57,7 @@ bootstrap helmfile `provision/talos/apps/helmfile.yaml`). The cilium ArgoCD app 
       Until phase 1b is live, the owner, in the elevated session: `cilium hubble port-forward` then `hubble observe --verdict DROPPED --last 100`
       and `hubble observe -n agent-workspaces --last 100`; paste the output summary as evidence.
 - [ ] **1.8 Observation window.** Leave at least 7 days (D1). Then, with the owner, collect for each of
-      `agent-workspaces`, `dev-workspace`, `coder` (workspace pods only) and `ai` (litellm pods): distinct egress
+      `agent-workspaces`, `dev-workspace` and `ai` (litellm pods): distinct egress
       destinations (`hubble observe -n <ns> --type trace --traffic-direction egress -o jsonpb`, summarised to
       namespace/identity/port and DNS names from `hubble observe -n <ns> --protocol dns`). Record the summary in
       `.plans/cilium-observability-egress/evidence.md` (names and ports only, never the private domain: write
@@ -230,8 +230,7 @@ default if one is added later.
 Before writing: read `evidence.md` from 1.8. The rules below are a template; the evidence decides the allow list.
 
 - [ ] **3.1 Workspace egress template.** For each workspace namespace, a `CiliumNetworkPolicy` in that app's
-      `templates/` (`cluster/apps/ai/agent-workspaces/`, `cluster/apps/system/dev-workspace/`, and the Coder workspace
-      pods in `cluster/apps/ai/coder/` if they run in-cluster) selecting the workspace pods, egress only:
+      `templates/` (`cluster/apps/ai/agent-workspaces/` and `cluster/apps/system/dev-workspace/`; both from `charts/workspace`) selecting the workspace pods, egress only:
 
   - kube-dns: `toEndpoints` `k8s:io.kubernetes.pod.namespace: kube-system`, `k8s-app: kube-dns`, UDP/TCP 53, with
     `rules: dns: [{matchPattern: "*"}]` (gives DNS visibility and is needed for any `toFQDNs`)
@@ -244,7 +243,7 @@ Before writing: read `evidence.md` from 1.8. The rules below are a template; the
 
   Done when: rendered; every evidence destination is either allowed or listed in evidence.md as deliberately blocked.
 
-- [ ] **3.2 Roll out one namespace per PR**, `dev-workspace` first (least used), then `agent-workspaces`, then Coder.
+- [ ] **3.2 Roll out one namespace per PR**, `dev-workspace` first (least used), then `agent-workspaces`.
       Impact statement: "Workspace pods in `<ns>` lose egress to anything not listed, including the LAN; running sessions
       keep working only for allowed destinations. Rollback: revert the PR; if the owning app has `prune: false`, also
       delete the CNP by hand."

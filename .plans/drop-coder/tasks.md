@@ -76,19 +76,19 @@ Start after `dev-workspace` has run on the chart for a few days.
       workspaces restart, their image moves to the current digest, and Hermes has no terminal for a few minutes. Merge
       while no Hermes task runs. Rollback: plan.md.
 - [x] **3.3 Owner merges** once the live `agent-workspaces` Application carries the annotation of 1.4.
-- [ ] **3.4 Checks.** The owner logs in from the PC with `ProxyJump dev-workspace`. Hermes runs a command in each workspace with no host key warning, and a signed commit verifies. The
+- [x] **3.4 Checks.** The owner logs in from the PC with `ProxyJump dev-workspace`. Hermes runs a command in each workspace with no host key warning, and a signed commit verifies. The
       PVCs have the same volume names as before. The next run of all four ReplicationSources succeeds and extends the old
       repositories. No `CODER_AGENT_TOKEN` and no field manager
       `HashiCorp` is left on any object; otherwise the fallback in plan D5, for Deployments only (never delete a PVC).
       `Terraform` is still listed on the ExternalSecrets and ReplicationSources; 3.6 removes it.
-- [ ] **3.5 Remove them from Coder without a destroy**, then check that the PVCs are still there:
+- [x] **3.5 Remove them from Coder without a destroy**, then check that the PVCs are still there:
 
   ```sh consent-gated
   coder delete mmalyska/hermes-main --orphan --yes
   coder delete mmalyska/hermes-worker --orphan --yes
   ```
 
-- [ ] **3.6 Make `Terraform` give up its fields** (plan D5), on the 8 ExternalSecrets and 4 ReplicationSources. Run by the
+- [x] **3.6 Make `Terraform` give up its fields** (plan D5), on the 8 ExternalSecrets and 4 ReplicationSources. Run by the
       owner after 3.5, so Coder cannot apply again. First check that `argocd-controller` with operation `Apply` is a
       manager of all 12 objects (`kubectl get … --show-managed-fields -o yaml`); if one is missing, stop. Run the block as
       it is (a server-side dry run) and compare: the `spec` of every object must equal the live one. Then change the first line to
@@ -111,19 +111,19 @@ Start after `dev-workspace` has run on the chart for a few days.
 
 ## Phase 4: remove Coder (PR 4, then live deletes)
 
-- [ ] **4.1 Preconditions (read-only).** `coder list --all` is empty. No object in `dev-workspace` or `agent-workspaces`
+- [x] **4.1 Preconditions (read-only).** `coder list --all` is empty. No object in `dev-workspace` or `agent-workspaces`
       has the label `app.kubernetes.io/managed-by=coder`. The last nightly database backup is `completed`; record its name
       in plan.md "Progress".
-- [ ] **4.2 Remove from git.** Delete `cluster/apps/ai/coder/`, the migration annotation of 1.4, `.github/tests/coder-template-push.sh`, the Renovate
+- [x] **4.2 Remove from git.** Delete `cluster/apps/ai/coder/`, the migration annotation of 1.4, `.github/tests/coder-template-push.sh`, the Renovate
       manager for `main.tf`, the provisioner Roles and values in both workspace apps, the `coder` entry in the LiteLLM
       NetworkPolicy, and the `ai/coder` line in `argocd-rbac-cm.yaml`. Keep the name `coder-pool` and add a comment: a
       rename recreates the pool that serves the SSH address.
-- [ ] **4.3 Docs and skills.** `docs/src/k8s/` (`remote-dev-workspace.md`, `dev-workspace.md`, `agent-workspaces.md`,
+- [x] **4.3 Docs and skills.** `docs/src/k8s/` (`remote-dev-workspace.md`, `dev-workspace.md`, `agent-workspaces.md`,
       `ai-gateway.md`), `docs/src/general/network.md`, the Hermes README, souls and skills, and the comments in the Talos
       access patch, `.envrc` and `Taskfile.yml`. Retire the `coder-workspace-template-deploy` skill, then run
       `.agents/bin/sync-skills`. Leave dated audits alone.
 - [ ] **4.4 PR.** Impact: the merge deletes nothing by itself (plan D10). The `coder` Application reports a missing path
-      until 4.5. Rollback: revert.
+      until 4.5. The texts Hermes reads change, so its pod restarts once. Rollback: revert.
 - [ ] **4.5 Live deletes by the owner** (DESTRUCTIVE: the Coder database and its volumes). No workspace is touched.
 
   ```sh consent-gated
@@ -131,6 +131,9 @@ Start after `dev-workspace` has run on the chart for a few days.
   kubectl delete role,rolebinding agent-workspaces-provisioner -n agent-workspaces
   kubectl delete application coder -n argocd
   ```
+
+  The cascade also removes Coder's `EnvoyPatchPolicy` from the `envoy-internal` gateway. It set the WebSocket upgrade there
+  next to Coder's own protocol, so check afterwards that apps with WebSockets still work on the internal gateway.
 
   Then list what is left: `kubectl get all,pvc,cluster.postgresql.cnpg.io,litellmvirtualkeys -n coder`. The cascade has
   missed CNPG clusters before. Deleting leftovers, PVCs and the namespace each needs its own consent.

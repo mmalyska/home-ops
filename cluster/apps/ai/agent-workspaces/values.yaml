@@ -57,11 +57,6 @@ workspace:
         userName: agent-rosie
         userEmail: 353268997+agent-rosie@users.noreply.github.com
 
-# Subject of the Coder provisioner's Role in this namespace. Goes with Coder (.plans/drop-coder, phase 4).
-provisioner:
-  serviceAccount: coder
-  namespace: coder
-
 # Bitwarden secret IDs an ExternalSecret in this namespace may read (ValidatingAdmissionPolicy
 # agent-workspaces-externalsecret-allowlist). Anything else is refused by the API server, so a workspace
 # cannot read an arbitrary secret from the shared Bitwarden project. No BWS machine token goes into a workspace:

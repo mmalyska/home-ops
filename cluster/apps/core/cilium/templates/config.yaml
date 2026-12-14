@@ -28,6 +28,7 @@ spec:
 apiVersion: "cilium.io/v2alpha1"
 kind: CiliumLoadBalancerIPPool
 metadata:
+  # Workspace SSH (dev-workspace on .51). Named after Coder, which is gone: a rename would recreate the pool in use.
   name: "coder-pool"
 spec:
   blocks:

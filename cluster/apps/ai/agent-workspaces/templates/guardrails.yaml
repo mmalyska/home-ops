@@ -1,5 +1,5 @@
-# Limits on what the Coder provisioner can ask for in this namespace. The Role in rbac.yaml lets it create Talos
-# ServiceAccounts and ExternalSecrets, and both reach beyond the namespace: the Talos API access config accepts any
+# Limits on what may be created in this namespace, by Argo CD or anyone else. Talos ServiceAccounts and ExternalSecrets
+# reach beyond the namespace: the Talos API access config accepts any
 # role in its cluster-wide list (os:admin included), and the shared Bitwarden ClusterSecretStore has no namespace
 # restriction. Kubernetes RBAC cannot look inside a spec, so these policies do.
 #

@@ -8,9 +8,8 @@
 # Backups need two aliased volsync dependencies per workspace in Chart.yaml and two blocks below.
 workspaces:
   - name: dev-workspace
-    # Talos roles of the workspace credential default to os:reader (`talosRoles` overrides). os:admin was tried and reverted:
-    # the Coder provisioner can create a Deployment in this namespace that mounts the credential's Secret
-    # (docs/src/k8s/remote-dev-workspace.md, "Local devcontainer: Talos admin and break-glass").
+    # Talos roles of the workspace credential default to os:reader (`talosRoles` overrides). Keep it:
+    # changing Talos nodes stays on the local devcontainer (docs/src/k8s/remote-dev-workspace.md, "Local devcontainer: Talos admin and break-glass").
     home:
       size: 15Gi
     src:
@@ -24,10 +23,10 @@ workspaces:
 
 # Namespaces where the workspace ServiceAccounts may exec into pods (pods/exec), for debugging. Exec reads whatever the
 # pod holds (environment, mounted Secrets, its ServiceAccount token), and anything that can run as the workspace
-# ServiceAccount can do it, the Coder provisioner path included. So only namespaces whose pods hold app credentials alone
+# ServiceAccount can do it. So only namespaces whose pods hold app credentials alone
 # are listed; widen the list one namespace at a time after checking its pods' Secrets and their ServiceAccounts' RBAC.
 # Left out on purpose:
-#   - kube-system, argocd, external-secrets, cert-manager, cnpg, coder, identity, monitoring, tuppr, talos-backup,
+#   - kube-system, argocd, external-secrets, cert-manager, cnpg, identity, monitoring, tuppr, talos-backup,
 #     rook-ceph (the toolbox holds the Ceph admin keyring), cloudflared, cloudflare-dns, dev-workspace itself;
 #   - ai: the litellm-operator ServiceAccount can read and write Secrets in every namespace (ClusterRole);
 #   - agent-workspaces, hermes-agent: the Hermes identity, which may merge Renovate PRs, and its signing keys.
@@ -70,11 +69,6 @@ workspace:
 storage:
   storageClass: ceph-block
   volumeSnapshotClass: csi-ceph-blockpool
-
-# Subject of the Coder provisioner's Role in this namespace. Goes with Coder (.plans/drop-coder, phase 4).
-provisioner:
-  serviceAccount: coder
-  namespace: coder
 
 # Backups. `restore.enabled: false` because the claims are created by this app (existingClaim) and
 # hold live data: the chart's restore-once ReplicationDestination would restore over the volume.

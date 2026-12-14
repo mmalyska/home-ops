@@ -20,7 +20,7 @@ false-positive traps worth recording so future audits don't re-walk them.
 
 ## Port-Forward Lifecycle
 
-**In the in-cluster Coder workspace skip this section**: `kubectl port-forward` is forbidden there. Use
+**In the in-cluster dev workspace skip this section**: `kubectl port-forward` is forbidden there. Use
 `http://loki.monitoring.svc:3100` instead of `http://localhost:3100` in every command below (see
 `prometheus-portforward-session`, "Where Is the Session Running?"). The lifecycle below is for a host machine.
 

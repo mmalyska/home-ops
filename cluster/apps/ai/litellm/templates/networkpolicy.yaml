@@ -13,16 +13,13 @@ spec:
       app.kubernetes.io/managed-by: litellm-operator
   policyTypes: [Ingress]
   ingress:
-    # Clients: the Envoy gateways (litellm.<domain>), Coder workspaces (opencode),
-    # Honcho, Hermes and Lingarr, plus the operator in this namespace.
+    # Clients: the Envoy gateways (litellm.<domain>), Honcho,
+    # Hermes and Lingarr, plus the operator in this namespace.
     - from:
         - podSelector: {}
         - namespaceSelector:
             matchLabels:
               kubernetes.io/metadata.name: envoy-gateway
-        - namespaceSelector:
-            matchLabels:
-              kubernetes.io/metadata.name: coder
         - namespaceSelector:
             matchLabels:
               kubernetes.io/metadata.name: honcho

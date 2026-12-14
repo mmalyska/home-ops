@@ -145,8 +145,8 @@ rules:
     resources: [dragonflies]
     verbs: [get, list, watch]
 ---
-# Every ServiceAccount in this namespace gets the read-only role, so the template needs no per-workspace binding
-# (a ClusterRoleBinding would need cluster-wide rights for the provisioner). Only workspaces run here.
+# Every ServiceAccount in this namespace gets the read-only role, so a workspace needs no binding of its own.
+# Only workspaces run here.
 apiVersion: rbac.authorization.k8s.io/v1
 kind: ClusterRoleBinding
 metadata:
@@ -159,40 +159,3 @@ subjects:
   - apiGroup: rbac.authorization.k8s.io
     kind: Group
     name: system:serviceaccounts:{{ .Release.Namespace }}
----
-# What the Coder provisioner may do here: everything the agent-workspace template creates (the SSH Service included). Secrets are not in the
-# list: the kubelet and Talos create them. The Talos and ExternalSecret rights are the sensitive ones and are
-# bounded by the ValidatingAdmissionPolicies in guardrails.yaml, not by this Role.
-apiVersion: rbac.authorization.k8s.io/v1
-kind: Role
-metadata:
-  name: agent-workspaces-provisioner
-rules:
-  - apiGroups: [apps]
-    resources: [deployments]
-    verbs: [create, get, list, watch, update, patch, delete]
-  - apiGroups: [""]
-    resources: [persistentvolumeclaims, serviceaccounts, services]
-    verbs: [create, get, list, watch, update, patch, delete]
-  - apiGroups: [talos.dev]
-    resources: [serviceaccounts]
-    verbs: [create, get, list, watch, update, patch, delete]
-  - apiGroups: [external-secrets.io]
-    resources: [externalsecrets]
-    verbs: [create, get, list, watch, update, patch, delete]
-  - apiGroups: [volsync.backube]
-    resources: [replicationsources]
-    verbs: [create, get, list, watch, update, patch, delete]
----
-apiVersion: rbac.authorization.k8s.io/v1
-kind: RoleBinding
-metadata:
-  name: agent-workspaces-provisioner
-roleRef:
-  apiGroup: rbac.authorization.k8s.io
-  kind: Role
-  name: agent-workspaces-provisioner
-subjects:
-  - kind: ServiceAccount
-    name: {{ .Values.provisioner.serviceAccount }}
-    namespace: {{ .Values.provisioner.namespace }}
