@@ -71,7 +71,7 @@ app-template:
         main:
           image:
             repository: ghcr.io/bakito/adguardhome-sync
-            tag: v0.10.2@sha256:825786a2ff8fa70cbcb54dff7d4b7e1d40295c94175035e961ce0fc6a71441ed
+            tag: v0.10.3@sha256:7a4c1d65b513089767adffa44d9f2bc98ebcd33c2d9518510fe21d72b7d1b9ab
           args: ["run"]
           env:
             ORIGIN_URL: http://adguard-home-web-primary.adguard-home.svc.cluster.local:3000
