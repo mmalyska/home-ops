@@ -31,7 +31,7 @@ spec:
   hooks:
     pre:
       - name: alertmanager-silence
-        image: docker.io/alpine/k8s:1.37.3@sha256:13dc944ef9f90986517337e9145e0f25457a825ff2b5c285e06252542326e5aa
+        image: docker.io/alpine/k8s:1.37.4@sha256:cab28545efcaa712d0493994d01040683f625ee4db65aa43c37d8e666a65a887
         command: ["/bin/bash", "-c"]
         env:
           - name: ALERTMANAGER
@@ -53,7 +53,7 @@ spec:
             exit 0
     post:
       - name: alertmanager-unsilence
-        image: docker.io/alpine/k8s:1.37.3@sha256:13dc944ef9f90986517337e9145e0f25457a825ff2b5c285e06252542326e5aa
+        image: docker.io/alpine/k8s:1.37.4@sha256:cab28545efcaa712d0493994d01040683f625ee4db65aa43c37d8e666a65a887
         command: ["/bin/bash", "-c"]
         env:
           - name: ALERTMANAGER
@@ -122,7 +122,7 @@ spec:
           restartPolicy: Never
           containers:
             - name: resume-silence
-              image: docker.io/alpine/k8s:1.37.3@sha256:13dc944ef9f90986517337e9145e0f25457a825ff2b5c285e06252542326e5aa
+              image: docker.io/alpine/k8s:1.37.4@sha256:cab28545efcaa712d0493994d01040683f625ee4db65aa43c37d8e666a65a887
               command: ["/bin/bash", "-c"]
               env:
                 - name: ALERTMANAGER
