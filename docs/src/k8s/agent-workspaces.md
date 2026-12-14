@@ -66,7 +66,8 @@ reconsidered only if TODO sub-item 2 (context cost per call, PR #6321) shows tha
 the input tokens.
 
 - **Network.** The namespace has an ingress deny-all. `allow-ssh-from-agents` opens port 2222 of the workspace pods to the
-  pods listed in `sshClients` (values.yaml): the Hermes pod (`app=hermes-agent`) in `hermes-agent`. Nothing else reaches it.
+  pods listed in `sshClients` (values.yaml): the Hermes pod (`app=hermes-agent`) in `hermes-agent`, and the owner's
+  `dev-workspace` pod as a jump host. Nothing else reaches it.
 - **Keys.** Each workspace has its own SSH key pair. The private keys are Bitwarden items `HERMES_MAIN_WS_SSH_KEY` and
   `HERMES_WORKER_WS_SSH_KEY`. The Hermes chart copies them at every pod start to `/opt/data/ssh/hermes-main.key` and
   `/opt/data/ssh/hermes-worker.key` (mode 600), and removes the old `sandbox-devops.key`. The public half of each is that
@@ -100,8 +101,22 @@ The Hermes pod holds none of this: the tokens and signing keys exist only in the
 
 ## How you get in to fix something
 
-Only the Hermes pod can log in over SSH. From your own workspace, `kubectl -n agent-workspaces get pods` and `logs` work
-(read-only); sshd and the startup script write to the pod log. For a shell, use `kubectl exec` from the local devcontainer.
+The owner's `dev-workspace` key is authorized in both workspaces. The PC connects through `dev-workspace`, next to the
+`Host dev-workspace` entry of [Remote development workspace](remote-dev-workspace.md), "Connect":
+
+```text
+Host hermes-main hermes-worker
+    HostName mmalyska-%h-ssh.agent-workspaces.svc.cluster.local
+    User vscode
+    ProxyJump dev-workspace
+    IdentityFile ~/.ssh/<private key>
+```
+
+Then `ssh hermes-main`. The key is used from the PC and never enters `dev-workspace`, so a process there can reach the port but
+cannot log in. Port forwarding is off in these workspaces, so VS Code Remote-SSH does not work with them. Without
+`dev-workspace`, use `kubectl exec` from the local devcontainer. `kubectl -n agent-workspaces logs` shows sshd and the startup
+script.
+
 Hermes and you share the `vscode` user and the home volume.
 
 ## Guardrails

@@ -37,17 +37,21 @@ workspace:
         cpu: 100m
   workspaces:
     - name: mmalyska-hermes-main
-      # Public half of HERMES_MAIN_WS_SSH_KEY.
       authorizedKeys:
+        # Public half of HERMES_MAIN_WS_SSH_KEY.
         - ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAICrwhEp6LtZoUJRe9vVUoW7aUJYL95TKBAklCr2PEf/r
+        # The owner, the same key as for dev-workspace.
+        - ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIDecctibuxzTFzeaA2hAkquGKkRHLbPuaCFdWSSaZX4K
       git:
         configure: true
         userName: rudi-the-brain
         userEmail: 353279528+rudi-the-brain@users.noreply.github.com
     - name: mmalyska-hermes-worker
-      # Public half of HERMES_WORKER_WS_SSH_KEY.
       authorizedKeys:
+        # Public half of HERMES_WORKER_WS_SSH_KEY.
         - ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAII9NOI/K+wxr8cII/UIv1hD4b9JX2NxUSMHiA/V2iYYM
+        # The owner, the same key as for dev-workspace.
+        - ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIDecctibuxzTFzeaA2hAkquGKkRHLbPuaCFdWSSaZX4K
       git:
         configure: true
         userName: agent-rosie
@@ -83,3 +87,8 @@ sshClients:
   - namespace: hermes-agent
     podLabels:
       app: hermes-agent
+  # The owner, whose PC jumps through dev-workspace (ssh ProxyJump). The private key stays on the PC, so nothing that runs in
+  # dev-workspace can log in by itself.
+  - namespace: dev-workspace
+    podLabels:
+      app.kubernetes.io/name: dev-workspace

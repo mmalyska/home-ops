@@ -76,7 +76,7 @@ Start after `dev-workspace` has run on the chart for a few days.
       workspaces restart, their image moves to the current digest, and Hermes has no terminal for a few minutes. Merge
       while no Hermes task runs. Rollback: plan.md.
 - [ ] **3.3 Owner merges** once the live `agent-workspaces` Application carries the annotation of 1.4.
-- [ ] **3.4 Checks.** Hermes runs a command in each workspace with no host key warning, and a signed commit verifies. The
+- [ ] **3.4 Checks.** The owner logs in from the PC with `ProxyJump dev-workspace`. Hermes runs a command in each workspace with no host key warning, and a signed commit verifies. The
       PVCs have the same volume names as before. The next run of all four ReplicationSources succeeds and extends the old
       repositories. No `CODER_AGENT_TOKEN` and no field manager
       `HashiCorp` is left on any object; otherwise the fallback in plan D5, for Deployments only (never delete a PVC).
