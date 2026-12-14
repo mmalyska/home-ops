@@ -71,11 +71,11 @@ Start after `dev-workspace` has run on the chart for a few days.
       `Prune=false,Delete=false`), ServiceAccounts, ExternalSecrets (`-env`, `-signing`, `-home-restic`, `-src-restic`) and
       ReplicationSources with the same restic repository path. Take the parameters from the live objects, not from the
       template defaults. Secret references must be in the allowlist. Keep the provisioner Role (D9).
-- [ ] **3.2 PR.** Before opening: `argocd app diff agent-workspaces --revision <branch>` shows the two Deployments
+- [x] **3.2 PR.** Before opening: `argocd app diff agent-workspaces --revision <branch>` shows the two Deployments
       changed, and only labels and annotations on the PVCs, Services, ExternalSecrets and ReplicationSources. Impact: both
       workspaces restart, their image moves to the current digest, and Hermes has no terminal for a few minutes. Merge
       while no Hermes task runs. Rollback: plan.md.
-- [ ] **3.3 Owner merges** once the live `agent-workspaces` Application carries the annotation of 1.4.
+- [x] **3.3 Owner merges** once the live `agent-workspaces` Application carries the annotation of 1.4.
 - [ ] **3.4 Checks.** The owner logs in from the PC with `ProxyJump dev-workspace`. Hermes runs a command in each workspace with no host key warning, and a signed commit verifies. The
       PVCs have the same volume names as before. The next run of all four ReplicationSources succeeds and extends the old
       repositories. No `CODER_AGENT_TOKEN` and no field manager

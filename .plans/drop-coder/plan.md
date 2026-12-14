@@ -4,8 +4,8 @@ owner: repository owner
 profile: STANDARD
 topology: SOLO
 base_sha: 2e3280388fc2671a90f1ae9c475dd63b8c737b79
-branch: feat/agent-workspaces-gitops
-worktree: .worktrees/feat/agent-workspaces-gitops
+branch: docs/drop-coder-progress
+worktree: .worktrees/docs/drop-coder-progress
 pr: "#6696, #6712, #6713, #6715"
 started: 2026-12-11
 updated: 2026-12-14
@@ -166,3 +166,7 @@ phase 3 adds the same annotation.
 - 2026-12-14: phase 3 prepared. The CPU request drops from the live 500m to 100m, which the Coder template already had but the
   running workspaces never got. The owner's key is authorized in both Hermes
   workspaces (owner, 2026-12-14); the PC reaches them with `ProxyJump dev-workspace`, so no key is stored in a pod.
+- 2026-12-14: phase 3 merged (#6715). Both Hermes workspaces restarted once and Argo CD owns all 22 objects; the PVCs kept
+  their volumes, and no `CODER_AGENT_TOKEN` or manager `HashiCorp` is left. Hermes logs in to both with its own keys and made
+  commits (reported by the owner). The owner logs in to both through `dev-workspace` with the owner's key. Nothing inside
+  `dev-workspace` can log in by itself. Open in 3.4: the first backups on the new setup.
