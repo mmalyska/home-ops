@@ -120,7 +120,7 @@ phase 3 adds the same annotation.
 
 - 2026-12-11: public key given (task 2.1).
 - 2026-12-14: SSH from the Trusted VLAN only, no VPN for now (D1).
-- Proposed, not yet confirmed by the owner: 192.168.48.51, and `coder-pool` keeps its name; auto-sync with merge as the
+- 2026-12-14, confirmed: auto-sync with merge as the
   restart gate, and Hermes merges no workspace image bump (D8); the web terminal, the dashboard and UI start/stop are
   given up (`replicas: 0` in git, `ssh -L`); the `sandbox` template and the `opencode` LiteLLM key go with Coder.
 
