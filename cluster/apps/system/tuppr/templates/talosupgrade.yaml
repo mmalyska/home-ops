@@ -10,7 +10,7 @@ metadata:
 spec:
   talos:
     # renovate: datasource=github-releases depName=siderolabs/talos
-    version: v1.14.7
+    version: v1.14.8
   policy:
     waitForVolumeDetach: true
     timeout: 30m
