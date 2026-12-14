@@ -171,7 +171,7 @@ This is the single source of truth for addresses on VLAN 48. **Update it in the 
 | `.2`–`.5` | Nodes (static in `provision/talos/patches/node/`) |
 | `.6`–`.19` | Unused |
 | `.20`–`.50` | Cilium LoadBalancer pool `pool` |
-| `.51`–`.59` | Cilium LoadBalancer pool `coder-pool` (Coder workspace SSH services) |
+| `.51`–`.59` | Cilium LoadBalancer pool `coder-pool` (workspace SSH services) |
 | `.60`–`.69` | Static addresses for pods with a Multus macvlan `net1` interface. **Outside every LB pool**; not known to Cilium, so a clash is silent |
 | `.70`–`.253` | Unused |
 | `.254` | UCG-Max, VLAN 48 gateway (also the nodes' NTP source and DNS resolver) |
@@ -200,7 +200,7 @@ Cilium LB IPAM (`cluster/apps/core/cilium/templates/config.yaml`) has two pools 
 | `192.168.48.30` | anytype any-sync services, shared |
 | `192.168.48.31` | AdGuard Home replica (DNS, live; IPv6 `fd80:c04a:5687:48::31`) |
 | `192.168.48.32` | `alloy-talos-logs` (monitoring: Talos service and kernel log receiver, UDP 5180-5184) |
-| `192.168.48.51` | Coder workspace SSH service (devops); `.52`–`.55` free since 2026-10-21 |
+| `192.168.48.51` | `dev-workspace` SSH (TCP 22), from the Trusted VLAN only; `.52`–`.59` free |
 | `192.168.48.60` | Reserved: Home Assistant (macvlan `net1`) |
 | `192.168.48.61` | Matter server (macvlan `net1`, live) |
 | `192.168.48.62` | Music Assistant (macvlan `net1`, live) |

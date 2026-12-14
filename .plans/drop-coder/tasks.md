@@ -29,18 +29,18 @@ change state, Argo CD syncs and live deletes are the owner's actions, each with 
       `app-config.yaml` key set `argocd.argoproj.io/client-side-apply-migration-manager` on the Application, next to the
       existing `syncWave` annotation. Set it to `HashiCorp` for `dev-workspace` and `agent-workspaces`. Every other
       Application must render unchanged.
-- [ ] **1.5 PR.** Impact: the two Applications get an annotation. No workload changes: nothing they manage today is owned
+- [x] **1.5 PR.** Impact: the two Applications get an annotation. No workload changes: nothing they manage today is owned
       by `HashiCorp`, and no app uses the chart. Rollback: revert. After the merge, check that both live Applications
       carry the annotation; phases 2 and 3 must not merge without it.
 
 ## Phase 2: dev-workspace (PR 2, restarts the owner's workspace)
 
-- [ ] **2.1 Values.** In `cluster/apps/system/dev-workspace/`, add the chart dependency and the workspace: the image from
+- [x] **2.1 Values.** In `cluster/apps/system/dev-workspace/`, add the chart dependency and the workspace: the image from
       `main.tf`, `authorizedKeys`
       (`ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIDecctibuxzTFzeaA2hAkquGKkRHLbPuaCFdWSSaZX4K`), and the LoadBalancer on
       192.168.48.51 (check that it is still free) with the settings of plan D1. Keep the ingress deny-all and add the
       CiliumNetworkPolicy. Keep the provisioner Role (D9). Update the comments that name Coder.
-- [ ] **2.2 Renovate and Hermes, same PR** (plan D8). Split the `dev-workstation` image into its own PRs for
+- [x] **2.2 Renovate and Hermes, same PR** (plan D8). Split the `dev-workstation` image into its own PRs for
       `dev-workspace` and for `agent-workspaces`. Check that Renovate detects the image in the new `values.yaml`. In
       `.agents/policy/hermes-merge-policy.md`, remove the digest-only exception for the Coder templates and add
       `dev-workspace` to the denylist (`agent-workspaces` is already there). Update the line about it in the Hermes README.

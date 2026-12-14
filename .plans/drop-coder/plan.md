@@ -4,9 +4,9 @@ owner: repository owner
 profile: STANDARD
 topology: SOLO
 base_sha: 2e3280388fc2671a90f1ae9c475dd63b8c737b79
-branch: feat/workspace-chart
-worktree: .worktrees/feat/workspace-chart
-pr: "#6696, #6712"
+branch: feat/dev-workspace-ssh
+worktree: .worktrees/feat/dev-workspace-ssh
+pr: "#6696, #6712, #6713"
 started: 2026-12-11
 updated: 2026-12-14
 ---
@@ -156,3 +156,5 @@ phase 3 adds the same annotation.
   chart sets `enableServiceLinks: false`, so Service variables stay out of SSH sessions, and leaves out a TCP probe.
   For phase 3: both the image and the template in git differ from the live Hermes Deployments, and `hermes-main` runs with
   its ServiceAccount token mounted (`kubernetesAccess: true`).
+- 2026-12-14: phase 1 merged (#6712); both Applications carry the annotation. Phase 2 prepared. The Renovate split is written
+  but not simulated: check that the next `dev-workstation` bump opens a PR of its own for `dev-workspace`.

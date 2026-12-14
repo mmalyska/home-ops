@@ -1,27 +1,32 @@
 # Remote development workspace
 
-An always-on development environment on the cluster, run by Coder. It is for working on `home-ops` and the owner's other
-repositories from anywhere on the LAN or VPN. It does not replace the local devcontainer, which stays the place for Talos
+An always-on development environment on the cluster, reached over SSH. It is for working on `home-ops` and the owner's other
+repositories from the Trusted VLAN. It does not replace the local devcontainer, which stays the place for Talos
 admin work and the break-glass environment (see [Local devcontainer](#local-devcontainer-talos-admin-and-break-glass)).
-Plan: `.archive/.plans/remote-dev-workspace/`.
+It ran on Coder until phase 2 of `.plans/drop-coder/`.
 
-| Part                           | Where                                                                                |
-| ------------------------------ | ------------------------------------------------------------------------------------ |
-| Image `dev-workstation`        | Built in `mmalyska/containers`, pinned by digest in the template `main.tf`           |
-| Coder template `dev-workspace` | `cluster/apps/ai/coder/workspace-template-dev-workspace/`                            |
-| Namespace, PVCs, backups, RBAC | `cluster/apps/system/dev-workspace`, see [Dev workspace namespace](dev-workspace.md) |
+| Part                                 | Where                                                                                |
+| ------------------------------------ | ------------------------------------------------------------------------------------ |
+| Image `dev-workstation`              | Built in `mmalyska/containers`, pinned by digest in the app's `values.yaml`          |
+| Pod, startup script, sshd settings   | `charts/workspace`                                                                   |
+| Workspace entry, PVCs, backups, RBAC | `cluster/apps/system/dev-workspace`, see [Dev workspace namespace](dev-workspace.md) |
 
 ## Connect
 
-Access is through the Coder agent only. There is no sshd and no LoadBalancer IP, and Coder stays on the internal gateway
-(LAN and VPN).
+SSH with the owner's key, from the Trusted VLAN only. Other VLANs, VPN clients and pods in the cluster are refused. Put this
+in `~/.ssh/config`:
 
-```sh
-coder login https://coder.<private-domain>
-coder config-ssh        # adds a Host entry per workspace to ~/.ssh/config
+```text
+Host dev-workspace
+    HostName 192.168.48.51
+    User vscode
+    IdentityFile ~/.ssh/<private key>
 ```
 
-Then use VS Code Remote-SSH or the Coder extension, or `coder ssh <owner>/<workspace>`.
+Then `ssh dev-workspace`, or **Remote-SSH: Connect to Host…** in VS Code. Forward a port with `ssh -L`. The host key is on the
+home volume, so it stays the same after a restart. Agent forwarding is off: a forwarded agent would hide the signing key.
+
+To allow another network or key, change `sourceRanges` or `authorizedKeys` in `values.yaml`. A changed key restarts the pod.
 
 ## What you get
 
@@ -33,12 +38,12 @@ Then use VS Code Remote-SSH or the Coder extension, or `coder ssh <owner>/<works
 - Commits are SSH-signed with a dedicated workspace key.
 - Resources: 3 Gi memory, 2 CPU limit (starting values, to be tuned after about two weeks of use).
 
-| Path           | Storage                      | Backup    | After a restart            |
-| -------------- | ---------------------------- | --------- | -------------------------- |
+| Path           | Storage                       | Backup    | After a restart            |
+| -------------- | ----------------------------- | --------- | -------------------------- |
 | `/home/vscode` | PVC `<workspace>-home`, 15 Gi | Every 6 h | Kept (logins, mise tools)  |
-| `/workspaces`  | PVC `<workspace>-src`, 30 Gi | Daily     | Kept                       |
-| `/cache`       | `emptyDir`, 20 Gi limit      | None      | Empty (rebuildable caches) |
-| `/tmp`         | `emptyDir`, 5 Gi limit       | None      | Empty                      |
+| `/workspaces`  | PVC `<workspace>-src`, 30 Gi  | Daily     | Kept                       |
+| `/cache`       | `emptyDir`, 20 Gi limit       | None      | Empty (rebuildable caches) |
+| `/tmp`         | `emptyDir`, 5 Gi limit        | None      | Empty                      |
 
 Commit and push work you care about: the source volume is backed up once a day. Claude and Codex logins live on the home volume
 and are in its backup (accepted); every other credential is delivered by environment or memory and never written to a volume.
@@ -65,15 +70,14 @@ Names only; values live in the dev BWS project and nothing here names the projec
 | Name                                 | Delivered by                                                                     |
 | ------------------------------------ | -------------------------------------------------------------------------------- |
 | `BWS_ACCESS_TOKEN`, `BWS_PROJECT_ID` | Kubernetes Secret `dev-workspace-bws` (ExternalSecret), as environment variables |
-| `GITHUB_TOKEN`, `TERRAFORM_TOKEN`    | Loaded by `.envrc` from the BWS project through direnv                           |
+| `GITHUB_TOKEN`, `TERRAFORM_TOKEN`    | Exported from the BWS project at pod start; `.envrc` loads them too              |
 | `ARGOCD_AUTH_TOKEN`, `ARGOCD_SERVER` | Same; see the Argo CD account in [Dev workspace namespace](dev-workspace.md)     |
 | `SSH_SIGNING_KEY`                    | Read at start into a memory volume and an in-pod `ssh-agent`, then deleted       |
 
 If commits fail with `Couldn't get agent socket?` or `Couldn't find key in agent?`, check the agent with
 `ssh-add -l`: exit code 2 means nothing answers on `/run/signing/agent.sock`, 1 means the agent runs without the key.
 `/run/signing` is a memory `emptyDir`, so it survives a container restart (an OOM kill on 2026-11-25, for example) while the
-agent does not. The startup script replaces a socket that does not answer and reloads the key; a template from before this
-check kept the dead socket. To recover without a restart, run in a terminal (it reads the key from BWS, so it is the
+agent does not. The startup script replaces a socket that does not answer and reloads the key. To recover without a restart, run in a terminal (it reads the key from BWS, so it is the
 owner's action; the key goes through the memory volume and is deleted at once):
 
 ```sh
@@ -90,8 +94,8 @@ owner's action; the key goes through the memory volume and is deleted at once):
   "Boundaries"), and each exec needs the owner's consent. Debugging elsewhere (the Ceph toolbox, `kube-system`) stays on
   the local devcontainer. `kubectl` uses the in-cluster configuration and no kubeconfig exists.
 - **Talos**: `os:reader` only, for good. The config has no nodes list, so pass `--nodes`. Mutating Talos work (`apply-config`,
-  `upgrade`) stays on the local devcontainer. A wider role in this pod would also be reachable through the Coder provisioner,
-  which can create a Deployment here that mounts the credential's Secret.
+  `upgrade`) stays on the local devcontainer. Until Coder is removed, its provisioner can create a Deployment here
+  that mounts the credential's Secret, so a wider role would reach further than this pod.
 - **Argo CD**: read everything; hard refresh; sync and stop a sync (`terminate-op`) on every application except the
   exclusions in `dev-workspace.md` (Argo CD, bootstrap, access control, storage operators, the workspaces). Prune, replace
   and force are the owner's action.
@@ -106,7 +110,7 @@ cluster (decided 2026-12-09; history in `.archive/TODO.md`, "Moved 2026-12-09").
 
 **Runs only there:** `task talos:generate`, `talos:apply` (and `apply:restart`, `apply:reinstall`), `talos:upgrade`,
 `talos:upgrade:k8s`, `talos:shutdown`, `talos:pki-parity`, and any recovery while the cluster is unhealthy (Ceph, CoreDNS,
-Argo CD or the Coder database down, when the Coder workspace may be down too). Routine Talos upgrades are run by tuppr in the
+Argo CD down, when the workspace may be down too). Routine Talos upgrades are run by tuppr in the
 cluster ([tuppr](tuppr.md)); the devcontainer is for the rest.
 
 **Why not a pod in the cluster.** An admin pod was planned in its own namespace and dropped:
@@ -133,6 +137,12 @@ before each planned Talos change, run `task talos:diff` and `task talos:version`
 
 ## Operating it
 
-Template and workspace changes follow the `coder-workspace-template-deploy` skill. Pushing a template starts nothing;
-creating, restarting or updating a workspace and every Argo CD sync or `terminate-op` need the owner's consent. Deleting a
-workspace or a template version does not delete the volumes.
+- **A merge is the restart.** Argo CD syncs automatically, and any change to the pod (image, key, settings, startup script)
+  restarts it and ends every session. Renovate opens a separate PR for this workspace's image; merge it when nothing runs.
+- **Stop and start:** `replicas: 0` or `1` in the workspace entry.
+- **Rotated secrets** are read once at pod start, so they need a restart too.
+- **No login possible:** read the pod log (`kubectl logs -n dev-workspace deploy/ws-dev-workspace`); sshd and the startup script
+  write there. Revert the last change on GitHub, which needs no access to the workspace.
+- Every variable of the pod reaches an SSH session through `~/.ssh/environment`, a link to a file on the memory volume.
+- Removing the workspace entry does not delete the volumes.
+- The startup script is tested with `bash .github/tests/workspace-chart.sh`.
