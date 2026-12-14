@@ -46,8 +46,9 @@ has never used a workspace outside the home network, and UniFi already provides 
 
 ## Decisions
 
-- **D1 Access is SSH.** For `dev-workspace`: sshd from the image, as `vscode` on 2222, key login only. A LoadBalancer
-  Service on 192.168.48.51 (taken from `coder-pool`, port 22 → 2222) accepts only clients outside the cluster on the Trusted VLAN (owner, 2026-12-14), in two layers:
+- **D1 Access to `dev-workspace` is SSH from the Trusted VLAN only** (owner, 2026-12-14). sshd from the image runs as
+  `vscode` on 2222, key login only, behind a LoadBalancer Service on 192.168.48.51 (from `coder-pool`, port 22 → 2222).
+  Two layers limit who can connect:
   - `loadBalancerSourceRanges: [192.168.10.0/24]` on the Service. Cilium checks it on the node that receives the packet,
     before SNAT, so it sees the real client address. `allocateLoadBalancerNodePorts: false`, because the range does not
     cover NodePorts (`bpf-lb-source-range-all-types=false`).
@@ -55,62 +56,76 @@ has never used a workspace outside the home network, and UniFi already provides 
     otherwise use the ClusterIP or pod IP. It cannot filter by subnet: Cilium runs in SNAT mode here, so the pod may see a
     node address.
 
-  UniFi VPN clients have their own subnet and are refused until it is added to the range (open question). The authorized
-  key is the owner's `ssh-ed25519 …ZX4K` (full public key in task 2.1). VS Code
-  connects with Remote-SSH. Unlike the agent workspaces, `AllowTcpForwarding local` is on, because Remote-SSH and `ssh -L`
-  need it. The agent workspaces keep their ClusterIP Services and Service names, so Hermes' `TERMINAL_SSH_HOST` stays
-  valid.
+  VPN clients are refused for now; adding their subnet to the range is a one-line change. The documented UniFi policy
+  matrix already allows Trusted to reach the cluster VLAN. VS Code connects with Remote-SSH, which needs
+  `AllowTcpForwarding local` (as does `ssh -L`).
 
-- **D2 One shared local chart.** `charts/workspace/` renders one workspace: Deployment, SSH Service, sshd config and the
-  startup script. `system/dev-workspace` and `ai/agent-workspaces` use it as a dependency, one alias per workspace or
-  through a `range` (task 1.1 decides which, after a test render). The startup logic of both templates moves into the
-  chart as a script in a ConfigMap.
-- **D3 Keep names, adopt in place.** Every object keeps its live name, labels used by selectors (Deployment selectors are
-  immutable) and PVC spec. Argo CD then adopts the live objects instead of creating new ones. Restic repository paths stay
-  the same, so the backup history continues.
-- **D4 Leave Coder without a Terraform destroy.** Once Argo CD owns a workspace's objects, remove the workspace from Coder
-  with `coder delete --orphan`, which skips the destroy. Never a plain `coder delete`: for the agent workspaces it deletes
-  the PVCs.
-- **D5 Secrets for SSH sessions stay off disk.** sshd gives a login a fresh environment. The BWS variables and the pod
-  variables (`TALOSCONFIG`, `SSH_AUTH_SOCK`, `KUBERNETES_SERVICE_*`, `REMOTE_WORKSPACE`, `ARGOCD_OPTS`, `KUBECACHEDIR`)
-  are written to an environment file on a memory `emptyDir`, and `~/.ssh/environment` links to it
-  (`PermitUserEnvironment`). The agent-workspace template wrote this file to `/cache` (disk); the chart moves it to
-  memory for every workspace.
-- **D6 A restart happens on merge, so merging is the gate.** With the Deployment in GitOps, a merge that changes the pod
-  template restarts the pod. This replaces `coder update`. Workspace image bumps never automerge (Renovate rule), and
-  every PR that touches the chart states "restarts workspace X". Auto-sync stays on. The Hermes merge policy must not let
-  Hermes merge a bump that restarts its own workspace without the owner (task 3.3).
-- **D7 Guardrails.** The provisioner Roles in both namespaces go with Coder. The ValidatingAdmissionPolicies in
-  `agent-workspaces` (Talos reader only, ExternalSecret allowlist) stay as defence in depth: they cost nothing and still
-  apply to GitOps objects.
-- **D8 Removing Coder deletes its data on purpose.** The appsets use `preserveResourcesOnDeletion: false`. Removing the
-  `ai/coder` app deletes the CNPG cluster and its PVCs. Before that, take one last on-demand CNPG backup to S3 and keep
-  it for the retention period. This is a DESTRUCTIVE action and needs consent.
+- **D2 Hermes access does not change.** The agent workspaces keep their ClusterIP Services, Service names and
+  NetworkPolicy, and TCP forwarding stays off. Hermes' `TERMINAL_SSH_HOST` stays valid.
+- **D3 One shared local chart.** `charts/workspace/` takes a `workspaces` list and renders the pod, the SSH Service and
+  the startup script of each entry. `dev-workspace` and `agent-workspaces` depend on it. Image references live in the
+  apps' `values.yaml`, because Renovate ignores `charts/**`.
+- **D4 Keep names, adopt in place.** Every object keeps its live name, Deployment selector (immutable) and PVC spec, so
+  Argo CD adopts the live objects. Restic repository paths stay the same, so the backup history continues.
+- **D5 Recreate each Deployment once after adoption.** The live Deployments belong to the field manager `HashiCorp`.
+  Server-side apply does not remove what another manager owns, so the old `CODER_AGENT_TOKEN` variable would stay in the
+  pod, and Argo CD would still show the app as Synced. After the first sync the owner deletes the Deployment and
+  self-heal creates it clean. It holds no data. The cost is a second short restart.
+- **D6 Leave Coder without a Terraform destroy.** Once Argo CD owns a workspace's objects, the owner removes it from
+  Coder with `coder delete --orphan`, which skips the destroy. Never a plain `coder delete`: for the agent workspaces it
+  deletes the PVCs.
+- **D7 SSH sessions get the pod's environment, off disk.** sshd gives a login a fresh environment, so the startup script
+  writes the variables to a file on a memory `emptyDir` and `~/.ssh/environment` links to it (`PermitUserEnvironment`).
+  It writes every pod variable except the ones a login sets itself (`HOME`, `PATH`, `PWD`, `OLDPWD`, `SHLVL`, `HOSTNAME`)
+  and multi-line values, not a fixed list. A list would miss the image's own variables (`XDG_CACHE_HOME`, `GOMODCACHE`,
+  `npm_config_cache`, `TF_PLUGIN_CACHE_DIR`, `MISE_SHARED_INSTALL_DIRS`), and the caches would fill the home volume again.
+  `PATH` is not needed: the tools resolve from `/usr/local/bin` (checked 2026-12-14).
+- **D8 Merging is the restart gate.** A merge that changes the pod template restarts that pod, which replaces
+  `coder update`. Auto-sync stays on. Every such PR states "restarts workspace X". Two things must hold:
+  - Renovate opens separate PRs for `dev-workspace` and for `agent-workspaces`. Today one PR bumps the image in both
+    templates, the devcontainer and CI, so a single merge would restart all three workspaces.
+  - Hermes merges no workspace image bump. Its policy allows digest-only bumps of the Coder templates, because such a
+    merge restarts nothing today. That exception goes. Renovate itself automerges nothing in this repository.
+- **D9 Coder keeps its rights until phase 4.** The provisioner Roles in both namespaces stay until every workspace has
+  left Coder, so phases 2 and 3 can be rolled back. The ValidatingAdmissionPolicies in `agent-workspaces` stay for good.
+- **D10 Removing Coder is a merge plus live deletes.** The apps have `prune: false` and the ApplicationSets use
+  `create-update`, so merging a deletion removes nothing from the cluster. The owner deletes the leftover Roles, the
+  `coder` Application, and then whatever the cascade leaves behind. Deleting the CNPG cluster and its PVCs is DESTRUCTIVE.
+- **D11 The last nightly database backup is enough.** Backups run daily at 02:00, so no manual one is needed. The 7-day
+  retention is enforced from inside the cluster and stops with it: the last files stay in S3 until the owner deletes them.
 
 ## Risks
 
-- Adoption fails on an immutable field (Deployment selector, PVC spec). The sync then errors and the live object stays as
-  it is. Mitigation: `argocd app diff` before every merge; it must show only the expected changes.
-- sshd as the main process: `ssh-agent` and the bootstrap run as background children. If sshd exits, the pod restarts,
-  which is acceptable.
-- The `cilium-observability-egress` plan (tasks 3.x) lists the `coder` namespace. Update it when this plan ships.
+- **Lockout.** If sshd does not start after phase 2, `dev-workspace` has no other way in. Mitigation: task 1.3 runs the
+  startup script for real before any deploy, and the revert can be merged from the GitHub web UI.
+- **Adoption fails** on an immutable field. The sync errors and the live object stays as it is. Mitigation: `argocd app
+diff` before each merge. The diff does not show leftover fields of another manager (D5).
+- **The network policy sees a node identity** instead of `world` when the packet arrives on another node. Mitigation: the
+  policy admits both, and task 2.5 tests both paths.
+- **Hermes image jump.** The live Hermes workspaces run an older image digest than the template in git, so phase 3 also
+  updates their image.
 
 ## Rollback
 
-Until phase 4 the Coder app, its database and the templates stay in place. To go back, revert the chart PR, then
-`coder create` the workspace again with the same parameters. It references the same PVC names, which survive because of
-`Prune=false,Delete=false` (D3).
+- **Phase 2 or 3, before the Coder record is orphaned:** revert the PR, then `coder restart <workspace>`, which applies
+  the template over the Deployment. The new Service and policy stay (no prune) and are deleted by hand.
+- **After `--orphan`:** fix forward. `coder create` would fail on the existing Deployment and, for the agent workspaces,
+  on the existing PVCs. So orphan only after every check has passed.
+- **Phase 4:** before the live deletes, revert the PR. After them, reinstall Coder from git and restore the database from S3.
 
-## Owner answers (2026-12-11)
+The PVCs of `dev-workspace` are protected today (`Prune=false,Delete=false`). Those of the agent workspaces are not until
+phase 3 adds the same annotation.
 
-- Public key given (D1). Port 2222 was first open from anywhere; changed on 2026-12-14 to the Trusted VLAN only (D1).
-- Open: the UniFi VPN subnet, if SSH over the VPN is wanted.
-- Taken as recommended, open to change before the PR that applies each one: 192.168.48.51 and `coder-pool` keeps its name
-  with a comment (task 4.3); auto-sync stays on and a merge is the restart gate (D6); Hermes merges no workspace image
-  bump, its own or `dev-workspace`'s (task 3.3); the last Coder database backup follows the 7-day CNPG retention (D8);
-  the web terminal, the dashboard and UI start/stop are given up (`replicas: 0` in git, `ssh -L`); the `sandbox` template
-  and the `opencode` LiteLLM key go with Coder (task 4.5).
+## Owner answers
+
+- 2026-12-11: public key given (task 2.1).
+- 2026-12-14: SSH from the Trusted VLAN only, no VPN for now (D1).
+- Proposed, not yet confirmed by the owner: 192.168.48.51, and `coder-pool` keeps its name; auto-sync with merge as the
+  restart gate, and Hermes merges no workspace image bump (D8); the web terminal, the dashboard and UI start/stop are
+  given up (`replicas: 0` in git, `ssh -L`); the `sandbox` template and the `opencode` LiteLLM key go with Coder.
 
 ## Progress
 
 - 2026-12-11: plan drafted. Owner answers recorded. Checked: `coder` CLI 2.40.0 has `delete --orphan`.
+- 2026-12-14: groomed against the repository and the live cluster. Corrected: session environment (D7), leftover fields
+  after adoption (D5), separate Renovate PRs (D8), app removal without prune (D10), backup retention (D11), rollback.

@@ -4,110 +4,127 @@ Rules for every task: work in a linked worktree; no secret values, private domai
 except the existing `#gitleaks:allow` reference lines; render before committing (`helm template`, `task lint:manifests --
 <app>`); report each check as PASS, FAIL, NOT RUN (reason) or N/A. Merging a PR that touches `cluster/apps/**` deploys
 through Argo CD and needs the owner's fresh consent with the impact statement in the task. Coder CLI commands that
-change state, Argo CD syncs and CNPG backups are the owner's actions, each with its own consent. Read-only checks
+change state, Argo CD syncs and live deletes are the owner's actions, each with its own consent. Read-only checks
 (`kubectl get`, `argocd app diff`) are allowed.
 
 ## Phase 1: the shared chart (PR 1, no deploy)
 
-- [ ] **1.1 Write `charts/workspace/`.** Port from `cluster/apps/ai/coder/workspace-template-dev-workspace/main.tf` and
-      `.../workspace-template-agent-workspace/main.tf`: the pod spec (security context, resources, volumes, Talos and
-      signing mounts), the BWS env loader, the startup script (skel copy, ssh-agent and signing key from BWS or from a
-      mounted Secret, git config) and `bootstrap.sh`, run in the background. Then `exec /usr/sbin/sshd -D -e -f <config>`.
-      Values: name, labels and selector (default to today's), image, arch, resources, PVC names, `bwsSecret` or
-      `envSecret`/`signingSecret`, `kubernetesAccess`, `talosAccess`, `authorizedKeys`, `sshd.allowTcpForwarding`,
-      `service.type`/`loadBalancerIP`, extra env. Environment file on a memory `emptyDir` (plan D5).
-      Done when: `helm template` renders a dev-workspace and an agent-workspace that match the live Deployments
-      (`kubectl get deploy -o yaml`) except the Coder agent command and env, `CODER_AGENT_TOKEN` and the
-      `managed-by` label, with the selector unchanged.
-- [ ] **1.2 Test locally.** A shell test in `.github/tests/` renders both shapes and checks: the selector, no secret in
-      the env file path outside the memory volume, `PermitUserEnvironment yes`, `PasswordAuthentication no`, and
-      forwarding on only where asked.
-- [ ] **1.3 PR.** Impact: none (a chart that no app uses yet). Rollback: revert.
+- [ ] **1.1 Write `charts/workspace/`.** Port from `cluster/apps/ai/coder/workspace-template-dev-workspace/` (`main.tf`,
+      `bootstrap.sh`) and `.../workspace-template-agent-workspace/main.tf`: the pod spec, the BWS env loader, and one
+      startup script in a ConfigMap. The script copies skel, loads the signing key into the ssh-agent (from BWS or a mounted
+      Secret), writes the git config, writes the session environment to a memory `emptyDir` (plan D7), starts
+      `bootstrap.sh` in the background where enabled, and ends with `exec /usr/sbin/sshd -D -e -f <config>`.
+      Values per workspace: name, namespace labels, image, arch, resources, claims, secrets, Kubernetes and Talos access,
+      git identity, `authorizedKeys`, `allowTcpForwarding`, Service type, IP, source ranges, replicas. A checksum
+      annotation on the pod template covers the ConfigMap: without it a script change restarts nothing.
+      Done when: `helm template` renders both workspace types, and the result differs from the live Deployments only in the
+      command, the Coder variables, the checksum, the script and environment volumes, the `managed-by` label and the image.
+- [ ] **1.2 Render test.** A script in `.github/tests/` checks for both types: the selector equals the live one, password
+      login is off, forwarding is on only where asked, the environment file is on the memory volume, and the source ranges
+      and `allocateLoadBalancerNodePorts: false` are set on a LoadBalancer Service.
+- [ ] **1.3 Run the startup script for real** in the `dev-workstation` image as uid 1000, with sshd on localhost, a
+      throwaway key and dummy secrets. Check: login works, a second start reuses the host key, the variables of D7 arrive
+      in `ssh <host> env`, `sftp` works, no secret is on a disk path, and no zombie processes pile up under sshd.
+- [ ] **1.4 PR.** Impact: none (no app uses the chart). Rollback: revert.
 
-## Phase 2: dev-workspace (PR 2, restarts the owner's workspace)
+## Phase 2: dev-workspace (PR 2, restarts the owner's workspace twice)
 
-- [ ] **2.1 Values.** In `cluster/apps/system/dev-workspace/`, add the chart dependency and one workspace entry: image
-      moved from `main.tf`, `authorizedKeys`
-      (`ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIDecctibuxzTFzeaA2hAkquGKkRHLbPuaCFdWSSaZX4K`), `service.type: LoadBalancer` with
-      192.168.48.51 (check live first that it is still free), `allowTcpForwarding: local`. Replace the ingress deny-all
-      with deny-all plus the CiliumNetworkPolicy of plan D1, and set `loadBalancerSourceRanges` (192.168.10.0/24, plus
-      the VPN subnet if the owner gives it) and `allocateLoadBalancerNodePorts: false` on the Service. Remove the
-      `dev-workspace-provisioner` Role and RoleBinding and the `provisioner` values. Update the comments that name Coder.
-      Done when: `argocd app diff system/dev-workspace` (after the PR branch is pushed, read-only) shows an update of
-      Deployment `ws-dev-workspace` (command, env, label), a new Service and NetworkPolicy, and the removed Role, and
-      nothing else.
-- [ ] **2.2 Access check, after the merge.** SSH to 192.168.48.51 works from the Trusted VLAN, and over the VPN only if
-      its subnet is listed. It is refused from another VLAN and from a pod in the cluster (LB IP, ClusterIP and pod IP).
-      Test with the pod on the announcing node and on another node: the identity the policy sees can differ (`world` or
-      `remote-node`), so confirm which entities the policy needs.
-- [ ] **2.3 PR.** Impact: `ws-dev-workspace` restarts once and every session in it ends. After that, the Coder agent
-      no longer connects and access is `ssh vscode@192.168.48.51`. Rollback: revert, then `coder start dev-workspace`
-      (Coder still holds the workspace).
-- [ ] **2.4 Owner merges, then checks from a Trusted VLAN host.** `ssh` and VS Code Remote-SSH log in. In the session:
-      `kubectl auth can-i list pods`, `talosctl -n 192.168.48.2 version`, `ssh-add -L` shows the signing key,
-      `[ -n "$GITHUB_TOKEN" ]`, `echo $REMOTE_WORKSPACE`. A signed test commit verifies. Repeat over the VPN if its subnet is listed.
-- [ ] **2.5 Orphan the Coder record** (plan D4), after 2.4 passes:
+- [ ] **2.1 Values.** In `cluster/apps/system/dev-workspace/`, add the chart dependency and the workspace: the image from
+      `main.tf`, `authorizedKeys`
+      (`ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIDecctibuxzTFzeaA2hAkquGKkRHLbPuaCFdWSSaZX4K`), and the LoadBalancer on
+      192.168.48.51 (check that it is still free) with the settings of plan D1. Keep the ingress deny-all and add the
+      CiliumNetworkPolicy. Keep the provisioner Role (D9). Update the comments that name Coder.
+- [ ] **2.2 Renovate and Hermes, same PR** (plan D8). Split the `dev-workstation` image into its own PRs for
+      `dev-workspace` and for `agent-workspaces`. Check that Renovate detects the image in the new `values.yaml`. In
+      `.agents/policy/hermes-merge-policy.md`, remove the digest-only exception for the Coder templates and add
+      `dev-workspace` to the denylist (`agent-workspaces` is already there). Update the line about it in the Hermes README.
+- [ ] **2.3 PR.** Before opening: `argocd app diff dev-workspace --revision <branch>` shows a changed Deployment, a new
+      Service, ConfigMap and CiliumNetworkPolicy, and nothing else. Impact: `ws-dev-workspace` restarts and every session
+      in it ends, the Coder agent no longer connects, and access is `ssh vscode@192.168.48.51`. Rollback: plan.md.
+- [ ] **2.4 Owner merges, then recreates the Deployment** (plan D5) from a machine outside this workspace:
+
+  ```sh consent-gated
+  kubectl delete deployment ws-dev-workspace -n dev-workspace
+  ```
+
+- [ ] **2.5 Checks.** Every one must pass before 2.6.
+      Access: SSH and VS Code Remote-SSH work from the Trusted VLAN. SSH is refused from another VLAN, over the VPN, and
+      from a pod (LoadBalancer IP, ClusterIP and pod IP). Test with the pod on the node that announces the IP and on
+      another node.
+      Session: `kubectl auth can-i list pods`; `talosctl -n 192.168.48.2 version`; `ssh-add -L` shows the signing key and a
+      signed test commit verifies; `GITHUB_TOKEN` and `REMOTE_WORKSPACE` are set; `XDG_CACHE_HOME` points at `/cache`.
+      Object: the live Deployment has no `CODER_AGENT_TOKEN`, and its field manager is Argo CD only.
+- [ ] **2.6 Remove it from Coder without a destroy** (plan D6):
 
   ```sh consent-gated
   coder delete dev-workspace --orphan --yes
   ```
 
-## Phase 3: agent workspaces (PR 3, restarts both Hermes workspaces)
+## Phase 3: agent workspaces (PR 3, restarts both Hermes workspaces twice)
 
-- [ ] **3.1 Values.** In `cluster/apps/ai/agent-workspaces/`, add the chart and a `workspaces` list with
-      `mmalyska-hermes-main` and `mmalyska-hermes-worker`. Per workspace, render with today's names: PVCs `-home`/`-src`
-      (live sizes: 5Gi/30Gi and 5Gi/50Gi, `Prune=false,Delete=false`), SA, Service `-ssh` (ClusterIP 22 → 2222),
-      ExternalSecrets `-env`, `-signing`, `-home-restic`, `-src-restic`, and ReplicationSources with the same restic
-      repository path as `main.tf`. Take the parameters (secret references, authorized key, git identity, access flags)
-      from the live objects, not from memory. Remove the provisioner Role and RoleBinding, keep the VAPs (D7).
-      Done when: `argocd app diff ai/agent-workspaces` shows the two Deployments updated, the other objects adopted
-      with no spec change (tracking labels and annotations only), and the Role removed.
-- [ ] **3.2 Hermes config.** `TERMINAL_SSH_HOST` stays valid (same Service names). Check that the sshd host key on the
-      home volume is reused, so Hermes' `known_hosts` still matches.
-- [ ] **3.3 Merge policy.** In `.agents/policy/hermes-merge-policy.md` and `pr-gate-check.py`, replace the
-      "Coder workspace templates" digest-only exception with the new values paths, so Hermes cannot merge any workspace
-      image bump, its own or `dev-workspace`'s (D6). Add a Renovate rule: no automerge for workspace images. Move the Renovate
-      custom manager from `main.tf` to the values files.
-- [ ] **3.4 PR.** Impact: both Hermes workspaces restart once and Hermes loses its terminal for about a minute. No
-      PVC is recreated. Rollback: revert, then `coder start` each workspace.
-- [ ] **3.5 Owner merges, then checks.** Hermes runs a command in each workspace; the next ReplicationSource run
-      succeeds into the old repository (snapshot count grows); `kubectl get pvc` shows the same volume names as before.
-- [ ] **3.6 Orphan the Coder records:**
+Start after `dev-workspace` has run on the chart for a few days.
+
+- [ ] **3.1 Values.** In `cluster/apps/ai/agent-workspaces/`, add the chart dependency and `mmalyska-hermes-main` and
+      `mmalyska-hermes-worker`. Template the rest under today's names: PVCs (5Gi/30Gi and 5Gi/50Gi, with
+      `Prune=false,Delete=false`), ServiceAccounts, ExternalSecrets (`-env`, `-signing`, `-home-restic`, `-src-restic`) and
+      ReplicationSources with the same restic repository path. Take the parameters from the live objects, not from the
+      template defaults. Secret references must be in the allowlist. Keep the provisioner Role (D9).
+- [ ] **3.2 PR.** Before opening: `argocd app diff agent-workspaces --revision <branch>` shows the two Deployments
+      changed, and only labels and annotations on the PVCs, Services, ExternalSecrets and ReplicationSources. Impact: both
+      workspaces restart, their image moves to the current digest, and Hermes has no terminal for a few minutes. Merge
+      while no Hermes task runs. Rollback: plan.md.
+- [ ] **3.3 Owner merges, then recreates the Deployments** (plan D5):
+
+  ```sh consent-gated
+  kubectl delete deployment ws-mmalyska-hermes-main ws-mmalyska-hermes-worker -n agent-workspaces
+  ```
+
+- [ ] **3.4 Checks.** Hermes runs a command in each workspace with no host key warning, and a signed commit verifies. The
+      PVCs have the same volume names as before. The next run of all four ReplicationSources succeeds and extends the old
+      repositories. No `CODER_AGENT_TOKEN` is left.
+- [ ] **3.5 Remove them from Coder without a destroy**, then check that the PVCs are still there:
 
   ```sh consent-gated
   coder delete mmalyska/hermes-main --orphan --yes
   coder delete mmalyska/hermes-worker --orphan --yes
   ```
 
-## Phase 4: remove Coder (PR 4)
+## Phase 4: remove Coder (PR 4, then live deletes)
 
-- [ ] **4.1 Precondition (read-only).** `coder list --all` is empty; no object in `dev-workspace` or `agent-workspaces`
-      still has `app.kubernetes.io/managed-by=coder`.
-- [ ] **4.2 Last database backup** (D8). Wait for the backup to finish and record its name in plan.md "Progress".
+- [ ] **4.1 Preconditions (read-only).** `coder list --all` is empty. No object in `dev-workspace` or `agent-workspaces`
+      has the label `app.kubernetes.io/managed-by=coder`. The last nightly database backup is `completed`; record its name
+      in plan.md "Progress".
+- [ ] **4.2 Remove from git.** Delete `cluster/apps/ai/coder/`, `.github/tests/coder-template-push.sh`, the Renovate
+      manager for `main.tf`, the provisioner Roles and values in both workspace apps, the `coder` entry in the LiteLLM
+      NetworkPolicy, and the `ai/coder` line in `argocd-rbac-cm.yaml`. Keep the name `coder-pool` and add a comment: a
+      rename recreates the pool that serves the SSH address.
+- [ ] **4.3 Docs and skills.** `docs/src/k8s/` (`remote-dev-workspace.md`, `dev-workspace.md`, `agent-workspaces.md`,
+      `ai-gateway.md`), `docs/src/general/network.md`, the Hermes README, souls and skills, and the comments in the Talos
+      access patch, `.envrc` and `Taskfile.yml`. Retire the `coder-workspace-template-deploy` skill, then run
+      `.agents/bin/sync-skills`. Leave dated audits alone.
+- [ ] **4.4 PR.** Impact: the merge deletes nothing by itself (plan D10). The `coder` Application reports a missing path
+      until 4.5. Rollback: revert.
+- [ ] **4.5 Live deletes by the owner** (DESTRUCTIVE: the Coder database and its volumes). No workspace is touched.
 
   ```sh consent-gated
-  kubectl cnpg backup coderdb-cnpg -n coder
+  kubectl delete role,rolebinding dev-workspace-provisioner -n dev-workspace
+  kubectl delete role,rolebinding agent-workspaces-provisioner -n agent-workspaces
+  kubectl delete application coder -n argocd
   ```
 
-- [ ] **4.3 Remove.** Delete `cluster/apps/ai/coder/` and `.github/tests/coder-template-push.sh`. Remove the `coder`
-      entry and the comment from the LiteLLM NetworkPolicy, `ai/coder` from `argocd-rbac-cm.yaml`, and the Renovate
-      `main.tf` manager if 3.3 has not already. Decide whether to rename `coder-pool` or leave it with a comment (a rename
-      deletes and recreates the pool; the IP it serves must not move).
-- [ ] **4.4 Docs and skills.** Update `docs/src/k8s/remote-dev-workspace.md`, `dev-workspace.md`, `agent-workspaces.md`,
-      `ai-gateway.md`, `docs/src/general/network.md`, the Hermes README and souls ("Coder workspace" → "workspace"), the
-      Talos access patch comment, `.envrc` and `Taskfile.yml` comments. Retire the `coder-workspace-template-deploy`
-      skill (`.agents/skills/`, then `.agents/bin/sync-skills`). Leave dated audits alone.
-- [ ] **4.5 PR.** Impact: Argo CD deletes the `coder` app. That deletes the Coder server, the CNPG cluster and its
-      PVCs, the template push Job, the `opencode` LiteLLM virtual key and the Coder HTTPRoute. No workspace is touched.
-      Rollback: revert, then restore the database from the 4.2 backup. A DESTRUCTIVE merge: consent names the deletion.
-- [ ] **4.6 Outside this repository (owner).** Remove the Keycloak client `coder`, the BWS secret
-      `CODER_TEMPLATE_ADMIN_TOKEN`, and any DNS record left behind.
+  Then list what is left: `kubectl get all,pvc,cluster.postgresql.cnpg.io,litellmvirtualkeys -n coder`. The cascade has
+  missed CNPG clusters before. Deleting leftovers, PVCs and the namespace each needs its own consent.
+
+- [ ] **4.6 Outside this repository (owner).** Remove the Keycloak client `coder`, the Bitwarden secrets only Coder used
+      (`CODER_TEMPLATE_ADMIN_TOKEN`, the OIDC client secret), the DNS record if it stays, and the last backup files in S3
+      when they are no longer wanted.
 
 ## Phase 5: follow-ups
 
-- [ ] **5.1 dotfiles** (separate PR in `mmalyska/dotfiles`): `docs/remote-workspace.md`, the workspace AGENTS template
-      (`home/.chezmoitemplates/workspace-agents.md`: "a Coder workspace", `coder update`, the template paths), comments
-      in `.chezmoi.toml.tmpl` and `remote-workspace.yaml`. `REMOTE_WORKSPACE` stays the switch.
-- [ ] **5.2 cilium-observability-egress:** drop the `coder` namespace from its tasks 3.x.
+- [ ] **5.1 dotfiles** (separate PR in `mmalyska/dotfiles`, right after phase 2): `docs/remote-workspace.md` and the
+      workspace AGENTS template, which tells agents that `CODER` is set and to use `coder update`. `REMOTE_WORKSPACE` stays
+      the switch.
+- [ ] **5.2 cilium-observability-egress:** drop the `coder` namespace from its tasks, and check its planned egress
+      policies against the new chart's labels.
 - [ ] **5.3 Close-out.** Archive this plan ("Archive after Ship" in `.plans/README.md`). Extract the SSH access and
       restart rules into `docs/src/k8s/remote-dev-workspace.md`.
