@@ -1,9 +1,63 @@
 ---
-# Namespace for development workspaces that run AI agents (and anything else created from the Coder
-# `agent-workspace` template). The Coder provisioner creates the workspaces' objects itself; this app owns the
-# namespace, what the provisioner may do in it, and the guardrails around that.
+# Workspaces that run AI agents (Hermes), one entry per workspace. Each renders its ServiceAccount, the PVCs <name>-home and
+# <name>-src with their backups, and the Secrets with its credentials. The pod is in `workspace.workspaces` below, under the
+# same name. How to add one: docs/src/k8s/agent-workspaces.md.
+workspaces:
+  - name: mmalyska-hermes-main
+    home:
+      size: 5Gi
+    src:
+      size: 30Gi
+    # Environment variable name: Bitwarden secret ID. Every ID must be in `allowedBwsRefs`.
+    envRefs:
+      GITHUB_TOKEN: "9eebf1ba-9c20-403b-9bb2-b4f900ccf919" #gitleaks:allow #HERMES_MAIN_GITHUB_TOKEN
+    signingKeyRef: "f8c12901-a4d9-419e-a4ee-b4fd00b711d4" #gitleaks:allow #HERMES_MAIN_SIGNING_KEY
+  - name: mmalyska-hermes-worker
+    home:
+      size: 5Gi
+    src:
+      size: 50Gi
+    envRefs:
+      GITHUB_TOKEN: "ccc3c108-164f-44ed-a4a8-b4f900cd74ab" #gitleaks:allow #HERMES_WORKER_GITHUB_TOKEN
+    signingKeyRef: "49dd9fe7-df02-44e6-b100-b4fd00b727c5" #gitleaks:allow #HERMES_WORKER_SIGNING_KEY
 
-# Subject of the Coder provisioner's Role in this namespace.
+# The pods (charts/workspace). A merge that changes an entry restarts that workspace and cuts off the agent's commands.
+# `replicas: 0` stops it.
+workspace:
+  defaults:
+    image: ghcr.io/mmalyska/dev-workstation:2.0.0@sha256:81d1b87e94adf57079eb0022e26ee18dee64f9a84b1936c2352381d78700c4db
+    appLabel: agent-workspace
+    kubernetesAccess: true
+    secrets:
+      env: true
+      signing: true
+    resources:
+      requests:
+        # Over 7 days to 2026-11-29 the workspaces used p95 <= 6m with peaks to ~350m, which the limit covers.
+        cpu: 100m
+  workspaces:
+    - name: mmalyska-hermes-main
+      authorizedKeys:
+        # Public half of HERMES_MAIN_WS_SSH_KEY.
+        - ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAICrwhEp6LtZoUJRe9vVUoW7aUJYL95TKBAklCr2PEf/r
+        # The owner, the same key as for dev-workspace.
+        - ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIDecctibuxzTFzeaA2hAkquGKkRHLbPuaCFdWSSaZX4K
+      git:
+        configure: true
+        userName: rudi-the-brain
+        userEmail: 353279528+rudi-the-brain@users.noreply.github.com
+    - name: mmalyska-hermes-worker
+      authorizedKeys:
+        # Public half of HERMES_WORKER_WS_SSH_KEY.
+        - ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAII9NOI/K+wxr8cII/UIv1hD4b9JX2NxUSMHiA/V2iYYM
+        # The owner, the same key as for dev-workspace.
+        - ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIDecctibuxzTFzeaA2hAkquGKkRHLbPuaCFdWSSaZX4K
+      git:
+        configure: true
+        userName: agent-rosie
+        userEmail: 353268997+agent-rosie@users.noreply.github.com
+
+# Subject of the Coder provisioner's Role in this namespace. Goes with Coder (.plans/drop-coder, phase 4).
 provisioner:
   serviceAccount: coder
   namespace: coder
@@ -13,8 +67,8 @@ provisioner:
 # cannot read an arbitrary secret from the shared Bitwarden project. No BWS machine token goes into a workspace:
 # each secret is fetched by its own ID.
 #
-# resticRefs: the shared VolSync repository credentials; keep equal to the restic references in the template and
-# charts/volsync. allowedBwsRefs: the secrets agents may receive (GitHub tokens, signing keys, extra secrets), added
+# resticRefs: the shared VolSync repository credentials; keep equal to the restic references in
+# templates/workspaces.yaml and charts/volsync. allowedBwsRefs: the secrets agents may receive (GitHub tokens, signing keys, extra secrets), added
 # in the PR that prepares a workspace; the owner creates them in Bitwarden (references, not values).
 resticRefs:
   - "39b92426-09c4-4a74-8285-b40a00d62b4d" #gitleaks:allow #VOLSYNC_RESTIC_REPOSITORY_TEMPLATE
@@ -27,9 +81,14 @@ allowedBwsRefs:
   - "f8c12901-a4d9-419e-a4ee-b4fd00b711d4" #gitleaks:allow #HERMES_MAIN_SIGNING_KEY
   - "49dd9fe7-df02-44e6-b100-b4fd00b727c5" #gitleaks:allow #HERMES_WORKER_SIGNING_KEY
 
-# Pods that may open SSH (port 2222) to the workspaces. Hermes logs in here with the key whose public half is the
-# workspace's `authorized_key` parameter.
+# Pods that may open SSH (port 2222) to the workspaces. Hermes logs in here with the key whose public half is in
+# the workspace's `authorizedKeys`.
 sshClients:
   - namespace: hermes-agent
     podLabels:
       app: hermes-agent
+  # The owner, whose PC jumps through dev-workspace (ssh ProxyJump). The private key stays on the PC, so nothing that runs in
+  # dev-workspace can log in by itself.
+  - namespace: dev-workspace
+    podLabels:
+      app.kubernetes.io/name: dev-workspace

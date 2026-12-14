@@ -4,9 +4,9 @@ owner: repository owner
 profile: STANDARD
 topology: SOLO
 base_sha: 2e3280388fc2671a90f1ae9c475dd63b8c737b79
-branch: feat/dev-workspace-ssh
-worktree: .worktrees/feat/dev-workspace-ssh
-pr: "#6696, #6712, #6713"
+branch: feat/agent-workspaces-gitops
+worktree: .worktrees/feat/agent-workspaces-gitops
+pr: "#6696, #6712, #6713, #6715"
 started: 2026-12-11
 updated: 2026-12-14
 ---
@@ -61,7 +61,7 @@ has never used a workspace outside the home network, and UniFi already provides 
   `AllowTcpForwarding local` (as does `ssh -L`).
 
 - **D2 Hermes access does not change.** The agent workspaces keep their ClusterIP Services, Service names and
-  NetworkPolicy, and TCP forwarding stays off. Hermes' `TERMINAL_SSH_HOST` stays valid.
+  NetworkPolicy, and TCP forwarding stays off. Hermes' `TERMINAL_SSH_HOST` stays valid. The owner is added as a second client, through `dev-workspace` as a jump host.
 - **D3 One shared local chart.** `charts/workspace/` takes a `workspaces` list and renders the pod, the SSH Service and
   the startup script of each entry. `dev-workspace` and `agent-workspaces` depend on it. Image references live in the
   apps' `values.yaml`, because Renovate ignores `charts/**`.
@@ -128,7 +128,7 @@ diff` before each merge. The diff does not show leftover fields of another manag
 
 ## Rollback
 
-- **Phase 2 or 3, before the Coder record is orphaned:** revert the PR, then `coder restart <workspace>`, which applies
+- **Phase 2 or 3, before the Coder record is orphaned:** revert the PR, then `coder restart <workspace>` (names from `coder list`), which applies
   the template over the Deployment. The new Service and policy stay (no prune) and are deleted by hand.
 - **After `--orphan`:** fix forward. `coder create` would fail on the existing Deployment and, for the agent workspaces,
   on the existing PVCs. So orphan only after every check has passed.
@@ -158,3 +158,11 @@ phase 3 adds the same annotation.
   its ServiceAccount token mounted (`kubernetesAccess: true`).
 - 2026-12-14: phase 1 merged (#6712); both Applications carry the annotation. Phase 2 prepared. The Renovate split is written
   but not simulated: check that the next `dev-workstation` bump opens a PR of its own for `dev-workspace`.
+- 2026-12-14: phase 2 merged (#6713). `dev-workspace` restarted once, `CODER_AGENT_TOKEN` and the manager `HashiCorp` are gone,
+  the PVCs kept their volumes, and SSH, VS Code, credentials and commit signing work. Client traffic enters on another node
+  than the pod's and reaches it as `remote-node`, so the policy needs both entities. Two pods in `honcho`, on the pod's node
+  and on another, time out on the LoadBalancer IP, the ClusterIP and the pod IP. NOT RUN (owner's choice): refusal from
+  another VLAN and over the VPN. The Coder record, named `home-ops`, is removed.
+- 2026-12-14: phase 3 prepared. The CPU request drops from the live 500m to 100m, which the Coder template already had but the
+  running workspaces never got. The owner's key is authorized in both Hermes
+  workspaces (owner, 2026-12-14); the PC reaches them with `ProxyJump dev-workspace`, so no key is stored in a pod.

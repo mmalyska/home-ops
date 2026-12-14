@@ -4,3 +4,8 @@ name: agent-workspaces
 type: application
 version: 1.0.0
 appVersion: "1.0.0"
+dependencies:
+  # The pod of each workspace (`workspace.workspaces` in values.yaml).
+  - name: workspace
+    version: "1.0.0"
+    repository: "file://../../../../charts/workspace/"
