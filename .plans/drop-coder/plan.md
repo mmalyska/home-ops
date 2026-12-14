@@ -1,5 +1,5 @@
 ---
-status: draft
+status: approved
 owner: repository owner
 profile: STANDARD
 topology: SOLO
@@ -150,3 +150,4 @@ phase 3 adds the same annotation.
 - 2026-12-11: plan drafted. Owner answers recorded. Checked: `coder` CLI 2.40.0 has `delete --orphan`.
 - 2026-12-14: groomed against the repository and the live cluster. Corrected: session environment (D7), field ownership
   at adoption (D5), separate Renovate PRs (D8), app removal without prune (D10), backup retention (D11), rollback.
+- 2026-12-14: plan approved by the owner. Approval covers the plan; each merge and live step still needs its own consent.
