@@ -442,7 +442,7 @@ spec:
               mountPath: /etc/hermes/config.yaml
               subPath: config.yaml
               readOnly: true
-            # terminal.cwd (/workspaces) is a path in the Coder workspace behind the ssh backend, but
+            # terminal.cwd (/workspaces) is a path in the workspace behind the ssh backend, but
             # Hermes also checks it on this host: the dashboard's skills watcher logged "TERMINAL_CWD
             # does not exist" every 2 seconds. An empty directory satisfies the local check; the ssh
             # tools pass the cwd through as a string and do not use it. Read-only: nothing on this host

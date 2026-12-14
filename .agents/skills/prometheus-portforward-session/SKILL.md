@@ -20,13 +20,13 @@ user-invocable: false
 Check first, because the access method differs:
 
 ```bash
-[ -n "$KUBERNETES_SERVICE_HOST" ] && echo "in-cluster (Coder dev workspace pod)" || echo "host machine / devcontainer"
+[ -n "$KUBERNETES_SERVICE_HOST" ] && echo "in-cluster (dev workspace pod)" || echo "host machine / devcontainer"
 ```
 
 | Where | How to reach Prometheus, Loki, Alertmanager |
 | ----- | -------------------------------------------- |
 | Host machine or devcontainer (kubeconfig with your own user) | `kubectl port-forward` as described below, then `localhost` |
-| In-cluster workspace (the Coder dev workspace pod, ServiceAccount `dev-workspace`) | Call the services directly by cluster DNS. `kubectl port-forward` and the `services/proxy` API are **forbidden** for this ServiceAccount, so skip the rest of the port-forward steps |
+| In-cluster workspace (the dev workspace pod, ServiceAccount `dev-workspace`) | Call the services directly by cluster DNS. `kubectl port-forward` and the `services/proxy` API are **forbidden** for this ServiceAccount, so skip the rest of the port-forward steps |
 
 In-cluster URLs (read-only HTTP, no port-forward, nothing to clean up):
 

@@ -51,18 +51,17 @@ A key's `models` must list every alias in the team's list, fallback targets incl
 | `opencode` | `main`, `or-deepseek-v4-pro`, `or-deepseek-v4.1-flash`, `cheap`, `local`, `local-think`                            |
 | `lingarr`  | `cheap`, `local`                                                                                                   |
 
+The `opencode` team has no key today: its only client ran in the Coder workspaces, which are gone.
+
 What each client is set to call (the team list above is what it may call):
 
 | Client                      | Aliases in use                                                                                                                                                                    |
 | --------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Hermes                      | `main` (`default` profile, most auxiliary tasks including vision), `main-cheap` (`worker` profile, `renovate-daily` job), `local` (small background tasks); see the Hermes README |
 | Honcho                      | `local` (deriver, summary, dialectic minimal to medium), `cheap` (dialectic high and max, dreams), `embed`                                                                        |
-| opencode (Coder workspaces) | `main`, `local` as the small model                                                                                                                                                |
 | Lingarr                     | `cheap`                                                                                                                                                                           |
 
 The Home Assistant voice services (`whisper`, `piper`, `openwakeword`) speak the Wyoming protocol, not the OpenAI API, so they run their own models outside the gateway.
-
-opencode in the Coder workspace is installed by the template startup script from a pinned GitHub release, checked against a SHA-256 in `workspace-template/main.tf` (`opencode_version`, `opencode_sha256`). It is not installed with the upstream install script. After a version bump, take the new digest from the release page and change both values together; a mismatch skips the install and the workspace still starts.
 
 ## main model login
 
@@ -108,7 +107,7 @@ Cilium enforces `NetworkPolicy`. The gateway, its Postgres and Dragonfly, Honcho
 
 | Target                            | Allowed from                                                                                                            |
 | --------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
-| `litellm:4000`                    | `envoy-gateway`, `coder`, `honcho`, `hermes-agent`, `lingarr` (in `media`), the `ai` namespace (operator), `monitoring` |
+| `litellm:4000`                    | `envoy-gateway`, `honcho`, `hermes-agent`, `lingarr` (in `media`), the `ai` namespace (operator), `monitoring` |
 | `litellm-dragonfly:6379`          | `litellm` pods; `:9999` from `dragonfly-system` and the replicas                                                        |
 | `litellmdb-cnpg`, `honchodb-cnpg` | the owning app (`:5432`), the instances themselves, `cnpg`, `monitoring` (`:9187`)                                      |
 | `honcho-api:8000`                 | `hermes-agent`                                                                                                          |

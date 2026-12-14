@@ -85,7 +85,6 @@ Where it goes depends on the chart:
 |-------|-----|
 | bjw-s `app-template` | `controllers.<name>.annotations` |
 | `external-dns`, `headlamp`, `oauth2-proxy`, `nextcloud`, `litellm-helm` | `deploymentAnnotations` |
-| `coder` | `coder.annotations` |
 | `harbor` | `core.podAnnotations` (pod template, no Deployment-level key) |
 | raw manifests / local charts | `metadata.annotations` on the Deployment |
 

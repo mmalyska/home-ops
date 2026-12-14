@@ -12,7 +12,7 @@ data:
   # Fallback only: GitHub push webhooks refresh changed apps within seconds (docs/src/k8s/argocd-webhook.md).
   timeout.reconciliation: "1h"
   accounts.mmalyska: apiKey,login
-  # API key only, no password login: the token for the Coder dev workspace (T18). Policy in argocd-rbac-cm.
+  # API key only, no password login: the token for the dev workspace (T18). Policy in argocd-rbac-cm.
   accounts.dev-workspace: apiKey
   # A sync to a revision other than the application's targetRevision (an unmerged branch, an older commit)
   # needs the `override` action, which no policy grants to dev-workspace. New since Argo CD v3.2.

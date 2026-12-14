@@ -171,7 +171,7 @@ This is the single source of truth for addresses on VLAN 48. **Update it in the 
 | `.2`–`.5` | Nodes (static in `provision/talos/patches/node/`) |
 | `.6`–`.19` | Unused |
 | `.20`–`.50` | Cilium LoadBalancer pool `pool` |
-| `.51`–`.59` | Cilium LoadBalancer pool `coder-pool` (workspace SSH services) |
+| `.51`–`.59` | Cilium LoadBalancer pool `coder-pool` (workspace SSH; named after Coder, which is gone) |
 | `.60`–`.69` | Static addresses for pods with a Multus macvlan `net1` interface. **Outside every LB pool**; not known to Cilium, so a clash is silent |
 | `.70`–`.253` | Unused |
 | `.254` | UCG-Max, VLAN 48 gateway (also the nodes' NTP source and DNS resolver) |

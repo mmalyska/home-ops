@@ -17,7 +17,6 @@ The `dev-workspace` app (`cluster/apps/system/dev-workspace`) owns the developme
 | `serviceaccounts.talos.dev` `<workspace>-talos`                          | Talos credential (roles from `talosRoles`, `os:reader` by default); Talos creates a Secret with the same name |
 | `Role`/`RoleBinding` `dev-workspace-exec` in each `execNamespaces` entry | `pods/exec` (create, get) for the workspace ServiceAccounts there only, for debugging                         |
 | `ExternalSecret` `<workspace>-bws` (off until configured)                | `BWS_ACCESS_TOKEN` and `BWS_PROJECT_ID` for the workspace                                                     |
-| `Role` `dev-workspace-provisioner`                                       | Left from Coder, removed with it                                                                              |
 | `NetworkPolicy` `default-deny-ingress`                                   | Ingress deny-all; egress stays open                                                                           |
 | `CiliumNetworkPolicy` `allow-ssh-from-outside`                           | SSH from outside the cluster; no pod may connect                                                              |
 
@@ -70,8 +69,7 @@ Run the audit again when a new operator is added: any CRD group that is not in t
 - Only GitOps may create `serviceaccounts.talos.dev` in this namespace: the namespace may request any role in the cluster-wide
   `KubeTalosAPIAccessConfig` list, `os:admin` included.
 - `pods/exec` only in the namespaces of `execNamespaces` (`values.yaml`): `llm`, `honcho`, `media`, `nextcloud`. Exec reads
-  whatever the pod holds (environment, mounted Secrets, its ServiceAccount token), and the Coder provisioner path reaches
-  the workspace ServiceAccount, so a namespace is added only when its pods hold app credentials alone. Before adding one,
+  whatever the pod holds (environment, mounted Secrets, its ServiceAccount token), so a namespace is added only when its pods hold app credentials alone. Before adding one,
   list the Secrets its pods reference and the RBAC of their ServiceAccounts (names only, read-only):
 
   ```sh
@@ -84,12 +82,12 @@ Run the audit again when a new operator is added: any CRD group that is not in t
   Left out after that check (2026-12-09): `ai` (the `litellm-operator` ServiceAccount reads and writes Secrets in every
   namespace), `agent-workspaces` and `hermes-agent` (the Hermes identity that may merge Renovate PRs, and its signing
   keys), and every namespace holding cluster credentials (`kube-system`, `argocd`, `external-secrets`, `rook-ceph` with
-  the Ceph admin keyring, `coder`, `talos-backup` and the others listed in `values.yaml`). Each exec still needs the
+  the Ceph admin keyring, `talos-backup` and the others listed in `values.yaml`). Each exec still needs the
   owner's consent.
 
 - The app has `prune: false`: removing a namespace from `execNamespaces` leaves its Role and RoleBinding in the cluster
   until they are deleted by hand (the owner's action).
-- Deleting a workspace, a template version or this app does not delete the PVCs (`Prune=false,Delete=false`).
+- Deleting a workspace or this app does not delete the PVCs (`Prune=false,Delete=false`).
 
 ## Checks after the first sync
 
@@ -148,7 +146,7 @@ Responses mask live Secret values (`get` does not expose them).
   excluded too.
 - Bootstrap: `default/root-app`, which deploys the projects and the ApplicationSets.
 - Access control: `system/keycloak`, `system/external-secrets`, `system/cert-manager`, `system/kubelet-csr-approver`.
-- The workspaces: `system/dev-workspace`, `ai/agent-workspaces` and the Coder platform `ai/coder`.
+- The workspaces: `system/dev-workspace` and `ai/agent-workspaces`.
 - Storage operators outside `core`: `system/cloudnative-pg`, `system/volsync`, `system/snapshot-controller`.
 
 An application added to any other project can be synced from the workspace without a policy change. To exclude it, add a

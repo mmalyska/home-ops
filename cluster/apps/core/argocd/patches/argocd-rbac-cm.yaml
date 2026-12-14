@@ -9,7 +9,7 @@ data:
     g, ArgoCDAdmins, role:admin
     g, mmalyska, role:admin
 
-    # Local account dev-workspace (Coder dev workspace, API key only). Direct policies, not a role
+    # Local account dev-workspace (the dev workspace, API key only). Direct policies, not a role
     # assignment: with SSO enabled Argo CD warns that a `g` line for a local name is ambiguous.
     # Read, and refresh (a hard refresh needs only `get`): every application. Live Secret values are
     # masked in the responses.
@@ -34,10 +34,9 @@ data:
     p, dev-workspace, applications, sync, system/external-secrets, deny
     p, dev-workspace, applications, sync, system/cert-manager, deny
     p, dev-workspace, applications, sync, system/kubelet-csr-approver, deny
-    # The workspaces' own RBAC and the Coder platform that runs them.
+    # The workspaces themselves.
     p, dev-workspace, applications, sync, system/dev-workspace, deny
     p, dev-workspace, applications, sync, ai/agent-workspaces, deny
-    p, dev-workspace, applications, sync, ai/coder, deny
     # Storage operators outside core.
     p, dev-workspace, applications, sync, system/cloudnative-pg, deny
     p, dev-workspace, applications, sync, system/volsync, deny
