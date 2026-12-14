@@ -7,7 +7,7 @@ through Argo CD and needs the owner's fresh consent with the impact statement in
 change state, Argo CD syncs and live deletes are the owner's actions, each with its own consent. Read-only checks
 (`kubectl get`, `argocd app diff`) are allowed.
 
-## Phase 1: the shared chart (PR 1, no deploy)
+## Phase 1: the shared chart (PR 1, no workload changes)
 
 - [ ] **1.1 Write `charts/workspace/`.** Port from `cluster/apps/ai/coder/workspace-template-dev-workspace/` (`main.tf`,
       `bootstrap.sh`) and `.../workspace-template-agent-workspace/main.tf`: the pod spec, the BWS env loader, and one
@@ -25,9 +25,15 @@ change state, Argo CD syncs and live deletes are the owner's actions, each with 
 - [ ] **1.3 Run the startup script for real** in the `dev-workstation` image as uid 1000, with sshd on localhost, a
       throwaway key and dummy secrets. Check: login works, a second start reuses the host key, the variables of D7 arrive
       in `ssh <host> env`, `sftp` works, no secret is on a disk path, and no zombie processes pile up under sshd.
-- [ ] **1.4 PR.** Impact: none (no app uses the chart). Rollback: revert.
+- [ ] **1.4 Migration annotation** (plan D5). In `appset-system.yaml` and `appset-ai.yaml`, let an optional
+      `app-config.yaml` key set `argocd.argoproj.io/client-side-apply-migration-manager` on the Application, next to the
+      existing `syncWave` annotation. Set it to `HashiCorp` for `dev-workspace` and `agent-workspaces`. Every other
+      Application must render unchanged.
+- [ ] **1.5 PR.** Impact: the two Applications get an annotation. No workload changes: nothing they manage today is owned
+      by `HashiCorp`, and no app uses the chart. Rollback: revert. After the merge, check that both live Applications
+      carry the annotation; phases 2 and 3 must not merge without it.
 
-## Phase 2: dev-workspace (PR 2, restarts the owner's workspace twice)
+## Phase 2: dev-workspace (PR 2, restarts the owner's workspace)
 
 - [ ] **2.1 Values.** In `cluster/apps/system/dev-workspace/`, add the chart dependency and the workspace: the image from
       `main.tf`, `authorizedKeys`
@@ -41,26 +47,22 @@ change state, Argo CD syncs and live deletes are the owner's actions, each with 
 - [ ] **2.3 PR.** Before opening: `argocd app diff dev-workspace --revision <branch>` shows a changed Deployment, a new
       Service, ConfigMap and CiliumNetworkPolicy, and nothing else. Impact: `ws-dev-workspace` restarts and every session
       in it ends, the Coder agent no longer connects, and access is `ssh vscode@192.168.48.51`. Rollback: plan.md.
-- [ ] **2.4 Owner merges, then recreates the Deployment** (plan D5) from a machine outside this workspace:
-
-  ```sh consent-gated
-  kubectl delete deployment ws-dev-workspace -n dev-workspace
-  ```
-
+- [ ] **2.4 Owner merges** once the live `dev-workspace` Application carries the annotation of 1.4.
 - [ ] **2.5 Checks.** Every one must pass before 2.6.
       Access: SSH and VS Code Remote-SSH work from the Trusted VLAN. SSH is refused from another VLAN, over the VPN, and
       from a pod (LoadBalancer IP, ClusterIP and pod IP). Test with the pod on the node that announces the IP and on
       another node.
       Session: `kubectl auth can-i list pods`; `talosctl -n 192.168.48.2 version`; `ssh-add -L` shows the signing key and a
       signed test commit verifies; `GITHUB_TOKEN` and `REMOTE_WORKSPACE` are set; `XDG_CACHE_HOME` points at `/cache`.
-      Object: the live Deployment has no `CODER_AGENT_TOKEN`, and its field manager is Argo CD only.
+      Object: the live Deployment has no `CODER_AGENT_TOKEN` and no field manager `HashiCorp`. If it does, use the fallback in
+      plan D5 (needs its own consent).
 - [ ] **2.6 Remove it from Coder without a destroy** (plan D6):
 
   ```sh consent-gated
   coder delete dev-workspace --orphan --yes
   ```
 
-## Phase 3: agent workspaces (PR 3, restarts both Hermes workspaces twice)
+## Phase 3: agent workspaces (PR 3, restarts both Hermes workspaces)
 
 Start after `dev-workspace` has run on the chart for a few days.
 
@@ -73,15 +75,11 @@ Start after `dev-workspace` has run on the chart for a few days.
       changed, and only labels and annotations on the PVCs, Services, ExternalSecrets and ReplicationSources. Impact: both
       workspaces restart, their image moves to the current digest, and Hermes has no terminal for a few minutes. Merge
       while no Hermes task runs. Rollback: plan.md.
-- [ ] **3.3 Owner merges, then recreates the Deployments** (plan D5):
-
-  ```sh consent-gated
-  kubectl delete deployment ws-mmalyska-hermes-main ws-mmalyska-hermes-worker -n agent-workspaces
-  ```
-
+- [ ] **3.3 Owner merges** once the live `agent-workspaces` Application carries the annotation of 1.4.
 - [ ] **3.4 Checks.** Hermes runs a command in each workspace with no host key warning, and a signed commit verifies. The
       PVCs have the same volume names as before. The next run of all four ReplicationSources succeeds and extends the old
-      repositories. No `CODER_AGENT_TOKEN` is left.
+      repositories. No `CODER_AGENT_TOKEN` and no field manager
+      `HashiCorp` is left; otherwise the fallback in plan D5.
 - [ ] **3.5 Remove them from Coder without a destroy**, then check that the PVCs are still there:
 
   ```sh consent-gated
@@ -94,7 +92,7 @@ Start after `dev-workspace` has run on the chart for a few days.
 - [ ] **4.1 Preconditions (read-only).** `coder list --all` is empty. No object in `dev-workspace` or `agent-workspaces`
       has the label `app.kubernetes.io/managed-by=coder`. The last nightly database backup is `completed`; record its name
       in plan.md "Progress".
-- [ ] **4.2 Remove from git.** Delete `cluster/apps/ai/coder/`, `.github/tests/coder-template-push.sh`, the Renovate
+- [ ] **4.2 Remove from git.** Delete `cluster/apps/ai/coder/`, the migration annotation of 1.4, `.github/tests/coder-template-push.sh`, the Renovate
       manager for `main.tf`, the provisioner Roles and values in both workspace apps, the `coder` entry in the LiteLLM
       NetworkPolicy, and the `ai/coder` line in `argocd-rbac-cm.yaml`. Keep the name `coder-pool` and add a comment: a
       rename recreates the pool that serves the SSH address.

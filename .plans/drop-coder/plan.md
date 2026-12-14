@@ -67,10 +67,14 @@ has never used a workspace outside the home network, and UniFi already provides 
   apps' `values.yaml`, because Renovate ignores `charts/**`.
 - **D4 Keep names, adopt in place.** Every object keeps its live name, Deployment selector (immutable) and PVC spec, so
   Argo CD adopts the live objects. Restic repository paths stay the same, so the backup history continues.
-- **D5 Recreate each Deployment once after adoption.** The live Deployments belong to the field manager `HashiCorp`.
-  Server-side apply does not remove what another manager owns, so the old `CODER_AGENT_TOKEN` variable would stay in the
-  pod, and Argo CD would still show the app as Synced. After the first sync the owner deletes the Deployment and
-  self-heal creates it clean. It holds no data. The cost is a second short restart.
+- **D5 Argo CD takes over the fields Terraform set.** The live objects belong to the field manager `HashiCorp`
+  (operation `Update`). Server-side apply keeps what another manager owns, so without a change of owner the old
+  `CODER_AGENT_TOKEN` variable would stay in the pod while Argo CD shows the app as Synced. Argo CD can move the ownership
+  itself: the Application annotation `argocd.argoproj.io/client-side-apply-migration-manager: HashiCorp` makes a sync hand
+  those fields to `argocd-controller` before it applies (checked in the v3.6.4 docs and source). The variable is then
+  removed in the same sync, with one restart and no manual delete. The annotation must be on the Application **before** the
+  sync that adopts the objects: if that sync runs first, the app ends up Synced and nothing triggers the migration. So it
+  ships in phase 1. Fallback if a leftover remains: the owner deletes the Deployment and self-heal creates it clean.
 - **D6 Leave Coder without a Terraform destroy.** Once Argo CD owns a workspace's objects, the owner removes it from
   Coder with `coder delete --orphan`, which skips the destroy. Never a plain `coder delete`: for the agent workspaces it
   deletes the PVCs.
@@ -127,5 +131,5 @@ phase 3 adds the same annotation.
 ## Progress
 
 - 2026-12-11: plan drafted. Owner answers recorded. Checked: `coder` CLI 2.40.0 has `delete --orphan`.
-- 2026-12-14: groomed against the repository and the live cluster. Corrected: session environment (D7), leftover fields
-  after adoption (D5), separate Renovate PRs (D8), app removal without prune (D10), backup retention (D11), rollback.
+- 2026-12-14: groomed against the repository and the live cluster. Corrected: session environment (D7), field ownership
+  at adoption (D5), separate Renovate PRs (D8), app removal without prune (D10), backup retention (D11), rollback.
