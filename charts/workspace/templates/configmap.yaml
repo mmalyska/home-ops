@@ -1,0 +1,12 @@
+{{- range .Values.workspaces }}
+{{- $ws := include "workspace.values" (dict "defaults" $.Values.defaults "entry" .) | fromYaml }}
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: ws-{{ $ws.name }}
+  labels:
+    {{- include "workspace.labels" $ws | nindent 4 }}
+data:
+  {{- include "workspace.config" (dict "Files" $.Files "ws" $ws) | nindent 2 }}
+{{- end }}

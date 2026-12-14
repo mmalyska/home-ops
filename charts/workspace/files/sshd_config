@@ -1,0 +1,23 @@
+# Runs as vscode, so it can log in only vscode. Completed by the chart with the forwarding settings.
+Port 2222
+PidFile none
+HostKey /home/vscode/.ssh/sshd/host_ed25519
+AllowUsers vscode
+AuthorizedKeysFile /etc/workspace/authorized_keys
+# The keys come from a ConfigMap volume, whose ownership StrictModes refuses.
+StrictModes no
+AuthenticationMethods publickey
+PubkeyAuthentication yes
+PasswordAuthentication no
+KbdInteractiveAuthentication no
+UsePAM no
+PermitUserEnvironment yes
+# A forwarded agent would replace SSH_AUTH_SOCK and hide the signing key.
+AllowAgentForwarding no
+X11Forwarding no
+PermitTunnel no
+PrintMotd no
+Subsystem sftp internal-sftp
+ClientAliveInterval 60
+# Clients can share one address (the LoadBalancer path rewrites it to a node's), so a penalty would hit all of them.
+PerSourcePenalties no

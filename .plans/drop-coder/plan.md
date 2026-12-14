@@ -1,12 +1,12 @@
 ---
-status: approved
+status: in-progress
 owner: repository owner
 profile: STANDARD
 topology: SOLO
 base_sha: 2e3280388fc2671a90f1ae9c475dd63b8c737b79
-branch: docs/drop-coder-plan
-worktree: .worktrees/docs/drop-coder-plan
-pr: "#6696"
+branch: feat/workspace-chart
+worktree: .worktrees/feat/workspace-chart
+pr: "#6696, #6712"
 started: 2026-12-11
 updated: 2026-12-14
 ---
@@ -151,3 +151,8 @@ phase 3 adds the same annotation.
 - 2026-12-14: groomed against the repository and the live cluster. Corrected: session environment (D7), field ownership
   at adoption (D5), separate Renovate PRs (D8), app removal without prune (D10), backup retention (D11), rollback.
 - 2026-12-14: plan approved by the owner. Approval covers the plan; each merge and live step still needs its own consent.
+- 2026-12-14: phase 1 built (chart, test, migration annotation). `.github/tests/workspace-chart.sh` covers 1.2 and 1.3: it
+  runs the rendered startup script with the real sshd, for both workspace types. Besides the differences listed in 1.1, the
+  chart sets `enableServiceLinks: false`, so Service variables stay out of SSH sessions, and leaves out a TCP probe.
+  For phase 3: both the image and the template in git differ from the live Hermes Deployments, and `hermes-main` runs with
+  its ServiceAccount token mounted (`kubernetesAccess: true`).

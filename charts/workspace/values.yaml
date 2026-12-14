@@ -1,0 +1,55 @@
+---
+# One entry per workspace, merged over `defaults`. `name` is required and names everything the workspace uses. The chart
+# renders the Deployment ws-<name>, the ConfigMap ws-<name> and the Service <name>-ssh. The app that uses the chart creates
+# what they reference: PVCs <name>-home and <name>-src, ServiceAccount <name>, and the Secrets below.
+workspaces: []
+
+defaults:
+  # Full reference with digest, set in the app's values.yaml: Renovate ignores charts/**.
+  image: ""
+  arch: amd64
+  # 0 stops the workspace, 1 starts it.
+  replicas: 1
+  # Value of the label app.kubernetes.io/name (the app's NetworkPolicies select it).
+  appLabel: workspace
+  # Public keys that may log in as vscode. At least one is required.
+  authorizedKeys: []
+  # AllowTcpForwarding and AllowStreamLocalForwarding of sshd: "no" or "local" (VS Code Remote-SSH and ssh -L need "local").
+  forwarding: "no"
+  # Mount the ServiceAccount token.
+  kubernetesAccess: false
+  # Mount the Secret <name>-talos (key `config`) and set TALOSCONFIG.
+  talosAccess: false
+  secrets:
+    # <name>-bws: BWS_ACCESS_TOKEN and BWS_PROJECT_ID. The startup script exports that project's secrets and loads its
+    # SSH_SIGNING_KEY.
+    bws: false
+    # <name>-env: every key becomes an environment variable.
+    env: false
+    # <name>-signing: key SSH_SIGNING_KEY, the commit signing key.
+    signing: false
+  # Apply the dotfiles on the first start of a home volume (files/bootstrap.sh).
+  bootstrap: false
+  # Write identity, signing and GitHub credentials to ~/.gitconfig at every start. Off where the dotfiles manage that file.
+  git:
+    configure: false
+    userName: ""
+    userEmail: ""
+  # Extra environment variables (name: value).
+  env: {}
+  service:
+    type: ClusterIP
+    # LoadBalancer only, both required: the address (Cilium LB IPAM) and the client ranges that may connect.
+    ip: ""
+    sourceRanges: []
+  # Memory request = limit. ephemeral-storage sits above the emptyDir limits (20Gi cache, 5Gi tmp) plus margin, so an
+  # emptyDir over its limit evicts the pod on purpose and nothing else does.
+  resources:
+    requests:
+      cpu: 500m
+      memory: 3Gi
+      ephemeral-storage: 30Gi
+    limits:
+      cpu: "2"
+      memory: 3Gi
+      ephemeral-storage: 30Gi

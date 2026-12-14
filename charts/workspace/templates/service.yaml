@@ -1,0 +1,29 @@
+{{- range .Values.workspaces }}
+{{- $ws := include "workspace.values" (dict "defaults" $.Values.defaults "entry" .) | fromYaml }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ $ws.name }}-ssh
+  labels:
+    {{- include "workspace.labels" $ws | nindent 4 }}
+  {{- if eq $ws.service.type "LoadBalancer" }}
+  annotations:
+    lbipam.cilium.io/ips: {{ $ws.service.ip | quote }}
+  {{- end }}
+spec:
+  type: {{ $ws.service.type }}
+  {{- if eq $ws.service.type "LoadBalancer" }}
+  # Cilium checks the ranges where the packet enters the cluster, before SNAT. They do not cover NodePorts, so there are none.
+  loadBalancerSourceRanges:
+    {{- toYaml $ws.service.sourceRanges | nindent 4 }}
+  allocateLoadBalancerNodePorts: false
+  {{- end }}
+  selector:
+    app.kubernetes.io/instance: {{ $ws.name }}
+  ports:
+    - name: ssh
+      port: 22
+      targetPort: 2222
+      protocol: TCP
+{{- end }}
