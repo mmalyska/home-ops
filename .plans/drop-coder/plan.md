@@ -67,7 +67,7 @@ has never used a workspace outside the home network, and UniFi already provides 
   apps' `values.yaml`, because Renovate ignores `charts/**`.
 - **D4 Keep names, adopt in place.** Every object keeps its live name, Deployment selector (immutable) and PVC spec, so
   Argo CD adopts the live objects. Restic repository paths stay the same, so the backup history continues.
-- **D5 Argo CD takes over the fields Terraform set.** The live objects belong to the field manager `HashiCorp`
+- **D5 Argo CD takes over the fields Terraform set.** The live Deployments belong to the field manager `HashiCorp`
   (operation `Update`). Server-side apply keeps what another manager owns, so without a change of owner the old
   `CODER_AGENT_TOKEN` variable would stay in the pod while Argo CD shows the app as Synced. Argo CD can move the ownership
   itself: the Application annotation `argocd.argoproj.io/client-side-apply-migration-manager: HashiCorp` makes a sync hand
@@ -75,6 +75,20 @@ has never used a workspace outside the home network, and UniFi already provides 
   removed in the same sync, with one restart and no manual delete. The annotation must be on the Application **before** the
   sync that adopts the objects: if that sync runs first, the app ends up Synced and nothing triggers the migration. So it
   ships in phase 1. Fallback if a leftover remains: the owner deletes the Deployment and self-heal creates it clean.
+  What this means per object (checked 2026-12-14; none has owner references, and Argo CD tracks by annotation, so the
+  `app.kubernetes.io/instance` labels do not clash):
+
+  | Objects Coder created                                                | Field manager          | Handling                                                                            |
+  | -------------------------------------------------------------------- | ---------------------- | ----------------------------------------------------------------------------------- |
+  | 3 Deployments; for Hermes also 2 Services, 4 PVCs, 2 ServiceAccounts | `HashiCorp` / `Update` | moved by the annotation                                                             |
+  | 8 ExternalSecrets, 4 ReplicationSources (Hermes)                     | `Terraform` / `Apply`  | not moved: the migration handles one manager and only `Update`. Adopted as they are |
+
+  The second group needs no transfer. The chart renders the same fields, and Argo CD forces its values, so changing a value
+  and adding or removing an `ExternalSecret` entry in `spec.data` (an atomic list) work normally. One limit stays: deleting
+  a single map key from git later (for example `retain.monthly`) does not delete it live while `Terraform` still co-owns it.
+  Then the owner removes the key by hand. Do not recreate the ExternalSecrets to clean this up: they own the Secrets the
+  running pods use.
+
 - **D6 Leave Coder without a Terraform destroy.** Once Argo CD owns a workspace's objects, the owner removes it from
   Coder with `coder delete --orphan`, which skips the destroy. Never a plain `coder delete`: for the agent workspaces it
   deletes the PVCs.

@@ -79,7 +79,8 @@ Start after `dev-workspace` has run on the chart for a few days.
 - [ ] **3.4 Checks.** Hermes runs a command in each workspace with no host key warning, and a signed commit verifies. The
       PVCs have the same volume names as before. The next run of all four ReplicationSources succeeds and extends the old
       repositories. No `CODER_AGENT_TOKEN` and no field manager
-      `HashiCorp` is left; otherwise the fallback in plan D5.
+      `HashiCorp` is left on any object; otherwise the fallback in plan D5, for Deployments only (never delete a PVC).
+      `Terraform` stays listed on the ExternalSecrets and ReplicationSources; that is expected.
 - [ ] **3.5 Remove them from Coder without a destroy**, then check that the PVCs are still there:
 
   ```sh consent-gated
