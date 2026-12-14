@@ -1,8 +1,7 @@
 {{- range .Values.workspaces }}
 ---
-# Persistent volumes for the workspace. Owned by GitOps; the Coder template references them by name and
-# the provisioner has no PVC permission (D35, D39). Prune=false and Delete=false: deleting a workspace,
-# a template version or this app never deletes the data.
+# Persistent volumes for the workspace. The pod references them by name.
+# Prune=false and Delete=false: removing a workspace or this app never deletes the data.
 apiVersion: v1
 kind: PersistentVolumeClaim
 metadata:

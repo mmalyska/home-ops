@@ -55,16 +55,15 @@ In home-ops:
 - `cilium` (the chart; `cilium-cli` is allowed)
 - `rook-ceph*`, `cloudnative-pg` and Postgres images used by CNPG clusters
 - `argo-cd`, `envoy-gateway`, `cert-manager`, `external-secrets`, `coredns`
-- Coder workspace templates
+- Workspace images and everything else in `cluster/apps/system/dev-workspace/**`, and the Coder workspace templates
 - Terraform providers and modules
 - Hermes's own stack: `hermes-agent`, `litellm`, `litellm-operator`, `honcho`, `agent-workspaces`, `coder`
 
 In other repositories: all of `github-workflows` and `renovate-config`, because they change every other repository.
 
-**Digest-only exception.** A digest-only PR is not denylisted by the `github-workflows` entry, nor, for files under `cluster/apps/ai/coder/workspace-template*/`, by the
-"Coder workspace templates" and `coder` entries. Digest-only means every changed line differs from its pair only in an image's `@sha256:` digest: same image, same tag. The
-gates script prints this as `digest_only=true`. Any other denylist entry still applies to the PR's other files. A template change in git reaches no workspace until the owner
-pushes the template.
+**Digest-only exception.** A digest-only PR is not denylisted by the `github-workflows` entry. Digest-only means every changed line differs from its pair only in an
+image's `@sha256:` digest: same image, same tag. The gates script prints this as `digest_only=true`. Any other denylist entry still applies to the PR's other files. The
+exception does not cover workspace images: merging one restarts the workspace and ends its sessions, so the owner picks the moment.
 
 The denylist only stops auto-merge. The worker still checks denylisted PRs and gives its real verdict in a PR comment, so the owner has the full analysis and decides.
 A repository whose `AGENTS.md` on its default branch reserves merging for people is never

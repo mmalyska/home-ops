@@ -1,13 +1,15 @@
 # Dev workspace namespace
 
-The `dev-workspace` app (`cluster/apps/system/dev-workspace`) owns everything a Coder development workspace needs
-that the Coder provisioner must not create. Plan: `.archive/.plans/remote-dev-workspace/`.
+The `dev-workspace` app (`cluster/apps/system/dev-workspace`) owns the development workspace: the pod (from
+`charts/workspace`), its volumes, access rights and backups. How to use it: [Remote development workspace](remote-dev-workspace.md).
 
 ## What it creates
 
 | Object                                                                   | Purpose                                                                                                       |
 | ------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------- |
 | Namespace `dev-workspace`, Pod Security `baseline`                       | Home of the workspace pods                                                                                    |
+| `Deployment` and `ConfigMap` `ws-<workspace>`                            | The pod and its startup script, from `charts/workspace`; a config change restarts the pod                     |
+| `Service` `<workspace>-ssh`                                              | SSH on a fixed LoadBalancer IP, from the Trusted VLAN only (`loadBalancerSourceRanges`)                       |
 | PVC `<workspace>-home` (15 Gi, `ceph-block`)                             | Logins, config, tools added with `mise use -g`; backed up every 6 h                                           |
 | PVC `<workspace>-src` (30 Gi, `ceph-block`)                              | Source code under `/workspaces`; backed up daily                                                              |
 | `ReplicationSource` and restic `ExternalSecret` per PVC                  | VolSync backups from `charts/volsync`, one restic repository per PVC                                          |
@@ -15,14 +17,15 @@ that the Coder provisioner must not create. Plan: `.archive/.plans/remote-dev-wo
 | `serviceaccounts.talos.dev` `<workspace>-talos`                          | Talos credential (roles from `talosRoles`, `os:reader` by default); Talos creates a Secret with the same name |
 | `Role`/`RoleBinding` `dev-workspace-exec` in each `execNamespaces` entry | `pods/exec` (create, get) for the workspace ServiceAccounts there only, for debugging                         |
 | `ExternalSecret` `<workspace>-bws` (off until configured)                | `BWS_ACCESS_TOKEN` and `BWS_PROJECT_ID` for the workspace                                                     |
-| `Role` `dev-workspace-provisioner`                                       | The Coder provisioner may manage Deployments here and nothing else                                            |
+| `Role` `dev-workspace-provisioner`                                       | Left from Coder, removed with it                                                                              |
 | `NetworkPolicy` `default-deny-ingress`                                   | Ingress deny-all; egress stays open                                                                           |
+| `CiliumNetworkPolicy` `allow-ssh-from-outside`                           | SSH from outside the cluster; no pod may connect                                                              |
 
-The first workspace is `dev-workspace`. The Coder template only references these objects by name.
+The first workspace is `dev-workspace`.
 
 ## Add a workspace
 
-1. Add an entry to `workspaces` in `values.yaml`.
+1. Add an entry to `workspaces` and one with the same name to `workspace.workspaces` in `values.yaml`.
 2. Add two aliased `volsync` dependencies to `Chart.yaml` (`volsync-<name>-home`, `volsync-<name>-src`) and the two matching
    blocks to `values.yaml`. `nameOverride` and `pvc.existingClaim` must both equal the PVC name; `nameOverride` also names the
    restic repository path.

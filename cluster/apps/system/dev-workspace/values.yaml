@@ -4,7 +4,7 @@
 #   - a Kubernetes ServiceAccount <name> bound to the read-only ClusterRole dev-workspace-reader
 #   - a Talos ServiceAccount <name>-talos (role os:reader); Talos creates the Secret of the same name
 #   - optionally the BWS token ExternalSecret (set `bws`), which creates the Secret <name>-bws
-# The Coder template only references these objects by name; the provisioner cannot create them (D35).
+# The pod itself is in `workspace.workspaces` below, under the same name.
 # Backups need two aliased volsync dependencies per workspace in Chart.yaml and two blocks below.
 workspaces:
   - name: dev-workspace
@@ -38,11 +38,40 @@ execNamespaces:
   - media
   - nextcloud
 
+# The pods (charts/workspace), one entry per workspace above. A merge that changes an entry restarts that workspace and ends
+# its sessions. `replicas: 0` stops it.
+workspace:
+  workspaces:
+    - name: dev-workspace
+      appLabel: dev-workspace
+      image: ghcr.io/mmalyska/dev-workstation:2.0.0@sha256:81d1b87e94adf57079eb0022e26ee18dee64f9a84b1936c2352381d78700c4db
+      # The owner's key.
+      authorizedKeys:
+        - ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIDecctibuxzTFzeaA2hAkquGKkRHLbPuaCFdWSSaZX4K
+      # VS Code Remote-SSH and ssh -L.
+      forwarding: local
+      kubernetesAccess: true
+      talosAccess: true
+      bootstrap: true
+      secrets:
+        bws: true
+      env:
+        # Tells mmalyska/dotfiles that it runs in a remote workspace.
+        REMOTE_WORKSPACE: "1"
+        # Argo CD sits behind the Envoy HTTP gateway, which does not pass raw gRPC.
+        ARGOCD_OPTS: --grpc-web
+      service:
+        type: LoadBalancer
+        ip: 192.168.48.51
+        # The Trusted VLAN only. Pods are kept out by templates/networkpolicy.yaml.
+        sourceRanges:
+          - 192.168.10.0/24
+
 storage:
   storageClass: ceph-block
   volumeSnapshotClass: csi-ceph-blockpool
 
-# Subject of the Coder provisioner's Role in this namespace (D35).
+# Subject of the Coder provisioner's Role in this namespace. Goes with Coder (.plans/drop-coder, phase 4).
 provisioner:
   serviceAccount: coder
   namespace: coder

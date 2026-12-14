@@ -1,0 +1,31 @@
+# Ingress deny-all for every pod in the namespace. Egress stays open: the workspace reaches the API server, Talos and the
+# internet.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: default-deny-ingress
+spec:
+  podSelector: {}
+  policyTypes:
+    - Ingress
+---
+# SSH from outside the cluster only: no pod may connect, over the LoadBalancer IP, the ClusterIP or the pod IP. Which clients
+# outside may connect is decided by loadBalancerSourceRanges on the Service, not here: a packet that arrives on another node
+# reaches the pod with that node's address (remote-node), and only one that arrives on the pod's own node keeps the client's
+# (world).
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: allow-ssh-from-outside
+spec:
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/name: dev-workspace
+  ingress:
+    - fromEntities:
+        - world
+        - remote-node
+      toPorts:
+        - ports:
+            - port: "2222"
+              protocol: TCP

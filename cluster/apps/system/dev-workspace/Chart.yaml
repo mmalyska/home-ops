@@ -9,6 +9,10 @@ appVersion: "1.0.0"
 # PVC name; it also names the restic repository path). Adding a workspace means one entry in
 # `workspaces` and two dependencies here plus their values blocks.
 dependencies:
+  # The pod of each workspace (`workspace.workspaces` in values.yaml).
+  - name: workspace
+    version: "1.0.0"
+    repository: "file://../../../../charts/workspace/"
   - name: volsync
     alias: volsync-dev-workspace-home
     version: "1.0.0"

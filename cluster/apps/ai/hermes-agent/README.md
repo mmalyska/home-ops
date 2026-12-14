@@ -279,7 +279,7 @@ they make comes from the gates script and a fixed table, so they need no stronge
 
 The summary splits the PRs waiting for the owner by the date of the verdict or note behind them: **New for the owner** (written in this run) with a one-sentence reason, and
 **Still waiting** (seen in an earlier summary) as one line of PRs with verdict and date. The gates script prints `digest_only=true` when every changed line differs from
-its pair only in a `sha256:` digest; the policy's digest-only exception (github-workflows and the Coder workspace templates) is applied from that flag only.
+its pair only in a `sha256:` digest; the policy's digest-only exception (github-workflows) is applied from that flag only.
 Reviewed on 2026-11-19: of 9 owner verdicts without a denylist reason, 6 were right, 1 borderline and 2 stricter than the policy (missing notes on a minor; a transitive
 lockfile major), which the G7 wording in the policy and in `renovate-pr-check` now rules out.
 
