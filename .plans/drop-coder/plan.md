@@ -83,11 +83,12 @@ has never used a workspace outside the home network, and UniFi already provides 
   | 3 Deployments; for Hermes also 2 Services, 4 PVCs, 2 ServiceAccounts | `HashiCorp` / `Update` | moved by the annotation                                                             |
   | 8 ExternalSecrets, 4 ReplicationSources (Hermes)                     | `Terraform` / `Apply`  | not moved: the migration handles one manager and only `Update`. Adopted as they are |
 
-  The second group needs no transfer. The chart renders the same fields, and Argo CD forces its values, so changing a value
-  and adding or removing an `ExternalSecret` entry in `spec.data` (an atomic list) work normally. One limit stays: deleting
-  a single map key from git later (for example `retain.monthly`) does not delete it live while `Terraform` still co-owns it.
-  Then the owner removes the key by hand. Do not recreate the ExternalSecrets to clean this up: they own the Secrets the
-  running pods use.
+  The second group needs no transfer to work: the chart renders the same fields and Argo CD forces its values. But a single
+  map key deleted from git later (for example `retain.monthly`) would stay live while `Terraform` co-owns it. Task 3.6 ends
+  that: the owner applies an empty configuration as the manager `Terraform`, which makes it give up its fields, and they
+  stay because Argo CD owns them too. It is safe only after Argo CD has adopted the objects; before that, `Terraform` is
+  the sole owner and the same command would try to remove the fields. Do not recreate the ExternalSecrets instead: they own
+  the Secrets the running pods use.
 
 - **D6 Leave Coder without a Terraform destroy.** Once Argo CD owns a workspace's objects, the owner removes it from
   Coder with `coder delete --orphan`, which skips the destroy. Never a plain `coder delete`: for the agent workspaces it
@@ -108,7 +109,9 @@ has never used a workspace outside the home network, and UniFi already provides 
   left Coder, so phases 2 and 3 can be rolled back. The ValidatingAdmissionPolicies in `agent-workspaces` stay for good.
 - **D10 Removing Coder is a merge plus live deletes.** The apps have `prune: false` and the ApplicationSets use
   `create-update`, so merging a deletion removes nothing from the cluster. The owner deletes the leftover Roles, the
-  `coder` Application, and then whatever the cascade leaves behind. Deleting the CNPG cluster and its PVCs is DESTRUCTIVE.
+  `coder` Application, and then whatever the cascade leaves behind. Deleting the CNPG cluster and its PVCs is DESTRUCTIVE. Auto-prune stays off for both workspace apps (owner, 2026-12-14): it acts on whole objects,
+  so it would not solve the co-owned keys of D5, and a dropped or renamed workspace entry in git would delete that
+  workspace's Deployment, secrets and backup jobs.
 - **D11 The last nightly database backup is enough.** Backups run daily at 02:00, so no manual one is needed. The 7-day
   retention is enforced from inside the cluster and stops with it: the last files stay in S3 until the owner deletes them.
 

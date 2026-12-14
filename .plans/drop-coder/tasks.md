@@ -80,13 +80,34 @@ Start after `dev-workspace` has run on the chart for a few days.
       PVCs have the same volume names as before. The next run of all four ReplicationSources succeeds and extends the old
       repositories. No `CODER_AGENT_TOKEN` and no field manager
       `HashiCorp` is left on any object; otherwise the fallback in plan D5, for Deployments only (never delete a PVC).
-      `Terraform` stays listed on the ExternalSecrets and ReplicationSources; that is expected.
+      `Terraform` is still listed on the ExternalSecrets and ReplicationSources; 3.6 removes it.
 - [ ] **3.5 Remove them from Coder without a destroy**, then check that the PVCs are still there:
 
   ```sh consent-gated
   coder delete mmalyska/hermes-main --orphan --yes
   coder delete mmalyska/hermes-worker --orphan --yes
   ```
+
+- [ ] **3.6 Make `Terraform` give up its fields** (plan D5), on the 8 ExternalSecrets and 4 ReplicationSources. Run by the
+      owner after 3.5, so Coder cannot apply again. First check that `argocd-controller` with operation `Apply` is a
+      manager of all 12 objects (`kubectl get … --show-managed-fields -o yaml`); if one is missing, stop. Run the block as
+      it is (a server-side dry run) and compare: the `spec` of every object must equal the live one. Then change the first line to
+      `DRY=none` and run it again.
+
+  ```sh consent-gated
+  DRY=server
+  release() { # apiVersion kind name
+    printf 'apiVersion: %s\nkind: %s\nmetadata:\n  name: %s\n  namespace: agent-workspaces\n' "$1" "$2" "$3" |
+      kubectl apply --server-side --field-manager=Terraform --dry-run="$DRY" -o yaml -f -
+  }
+  for ws in mmalyska-hermes-main mmalyska-hermes-worker; do
+    for s in env signing home-restic src-restic; do release external-secrets.io/v1 ExternalSecret "$ws-$s"; done
+    for v in home src; do release volsync.backube/v1alpha1 ReplicationSource "$ws-$v"; done
+  done
+  ```
+
+  Done when: `Terraform` is no longer a manager of any of them, the app is Synced, the ExternalSecrets are Ready, and the
+  next backup run succeeds.
 
 ## Phase 4: remove Coder (PR 4, then live deletes)
 
