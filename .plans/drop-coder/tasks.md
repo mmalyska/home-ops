@@ -44,11 +44,11 @@ change state, Argo CD syncs and live deletes are the owner's actions, each with 
       `dev-workspace` and for `agent-workspaces`. Check that Renovate detects the image in the new `values.yaml`. In
       `.agents/policy/hermes-merge-policy.md`, remove the digest-only exception for the Coder templates and add
       `dev-workspace` to the denylist (`agent-workspaces` is already there). Update the line about it in the Hermes README.
-- [ ] **2.3 PR.** Before opening: `argocd app diff dev-workspace --revision <branch>` shows a changed Deployment, a new
+- [x] **2.3 PR.** Before opening: `argocd app diff dev-workspace --revision <branch>` shows a changed Deployment, a new
       Service, ConfigMap and CiliumNetworkPolicy, and nothing else. Impact: `ws-dev-workspace` restarts and every session
       in it ends, the Coder agent no longer connects, and access is `ssh vscode@192.168.48.51`. Rollback: plan.md.
-- [ ] **2.4 Owner merges** once the live `dev-workspace` Application carries the annotation of 1.4.
-- [ ] **2.5 Checks.** Every one must pass before 2.6.
+- [x] **2.4 Owner merges** once the live `dev-workspace` Application carries the annotation of 1.4.
+- [x] **2.5 Checks.** Every one must pass before 2.6.
       Access: SSH and VS Code Remote-SSH work from the Trusted VLAN. SSH is refused from another VLAN, over the VPN, and
       from a pod (LoadBalancer IP, ClusterIP and pod IP). Test with the pod on the node that announces the IP and on
       another node.
@@ -56,17 +56,17 @@ change state, Argo CD syncs and live deletes are the owner's actions, each with 
       signed test commit verifies; `GITHUB_TOKEN` and `REMOTE_WORKSPACE` are set; `XDG_CACHE_HOME` points at `/cache`.
       Object: the live Deployment has no `CODER_AGENT_TOKEN` and no field manager `HashiCorp`. If it does, use the fallback in
       plan D5 (needs its own consent).
-- [ ] **2.6 Remove it from Coder without a destroy** (plan D6):
+- [x] **2.6 Remove it from Coder without a destroy** (plan D6):
 
   ```sh consent-gated
-  coder delete dev-workspace --orphan --yes
+  coder delete home-ops --orphan --yes # the name of this workspace in Coder
   ```
 
 ## Phase 3: agent workspaces (PR 3, restarts both Hermes workspaces)
 
 Start after `dev-workspace` has run on the chart for a few days.
 
-- [ ] **3.1 Values.** In `cluster/apps/ai/agent-workspaces/`, add the chart dependency and `mmalyska-hermes-main` and
+- [x] **3.1 Values.** In `cluster/apps/ai/agent-workspaces/`, add the chart dependency and `mmalyska-hermes-main` and
       `mmalyska-hermes-worker`. Template the rest under today's names: PVCs (5Gi/30Gi and 5Gi/50Gi, with
       `Prune=false,Delete=false`), ServiceAccounts, ExternalSecrets (`-env`, `-signing`, `-home-restic`, `-src-restic`) and
       ReplicationSources with the same restic repository path. Take the parameters from the live objects, not from the

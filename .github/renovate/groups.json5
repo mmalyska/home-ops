@@ -90,7 +90,7 @@
       "group": {"commitMessageTopic": "{{{groupName}}} (restarts the workspace)"}
     },
     {
-      "description": "Same for the Hermes workspaces. Until they leave Coder their image is in the Coder templates",
+      "description": "Same for the Hermes workspaces. The Coder templates go along until Coder is removed",
       "matchDatasources": ["docker"],
       "matchPackageNames": ["ghcr.io/mmalyska/dev-workstation"],
       "matchFileNames": ["cluster/apps/ai/agent-workspaces/**", "cluster/apps/ai/coder/**"],
