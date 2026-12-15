@@ -1,0 +1,26 @@
+# DNS visibility for the dev workspace (plan cilium-observability-egress, task 1.8): sends DNS to kube-dns through the Cilium DNS
+# proxy, so Hubble flows and the flow export carry query names. enableDefaultDeny.egress: false keeps every other
+# egress open: this policy blocks nothing. While a Cilium agent restarts, DNS from these pods on that node can fail for
+# a few seconds. Phase 3 replaces it with the egress allow list.
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: dns-visibility
+spec:
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/name: dev-workspace
+  enableDefaultDeny:
+    egress: false
+  egress:
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: kube-system
+            k8s:k8s-app: kube-dns
+      toPorts:
+        - ports:
+            - port: "53"
+              protocol: ANY
+          rules:
+            dns:
+              - matchPattern: "*"
