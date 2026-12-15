@@ -6,7 +6,7 @@ topology: SOLO
 base_sha: 9069e6569f94f8ab08ffcfe6214a3aae3d2664e3
 branch: feat/cilium-flow-export
 worktree: .worktrees/feat/cilium-flow-export
-pr: "#6521, #6522, #6523, #6524, #6526, #6527, #6528, #6529, #6530, #6537, #6538, #6540, #6541, #6542"
+pr: "#6521, #6522, #6523, #6524, #6526, #6527, #6528, #6529, #6530, #6537, #6538, #6540, #6541, #6542, #6725, #6726"
 started: 2026-11-30
 updated: 2026-12-15
 ---
@@ -59,16 +59,16 @@ needs the owner's consent at merge time (GITOPS_TRIGGER), with the impact statem
 
 ## Phases
 
-| Phase | Deliverable                                                                    | PR    |
-| ----- | ------------------------------------------------------------------------------ | ----- |
-| 1     | Metrics, ServiceMonitors, dashboards, Hubble relay, `hubble` CLI task          | #6522 |
-| 1.8   | Flow export to Loki (D11) and DNS-visibility policies (D12), 14-day survey     | —     |
-| 1b    | Hubble UI with Keycloak sign-in on `envoy-internal`                            | #6528 |
-| 1c    | Hubble TLS from cert-manager instead of the `certgen` CronJob, CA expiry alert | #6526 |
-| 2     | (optional) L7 HTTP visibility on LiteLLM ingress — dropped 2026-12-01          | #6538 |
-| 3     | Egress `CiliumNetworkPolicy` for workspaces and LiteLLM                        | —     |
-| 4     | Tetragon pilot, log-only, workspace namespaces, events to Loki                 | —     |
-| 5     | Docs, skill update, archive                                                    | —     |
+| Phase | Deliverable                                                                    | PR           |
+| ----- | ------------------------------------------------------------------------------ | ------------ |
+| 1     | Metrics, ServiceMonitors, dashboards, Hubble relay, `hubble` CLI task          | #6522        |
+| 1.8   | Flow export to Loki (D11) and DNS-visibility policies (D12), 14-day survey     | #6725, #6726 |
+| 1b    | Hubble UI with Keycloak sign-in on `envoy-internal`                            | #6528        |
+| 1c    | Hubble TLS from cert-manager instead of the `certgen` CronJob, CA expiry alert | #6526        |
+| 2     | (optional) L7 HTTP visibility on LiteLLM ingress — dropped 2026-12-01          | #6538        |
+| 3     | Egress `CiliumNetworkPolicy` for workspaces and LiteLLM                        | —            |
+| 4     | Tetragon pilot, log-only, workspace namespaces, events to Loki                 | —            |
+| 5     | Docs, skill update, archive                                                    | —            |
 
 Details, checks and rollback per task are in [tasks.md](tasks.md).
 
@@ -163,7 +163,7 @@ config`) and ignored. A flow log stops writing after its `end` time (`FlowLogCon
   - Prometheus over 7 days, new TCP connections (`hubble_tcp_flags_total{flag="SYN"}` by source): `ai` 0.39/s, the
     workspaces below the top ten, so the filtered export should be small.
   - Alloy `k8s-logs` runs on mc1 to mc3 only: it tolerates the old `nv` taint, and nv1 now carries
-    `nvidia.com/gpu`. No surveyed pod runs on nv1 today; the gap is a TODO item.
+    `nvidia.com/gpu`. No surveyed pod runs on nv1 today; the gap is fixed in #6727.
   - Two PRs: `feat/cilium-flow-export` (cilium values: dynamic exporter, flow log `egress-survey` to stdout until
     2026-12-30T00:00Z; this plan update) and `feat/cilium-dns-visibility` (CNP `dns-visibility` in `dev-workspace`,
     `agent-workspaces` and for the LiteLLM pods in `ai`). Render of the first: `cilium-config` gains
