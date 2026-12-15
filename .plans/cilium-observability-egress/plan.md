@@ -4,9 +4,9 @@ owner: repository owner
 profile: STANDARD
 topology: SOLO
 base_sha: 9069e6569f94f8ab08ffcfe6214a3aae3d2664e3
-branch: feat/cilium-flow-export
-worktree: .worktrees/feat/cilium-flow-export
-pr: "#6521, #6522, #6523, #6524, #6526, #6527, #6528, #6529, #6530, #6537, #6538, #6540, #6541, #6542, #6725, #6726"
+branch: fix/cilium-flow-export-filter
+worktree: .worktrees/fix/cilium-flow-export-filter
+pr: "#6521, #6522, #6523, #6524, #6526, #6527, #6528, #6529, #6530, #6537, #6538, #6540, #6541, #6542, #6725, #6726, #6727"
 started: 2026-11-30
 updated: 2026-12-15
 ---
@@ -169,6 +169,17 @@ config`) and ignored. A flow log stops writing after its `end` time (`FlowLogCon
     `agent-workspaces` and for the LiteLLM pods in `ai`). Render of the first: `cilium-config` gains
     `hubble-flowlogs-config-path`, a new ConfigMap `cilium-flowlog-config`, and the agent DaemonSet gains an optional
     read-only volume `hubble-flowlog-config`.
+- 2026-12-15, live: #6727 (Alloy on nv1), #6725 (DNS visibility) and #6726 (flow export) merged 15:21-15:23 UTC;
+  every app Synced and Healthy. The agents rolled on all four nodes in about 90 s; the only errors were
+  `cilium-health` socket refusals during start-up, gone by 15:23:27. The three `dns-visibility` CNPs are Valid; DNS
+  from the dev workspace works and Hubble now shows query names. The agents loaded `egress-survey` without a parse
+  error. Alloy runs 4/4 and Loki has logs from nv1 pods. LiteLLM logged no error and its exported egress shows
+  `openrouter.ai` 443, Dragonfly, Postgres and `llama-server`. **Volume too high:** 6.7 MB in 5 minutes (about
+  1.9 GB a day), 89 % from mc3 where the workspaces run, mostly DNS: L7 DNS records, the redirects to the DNS proxy
+  and the packets to CoreDNS, plus every TCP state change. Policy-verdict events (type 5) carry what the survey
+  needs: one record per new connection with verdict, destination and `destination_names`. The follow-up
+  `fix/cilium-flow-export-filter` keeps only those and leaves out lookups to CoreDNS; the render changes only
+  ConfigMap `cilium-flowlog-config`, so no agent restarts.
 
 ## Phase 1c design (task 1c.1, 2026-11-30)
 

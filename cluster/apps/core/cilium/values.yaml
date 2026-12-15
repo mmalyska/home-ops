@@ -103,14 +103,19 @@ cilium:
               filePath: stdout
               end: "2026-12-30T00:00:00Z"
               # Filters are OR'ed with each other; the fields inside one filter are AND'ed.
+              # Policy verdicts only (event type 5): one record per new connection, with the DNS names Cilium learned
+              # for the destination. Every trace event and the L7 DNS records came to about 1.9 GB a day on
+              # 2026-12-15 (plan "Progress"). Lookups to CoreDNS themselves are left out.
               includeFilters:
                 - source_pod: ["agent-workspaces/", "dev-workspace/"]
+                  event_type: [{ type: 5 }]
                   traffic_direction: ["EGRESS"]
-                  reply: [false]
                 - source_pod: ["ai/litellm-"]
                   source_label: ["k8s:app.kubernetes.io/name=litellm"]
+                  event_type: [{ type: 5 }]
                   traffic_direction: ["EGRESS"]
-                  reply: [false]
+              excludeFilters:
+                - destination_pod: ["kube-system/coredns-"]
               fieldMask:
                 - time
                 - verdict

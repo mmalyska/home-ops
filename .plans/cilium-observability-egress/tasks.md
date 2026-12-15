@@ -60,14 +60,15 @@ bootstrap helmfile `provision/talos/apps/helmfile.yaml`). The cilium ArgoCD app 
       history; the relay keeps about 30 s (plan.md "Progress", 2026-12-15).
 
   - [x] **1.8a Design and changes.** (Done 2026-12-15 on `feat/cilium-flow-export` and `feat/cilium-dns-visibility`.)
-  - [ ] **1.8b Merge the DNS-visibility policies first** (consent). Impact: "Adds CNP `dns-visibility` in
+  - [x] **1.8b Merge the DNS-visibility policies first** (consent). (Done: #6725 merged 2026-12-15; checks in plan.md
+        "Progress"; the LiteLLM check was its log and exported egress, not a test request.) Impact: "Adds CNP `dns-visibility` in
         `dev-workspace`, `agent-workspaces` and `ai` (litellm pods): their DNS to kube-dns goes through the Cilium DNS
         proxy; no egress is blocked (`enableDefaultDeny.egress: false`); no pod restarts. During a later agent
         restart, DNS from these pods on that node can fail for a few seconds. Rollback: revert, then delete the three
         CNPs by hand (all three apps have `prune: false`)." Verify: `kubectl get cnp -A` shows the three as Valid;
         `hubble observe -n dev-workspace --protocol dns --last 20` shows query names; a workspace shell still resolves
         and reaches `github.com`; LiteLLM answers a test request (owner).
-  - [ ] **1.8c Merge the flow export** (consent). Impact: "Rolls the cilium agent DaemonSet on all four nodes (brief
+  - [x] **1.8c Merge the flow export** (consent). (Done: #6726 merged 2026-12-15; about 1.9 GB a day, so 1.8c2.) Impact: "Rolls the cilium agent DaemonSet on all four nodes (brief
         per-node agent restart; pod traffic continues; with 1.8b live, DNS from the surveyed pods on that node can fail
         for a few seconds); adds ConfigMap `cilium-flowlog-config`; egress flows of the surveyed pods are written to
         the cilium-agent log and shipped to Loki until 2026-12-30T00:00Z. Rollback: revert (rolls the agents again);
@@ -76,6 +77,10 @@ bootstrap helmfile `provision/talos/apps/helmfile.yaml`). The cilium ArgoCD app 
         Loki, `{namespace="kube-system", container="cilium-agent"} |= `"flow":`` returns flows from the three
         namespaces with DNS names; measure bytes per day for that stream after 24 h and stop early (set `end` to
         now) if it is more than the owner accepts.
+  - [ ] **1.8c2 Policy verdicts only** (consent at merge). Impact: "ConfigMap `cilium-flowlog-config` only; the
+        agents re-read it, no restart; the export keeps one record per new connection. Rollback: revert." Verify:
+        flow lines in Loki all have `Type` `L3_L4` without `trace_observation_point`; bytes per day for the stream
+        after 24 h.
   - [ ] **1.8d Summarise** after `end`: per namespace, distinct destinations (namespace or identity, port) and DNS
         names, from Loki (loki-log-queries skill; split queries by day). Record the summary in `evidence.md` (names
         and ports only, never the private domain: write `<private-domain>` instead), and list LAN destinations
