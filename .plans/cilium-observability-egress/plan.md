@@ -4,11 +4,11 @@ owner: repository owner
 profile: STANDARD
 topology: SOLO
 base_sha: 9069e6569f94f8ab08ffcfe6214a3aae3d2664e3
-branch: docs/cilium-plan-handoff
-worktree: .worktrees/docs/cilium-plan-handoff
-pr: "#6521, #6522, #6523, #6524, #6526, #6527, #6528, #6529, #6530, #6537, #6538, #6540, #6541, #6542"
+branch: feat/cilium-flow-export
+worktree: .worktrees/feat/cilium-flow-export
+pr: "#6521, #6522, #6523, #6524, #6526, #6527, #6528, #6529, #6530, #6537, #6538, #6540, #6541, #6542, #6725, #6726"
 started: 2026-11-30
-updated: 2026-12-01
+updated: 2026-12-15
 ---
 
 # Cilium: observability, egress control and a Tetragon pilot
@@ -42,30 +42,33 @@ needs the owner's consent at merge time (GITOPS_TRIGGER), with the impact statem
 
 ## Decisions
 
-| #   | Decision                                                                                                                                                                | Why                                                                                                                                                                                            |
-| --- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| D1  | Phases ship in order 1 → 4; phase 3 starts only after at least 7 days of Hubble data from phase 1                                                                       | Egress rules written from observed flows, not guesses                                                                                                                                          |
-| D2  | Hubble metrics use namespace-level context only (no pod labels)                                                                                                         | Keeps Prometheus label cardinality small                                                                                                                                                       |
-| D3  | Hubble UI is added (phase 1b) on `envoy-internal` only, behind Keycloak sign-in through an Envoy Gateway `SecurityPolicy` (OIDC), limited to the owner; no public route | Hubble UI has no login of its own and shows flows for every namespace; same reasoning as "Grafana: no anonymous access". `SecurityPolicy` is native to Envoy Gateway v1.10, so no oauth2-proxy |
-| D4  | Relay, Tetragon and any new Deployment stay off nv1                                                                                                                     | nv1 memory headroom                                                                                                                                                                            |
-| D5  | Egress for the workspaces: allow internet minus private ranges, plus an explicit in-cluster list; deny the LAN by default                                               | The agents run arbitrary code; the LAN (router, NAS, Home Assistant) is the asset to protect                                                                                                   |
-| D6  | LiteLLM egress by domain (`toFQDNs`) taken from observed DNS, plus its in-cluster targets                                                                               | Replaces "no egress policy" in the AI gateway doc                                                                                                                                              |
-| D7  | Tetragon runs log-only (`Post` actions, no `Sigkill`/`Override`) for at least 3 weeks; enforcement is a separate owner decision                                         | Kill rules can break workloads; the pilot must show the `sandboxd` interaction is sound first                                                                                                  |
-| D8  | Not doing: mutual auth (SPIRE), WireGuard/IPsec or ztunnel encryption, Cilium Gateway API, traffic management, BGP, ClusterMesh, native routing                         | Solve problems this single-owner, single-LAN cluster does not have, or cost nv1 memory; native routing stays a possible later TODO item                                                        |
-| D9  | L7 HTTP visibility only for LiteLLM, optional, after phase 1 (dropped 2026-12-01, see Progress)                                                                         | Uses the already-running Envoy; L7 redirect has streaming risk (see risks)                                                                                                                     |
-| D10 | Hubble TLS moves from the chart's `certgen` CronJob to cert-manager (phase 1c), with a long-lived CA and an expiry alert                                                | `certgen` never renews its CA: from one year before CA expiry every leaf issuance fails (seen 2026-11-30). cert-manager is already in the cluster and renews leaves on its own                 |
+| #   | Decision                                                                                                                                                                                                                                  | Why                                                                                                                                                                                                               |
+| --- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| D1  | Phases ship in order 1 → 4; phase 3 starts only after at least 7 days of Hubble data from phase 1                                                                                                                                         | Egress rules written from observed flows, not guesses                                                                                                                                                             |
+| D2  | Hubble metrics use namespace-level context only (no pod labels)                                                                                                                                                                           | Keeps Prometheus label cardinality small                                                                                                                                                                          |
+| D3  | Hubble UI is added (phase 1b) on `envoy-internal` only, behind Keycloak sign-in through an Envoy Gateway `SecurityPolicy` (OIDC), limited to the owner; no public route                                                                   | Hubble UI has no login of its own and shows flows for every namespace; same reasoning as "Grafana: no anonymous access". `SecurityPolicy` is native to Envoy Gateway v1.10, so no oauth2-proxy                    |
+| D4  | Relay, Tetragon and any new Deployment stay off nv1                                                                                                                                                                                       | nv1 memory headroom                                                                                                                                                                                               |
+| D5  | Egress for the workspaces: allow internet minus private ranges, plus an explicit in-cluster list; deny the LAN by default                                                                                                                 | The agents run arbitrary code; the LAN (router, NAS, Home Assistant) is the asset to protect                                                                                                                      |
+| D6  | LiteLLM egress by domain (`toFQDNs`) taken from observed DNS, plus its in-cluster targets                                                                                                                                                 | Replaces "no egress policy" in the AI gateway doc                                                                                                                                                                 |
+| D7  | Tetragon runs log-only (`Post` actions, no `Sigkill`/`Override`) for at least 3 weeks; enforcement is a separate owner decision                                                                                                           | Kill rules can break workloads; the pilot must show the `sandboxd` interaction is sound first                                                                                                                     |
+| D8  | Not doing: mutual auth (SPIRE), WireGuard/IPsec or ztunnel encryption, Cilium Gateway API, traffic management, BGP, ClusterMesh, native routing                                                                                           | Solve problems this single-owner, single-LAN cluster does not have, or cost nv1 memory; native routing stays a possible later TODO item                                                                           |
+| D9  | L7 HTTP visibility only for LiteLLM, optional, after phase 1 (dropped 2026-12-01, see Progress)                                                                                                                                           | Uses the already-running Envoy; L7 redirect has streaming risk (see risks)                                                                                                                                        |
+| D11 | Task 1.8 collects egress destinations through the Hubble dynamic exporter, writing to the agent's stdout so Alloy ships the flows to Loki, for 14 days; the exporter stays enabled afterwards with no active flow log (owner, 2026-12-15) | The relay keeps about 30 s of flows and the metrics carry no destinations, and a recording held in the dev workspace stops when that pod restarts. Changing the exporter's ConfigMap later needs no agent restart |
+| D12 | DNS-visibility `CiliumNetworkPolicy` for the workspace pods and the LiteLLM pods before the export, with `enableDefaultDeny.egress: false` (owner, 2026-12-15)                                                                            | Without a `dns` rule no DNS proxy runs and Hubble sees no query names, and D6 needs domains. The policy blocks nothing; phase 3 replaces it                                                                       |
+| D10 | Hubble TLS moves from the chart's `certgen` CronJob to cert-manager (phase 1c), with a long-lived CA and an expiry alert                                                                                                                  | `certgen` never renews its CA: from one year before CA expiry every leaf issuance fails (seen 2026-11-30). cert-manager is already in the cluster and renews leaves on its own                                    |
 
 ## Phases
 
-| Phase | Deliverable                                                                    | PR    |
-| ----- | ------------------------------------------------------------------------------ | ----- |
-| 1     | Metrics, ServiceMonitors, dashboards, Hubble relay, `hubble` CLI task          | #6522 |
-| 1b    | Hubble UI with Keycloak sign-in on `envoy-internal`                            | #6528 |
-| 1c    | Hubble TLS from cert-manager instead of the `certgen` CronJob, CA expiry alert | #6526 |
-| 2     | (optional) L7 HTTP visibility on LiteLLM ingress — dropped 2026-12-01          | #6538 |
-| 3     | Egress `CiliumNetworkPolicy` for workspaces and LiteLLM                        | —     |
-| 4     | Tetragon pilot, log-only, workspace namespaces, events to Loki                 | —     |
-| 5     | Docs, skill update, archive                                                    | —     |
+| Phase | Deliverable                                                                    | PR           |
+| ----- | ------------------------------------------------------------------------------ | ------------ |
+| 1     | Metrics, ServiceMonitors, dashboards, Hubble relay, `hubble` CLI task          | #6522        |
+| 1.8   | Flow export to Loki (D11) and DNS-visibility policies (D12), 14-day survey     | #6725, #6726 |
+| 1b    | Hubble UI with Keycloak sign-in on `envoy-internal`                            | #6528        |
+| 1c    | Hubble TLS from cert-manager instead of the `certgen` CronJob, CA expiry alert | #6526        |
+| 2     | (optional) L7 HTTP visibility on LiteLLM ingress — dropped 2026-12-01          | #6538        |
+| 3     | Egress `CiliumNetworkPolicy` for workspaces and LiteLLM                        | —            |
+| 4     | Tetragon pilot, log-only, workspace namespaces, events to Loki                 | —            |
+| 5     | Docs, skill update, archive                                                    | —            |
 
 Details, checks and rollback per task are in [tasks.md](tasks.md).
 
@@ -141,6 +144,31 @@ Details, checks and rollback per task are in [tasks.md](tasks.md).
   (`evidence.md`).
 - 2026-12-01: handoff for the next session written to `handoff.md`: resume at 1.8, which needs the owner to choose
   how to collect destinations (no 7-day Hubble history).
+- 2026-12-15, task 1.8 resumed. From this workspace (now a pod in `dev-workspace`, no port-forward permission) the
+  `hubble` CLI reaches `hubble-relay.kube-system.svc:80` directly: 4/4 nodes, 16,380-flow buffer at about 540 flows/s,
+  so about 30 s of history. The owner chose flow export (option 3), since a recording held in the workspace stops when
+  that pod restarts. Findings that shaped the design:
+  - **Correction to the phase 1 finding:** the exporter does accept `stdout`. The chart does not document it, but in
+    the 1.20.5 source both the static exporter (`pkg/hubble/exporter/cell/cell.go`, flag help: "By specifying `stdout`
+    the flows are logged") and the dynamic one (`pkg/hubble/exporter/config.go`) skip the file writer for `stdout`.
+    The flows then land in the `cilium-agent` container log, which Alloy `k8s-logs` already ships to Loki.
+  - The dynamic exporter (`hubble.export.dynamic`) reads `cilium-flowlog-config` every few seconds; a change to its
+    content needs no agent restart, and a config that fails to parse is logged (`Failed to parse dynamic exporter
+config`) and ignored. A flow log stops writing after its `end` time (`FlowLogConfig.IsActive`). Turning the
+    dynamic exporter on adds a ConfigMap volume to the agent pod, so that merge rolls the agents once. Filters are
+    protojson `FlowFilter`s (snake_case, enums as strings).
+  - Hubble has no DNS data at all: `hubble_dns_queries_total` has no series, because without a `dns` rule no DNS
+    proxy runs. The CNP field `enableDefaultDeny.egress: false` (in the 1.20.5 CRD) lets a policy add the `dns` rule
+    without default-deny egress (D12).
+  - Prometheus over 7 days, new TCP connections (`hubble_tcp_flags_total{flag="SYN"}` by source): `ai` 0.39/s, the
+    workspaces below the top ten, so the filtered export should be small.
+  - Alloy `k8s-logs` runs on mc1 to mc3 only: it tolerates the old `nv` taint, and nv1 now carries
+    `nvidia.com/gpu`. No surveyed pod runs on nv1 today; the gap is fixed in #6727.
+  - Two PRs: `feat/cilium-flow-export` (cilium values: dynamic exporter, flow log `egress-survey` to stdout until
+    2026-12-30T00:00Z; this plan update) and `feat/cilium-dns-visibility` (CNP `dns-visibility` in `dev-workspace`,
+    `agent-workspaces` and for the LiteLLM pods in `ai`). Render of the first: `cilium-config` gains
+    `hubble-flowlogs-config-path`, a new ConfigMap `cilium-flowlog-config`, and the agent DaemonSet gains an optional
+    read-only volume `hubble-flowlog-config`.
 
 ## Phase 1c design (task 1c.1, 2026-11-30)
 

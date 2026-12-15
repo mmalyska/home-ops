@@ -56,12 +56,30 @@ bootstrap helmfile `provision/talos/apps/helmfile.yaml`). The cilium ArgoCD app 
       `count({__name__=~"hubble_.*"})` and `count({__name__=~"cilium_.*"})` and record the numbers here.
       Until phase 1b is live, the owner, in the elevated session: `cilium hubble port-forward` then `hubble observe --verdict DROPPED --last 100`
       and `hubble observe -n agent-workspaces --last 100`; paste the output summary as evidence.
-- [ ] **1.8 Observation window.** Leave at least 7 days (D1). Then, with the owner, collect for each of
-      `agent-workspaces`, `dev-workspace` and `ai` (litellm pods): distinct egress
-      destinations (`hubble observe -n <ns> --type trace --traffic-direction egress -o jsonpb`, summarised to
-      namespace/identity/port and DNS names from `hubble observe -n <ns> --protocol dns`). Record the summary in
-      `.plans/cilium-observability-egress/evidence.md` (names and ports only, never the private domain: write
-      `<private-domain>` instead).
+- [ ] **1.8 Egress survey (flow export, D11 and D12).** The first version of this task assumed 7 days of Hubble
+      history; the relay keeps about 30 s (plan.md "Progress", 2026-12-15).
+
+  - [x] **1.8a Design and changes.** (Done 2026-12-15 on `feat/cilium-flow-export` and `feat/cilium-dns-visibility`.)
+  - [ ] **1.8b Merge the DNS-visibility policies first** (consent). Impact: "Adds CNP `dns-visibility` in
+        `dev-workspace`, `agent-workspaces` and `ai` (litellm pods): their DNS to kube-dns goes through the Cilium DNS
+        proxy; no egress is blocked (`enableDefaultDeny.egress: false`); no pod restarts. During a later agent
+        restart, DNS from these pods on that node can fail for a few seconds. Rollback: revert, then delete the three
+        CNPs by hand (all three apps have `prune: false`)." Verify: `kubectl get cnp -A` shows the three as Valid;
+        `hubble observe -n dev-workspace --protocol dns --last 20` shows query names; a workspace shell still resolves
+        and reaches `github.com`; LiteLLM answers a test request (owner).
+  - [ ] **1.8c Merge the flow export** (consent). Impact: "Rolls the cilium agent DaemonSet on all four nodes (brief
+        per-node agent restart; pod traffic continues; with 1.8b live, DNS from the surveyed pods on that node can fail
+        for a few seconds); adds ConfigMap `cilium-flowlog-config`; egress flows of the surveyed pods are written to
+        the cilium-agent log and shipped to Loki until 2026-12-30T00:00Z. Rollback: revert (rolls the agents again);
+        the ConfigMap then needs deleting by hand (prune is off)." If the merge is later than 2026-12-16, move `end`
+        so the window stays 14 days. Verify: the agent logs show no `Failed to parse dynamic exporter config`; in
+        Loki, `{namespace="kube-system", container="cilium-agent"} |= `"flow":`` returns flows from the three
+        namespaces with DNS names; measure bytes per day for that stream after 24 h and stop early (set `end` to
+        now) if it is more than the owner accepts.
+  - [ ] **1.8d Summarise** after `end`: per namespace, distinct destinations (namespace or identity, port) and DNS
+        names, from Loki (loki-log-queries skill; split queries by day). Record the summary in `evidence.md` (names
+        and ports only, never the private domain: write `<private-domain>` instead), and list LAN destinations
+        separately, since D5 blocks the LAN by default.
 
 - [x] **1.9 Orphaned Job (consent).** (Done 2026-11-30 with the owner's consent; the cilium app is Synced and Healthy.) The cilium app shows OutOfSync because `Job/hubble-generate-certs-77a6ab45b1`
       (from before #6522) is no longer rendered and the app has `prune: false`. With the owner's consent for this

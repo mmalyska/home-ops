@@ -89,6 +89,47 @@ cilium:
         enabled: true
       dashboards:
         enabled: true
+    # Flow export for the egress survey (plan cilium-observability-egress, task 1.8). The dynamic exporter reads its
+    # ConfigMap at run time: editing `content` needs no agent restart; enabling or disabling it rolls the agents.
+    # `filePath: stdout` writes flows into the cilium-agent log, so Alloy k8s-logs ships them to Loki
+    # ({namespace="kube-system", container="cilium-agent"} |= `"flow":`). The chart does not document `stdout`; the
+    # 1.20.5 source supports it (pkg/hubble/exporter/config.go). An exporter stops writing after its `end` time.
+    export:
+      dynamic:
+        enabled: true
+        config:
+          content:
+            - name: egress-survey
+              filePath: stdout
+              end: "2026-12-30T00:00:00Z"
+              # Filters are OR'ed with each other; the fields inside one filter are AND'ed.
+              includeFilters:
+                - source_pod: ["agent-workspaces/", "dev-workspace/"]
+                  traffic_direction: ["EGRESS"]
+                  reply: [false]
+                - source_pod: ["ai/litellm-"]
+                  source_label: ["k8s:app.kubernetes.io/name=litellm"]
+                  traffic_direction: ["EGRESS"]
+                  reply: [false]
+              fieldMask:
+                - time
+                - verdict
+                - drop_reason_desc
+                - Type
+                - node_name
+                - traffic_direction
+                - trace_observation_point
+                - source.namespace
+                - source.pod_name
+                - destination.namespace
+                - destination.pod_name
+                - destination.identity
+                - destination.labels
+                - destination_names
+                - IP.destination
+                - l4
+                - l7.type
+                - l7.dns
     relay:
       enabled: true
       resources:
