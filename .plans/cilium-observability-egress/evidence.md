@@ -127,3 +127,20 @@ Read-only, from the agent's session (Hubble relay port-forward and gateway reque
 | Target health              | `up{job="cilium-envoy"}` = 1 on mc1, mc2, mc3 and nv1                                                      |
 | Other names                | none besides `envoy_server_*`, `envoy_cilium_*`, `up`, `scrape_*` and `count:up1`                          |
 | Estimate vs result         | the 278 counted before the merge included mc3's `envoy_cilium_*` series for the removed L7 listener        |
+
+## Task 1.8 live check (2026-12-15, after #6725, #6726, #6727 and #6728)
+
+Read-only, from the dev workspace (relay Service, Loki and Prometheus by service name; no port-forward).
+
+| Item                         | Result                                                                                                                                     |
+| ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| Merges, ArgoCD               | #6727 15:21:37, #6725 15:22:04, #6726 15:22:45, #6728 15:29:45 UTC; every app Synced and Healthy at its merge commit                       |
+| Agent roll (#6726)           | all four agents restarted in about 90 s; only `cilium-health` socket refusals during start-up, none after 15:23:27                         |
+| DNS-visibility CNPs (#6725)  | Valid in `dev-workspace`, `agent-workspaces` and `ai`; DNS from the dev workspace works; `hubble observe --protocol dns` shows query names |
+| Exporter                     | `Configuring Hubble event exporter` with `flowLogName=egress-survey` on every agent; no `Failed to parse dynamic exporter config`          |
+| LiteLLM                      | no error in its log after the merge; exported egress: `openrouter.ai` 443, Dragonfly 6379, Postgres 5432, `llama-server` 8080, CoreDNS 53  |
+| Volume, first filter (#6726) | 6,485 lines, 6.7 MB in 5 minutes (about 1.9 GB a day), 89 % from mc3; mostly L7 DNS records, DNS proxy redirects and TCP state changes     |
+| Filter reload (#6728)        | agents logged `Configuring Hubble event exporter` 15:30:27-15:31:04 with no restart; last trace event 15:31:02 (mc1, before its reload)    |
+| Volume, policy verdicts      | 15:31:05-15:32:34 (89 s): 23 lines, 15.5 KB (about 175 B/s, about 15 MB a day), 0 trace events; mostly the dev workspace (this session)    |
+| Loki total ingest, context   | `loki_distributor_bytes_received_total`: about 985 MiB in the 24 h before the export                                                       |
+| Alloy on nv1 (#6727)         | DaemonSet 4/4; Loki has lines from nv1 pods (cilium agent, Alloy, node-feature-discovery, node-exporter)                                   |

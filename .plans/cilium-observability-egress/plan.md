@@ -4,9 +4,9 @@ owner: repository owner
 profile: STANDARD
 topology: SOLO
 base_sha: 9069e6569f94f8ab08ffcfe6214a3aae3d2664e3
-branch: fix/cilium-flow-export-filter
-worktree: .worktrees/fix/cilium-flow-export-filter
-pr: "#6521, #6522, #6523, #6524, #6526, #6527, #6528, #6529, #6530, #6537, #6538, #6540, #6541, #6542, #6725, #6726, #6727"
+branch: docs/cilium-plan-24h-handoff
+worktree: .worktrees/docs/cilium-plan-24h-handoff
+pr: "#6521, #6522, #6523, #6524, #6526, #6527, #6528, #6529, #6530, #6537, #6538, #6540, #6541, #6542, #6725, #6726, #6727, #6728"
 started: 2026-11-30
 updated: 2026-12-15
 ---
@@ -180,6 +180,9 @@ config`) and ignored. A flow log stops writing after its `end` time (`FlowLogCon
   needs: one record per new connection with verdict, destination and `destination_names`. The follow-up
   `fix/cilium-flow-export-filter` keeps only those and leaves out lookups to CoreDNS; the render changes only
   ConfigMap `cilium-flowlog-config`, so no agent restarts.
+- 2026-12-15, #6728 live: the agents re-read the filter 15:30:27-15:31:04 without a restart; in the first 89 s the
+  export wrote 23 lines (15.5 KB, about 15 MB a day) and no trace events (`evidence.md`). The 24-hour reading is
+  handed off in [handoff.md](handoff.md).
 
 ## Phase 1c design (task 1c.1, 2026-11-30)
 
