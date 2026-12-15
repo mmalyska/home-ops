@@ -1,5 +1,8 @@
 # Handoff: resume at task 1.8 (2026-12-07)
 
+> Superseded on 2026-12-15: the owner chose option 3 (flow export). Current state is in plan.md "Progress" and
+> tasks.md 1.8a-1.8d. Kept as history.
+
 Plan: [plan.md](plan.md), tasks: [tasks.md](tasks.md), evidence: [evidence.md](evidence.md). Written 2026-12-01 for
 the session that picks the plan up on or after 2026-12-07. Read all three files and `AGENTS.md` first.
 
