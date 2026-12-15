@@ -55,7 +55,7 @@ spec:
       automountServiceAccountToken: false
       containers:
         - name: power-mode
-          image: busybox:1.38@sha256:365a051f12e05767b598e643676f14a450fb678a75ccf2beb0052c95d5c73b83
+          image: busybox:1.38@sha256:5516c7597abcdb5e2e266dc8a8a7347621cd98a74be46e9006b9f3626f8cf83b
           imagePullPolicy: IfNotPresent
           command:
             - /bin/sh

@@ -36,7 +36,7 @@ spec:
       enableServiceLinks: false
       containers:
         - name: exporter
-          image: busybox:1.38@sha256:365a051f12e05767b598e643676f14a450fb678a75ccf2beb0052c95d5c73b83
+          image: busybox:1.38@sha256:5516c7597abcdb5e2e266dc8a8a7347621cd98a74be46e9006b9f3626f8cf83b
           imagePullPolicy: IfNotPresent
           # -f foreground; serves /www, where only cgi-bin/metrics exists.
           command: ["busybox", "httpd", "-f", "-p", "9400", "-h", "/www"]
