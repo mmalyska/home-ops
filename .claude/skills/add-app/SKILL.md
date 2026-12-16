@@ -32,6 +32,11 @@ Use this skill when adding a new application, creating HTTPRoutes, writing Exter
 2. Add entry to `cluster/apps/core/argocd/resources/cluster-secrets-externalsecret.yaml`
 3. Use `<secret:key>` token in template/values file
 4. Set `SECRET_PROVIDER: cluster-secrets` in `app-config.yaml`
+5. When the plugin is added to an app that already exists, the first Argo CD sync after the merge can apply a render
+   made without it: objects keep the literal `<secret:key>` (seen 2026-12-16 on `agent-workspaces`: an HTTPRoute
+   rejected for its hostname, a literal URL in a Deployment), and the sync retries the same render. Check the rendered
+   objects after the merge; if they are literal, the owner terminates the operation (`argocd app terminate-op`) and
+   the next sync renders with the plugin.
 
 ### Adding a per-app credential (K8s Secret data field)
 
