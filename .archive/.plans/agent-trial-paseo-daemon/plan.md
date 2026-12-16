@@ -1,5 +1,5 @@
 ---
-status: in-progress
+status: shipped
 owner: repository owner
 profile: QUICK
 topology: SOLO
@@ -46,3 +46,8 @@ First item of the TODO "Agent platform trial pod: make it run without hands".
 2026-12-16: branch ready; renders checked (dev-workspace and Hermes identical, `task lint:manifests` PASS for both
 apps). After the merge the owner checks: `kubectl -n agent-workspaces logs deploy/ws-mmalyska-agent-trial -c paseo`,
 the "daemon started" push, and that the app connects.
+
+2026-12-16: shipped (#6749) and archived. After the sync the pod runs both containers without restarts; the daemon
+listens on 0.0.0.0:6767, dictation is off with no model download, the route answers, an agent was resumed from
+persistence, and the Hermes pods did not restart. `paseo-start` in agent-platform now sees a daemon in another
+container (agent-platform #10).
