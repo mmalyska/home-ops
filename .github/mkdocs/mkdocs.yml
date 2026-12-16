@@ -154,6 +154,7 @@ nav:
           - "Remote development workspace": k8s/remote-dev-workspace.md
           - "Dev workspace namespace": k8s/dev-workspace.md
           - "Agent workspaces namespace": k8s/agent-workspaces.md
+          - "ntfy (push notifications)": k8s/ntfy.md
           - "Media stack (usenet)": k8s/media.md
           - "Nextcloud": k8s/nextcloud.md
           - "Resource sizing": k8s/resource-sizing.md

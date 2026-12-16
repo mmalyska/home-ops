@@ -20,6 +20,24 @@ workspaces:
     envRefs:
       GITHUB_TOKEN: "ccc3c108-164f-44ed-a4a8-b4f900cd74ab" #gitleaks:allow #HERMES_WORKER_GITHUB_TOKEN
     signingKeyRef: "49dd9fe7-df02-44e6-b100-b4fd00b727c5" #gitleaks:allow #HERMES_WORKER_SIGNING_KEY
+  # Trial of the agent platform (mmalyska/agent-platform, plan .plans/agent-platform-trial): a Paseo daemon that runs
+  # Claude Code and Codex with the owner's own logins, reached from the home network. Pushes as agent-rosie (owner,
+  # 2026-12-16): the same classic token and signing key as hermes-worker, so it reaches what rosie reaches.
+  - name: mmalyska-agent-trial
+    home:
+      size: 10Gi
+    src:
+      size: 20Gi
+    envRefs:
+      # Publishes to the ntfy topic `agents` (write-only), for the hooks of Claude Code and Codex.
+      NTFY_TOKEN: "adc8a15a-e870-4559-9d33-b52200ac5cde" #gitleaks:allow #AGENT_TRIAL_NTFY_TOKEN
+      GITHUB_TOKEN: "ccc3c108-164f-44ed-a4a8-b4f900cd74ab" #gitleaks:allow #HERMES_WORKER_GITHUB_TOKEN
+    signingKeyRef: "49dd9fe7-df02-44e6-b100-b4fd00b727c5" #gitleaks:allow #HERMES_WORKER_SIGNING_KEY
+    # Web ports, home network only (templates/web.yaml): https://<host>.<private domain> -> the pod's port.
+    web:
+      - name: paseo
+        host: paseo-trial
+        port: 6767
 
 # The pods (charts/workspace). A merge that changes an entry restarts that workspace and cuts off the agent's commands.
 # `replicas: 0` stops it.
@@ -56,6 +74,36 @@ workspace:
         configure: true
         userName: agent-rosie
         userEmail: 353268997+agent-rosie@users.noreply.github.com
+    - name: mmalyska-agent-trial
+      authorizedKeys:
+        # The owner, the same key as for dev-workspace. The owner logs in, signs in to Claude Code and Codex with the
+        # owner's subscriptions, and starts the Paseo daemon (plan .plans/agent-platform-trial).
+        - ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIDecctibuxzTFzeaA2hAkquGKkRHLbPuaCFdWSSaZX4K
+      # Read-only Kubernetes is not needed for the trial.
+      kubernetesAccess: false
+      secrets:
+        env: true
+        signing: true
+      git:
+        configure: true
+        userName: agent-rosie
+        userEmail: 353268997+agent-rosie@users.noreply.github.com
+      env:
+        # Where the hooks publish (with NTFY_TOKEN).
+        NTFY_URL: https://ntfy.<secret:private-domain>/agents
+        # Paseo downloads a 461 MB speech model on every start unless dictation is off (agent-platform evaluation).
+        PASEO_DICTATION_ENABLED: "false"
+      # The daemon, idle agents it keeps for an hour, and a few active Claude and Codex agents. dev-workspace was
+      # OOM-killed at 3Gi with one daemon and three agents (2026-12-15).
+      resources:
+        requests:
+          cpu: 250m
+          memory: 6Gi
+          ephemeral-storage: 30Gi
+        limits:
+          cpu: "2"
+          memory: 6Gi
+          ephemeral-storage: 30Gi
 
 # Bitwarden secret IDs an ExternalSecret in this namespace may read (ValidatingAdmissionPolicy
 # agent-workspaces-externalsecret-allowlist). Anything else is refused by the API server, so a workspace
@@ -75,6 +123,7 @@ allowedBwsRefs:
   - "ccc3c108-164f-44ed-a4a8-b4f900cd74ab" #gitleaks:allow #HERMES_WORKER_GITHUB_TOKEN (worker hermes profile, restricted permissions)
   - "f8c12901-a4d9-419e-a4ee-b4fd00b711d4" #gitleaks:allow #HERMES_MAIN_SIGNING_KEY
   - "49dd9fe7-df02-44e6-b100-b4fd00b727c5" #gitleaks:allow #HERMES_WORKER_SIGNING_KEY
+  - "adc8a15a-e870-4559-9d33-b52200ac5cde" #gitleaks:allow #AGENT_TRIAL_NTFY_TOKEN (agent platform trial, ntfy publish only)
 
 # Pods that may open SSH (port 2222) to the workspaces. Hermes logs in here with the key whose public half is in
 # the workspace's `authorizedKeys`.

@@ -9,3 +9,8 @@
     enabled: true
     selfHeal: true
     prune: false
+  # <secret:private-domain> in the HTTPRoutes of templates/web.yaml.
+  plugin:
+    env:
+      - name: SECRET_PROVIDER
+        value: cluster-secrets

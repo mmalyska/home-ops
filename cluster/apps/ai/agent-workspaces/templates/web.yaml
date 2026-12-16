@@ -1,0 +1,68 @@
+{{- /*
+A web port of a workspace (for example the Paseo daemon of the agent-platform trial), reachable from the home network only:
+a ClusterIP Service, an HTTPRoute on the internal gateway (TLS there, AdGuard DNS name, not in public DNS) and a
+NetworkPolicy that lets only the Envoy gateway pods reach that port. Each `web` entry of a workspace in values.yaml
+renders one of each.
+*/ -}}
+{{- range $ws := .Values.workspaces }}
+{{- range $web := $ws.web }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ $ws.name }}-{{ $web.name }}
+  labels:
+    {{- include "agent-workspaces.labels" $ws | nindent 4 }}
+spec:
+  type: ClusterIP
+  selector:
+    app.kubernetes.io/instance: {{ $ws.name }}
+  ports:
+    - name: http
+      port: 80
+      targetPort: {{ $web.port }}
+      protocol: TCP
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: {{ $ws.name }}-{{ $web.name }}
+  labels:
+    {{- include "agent-workspaces.labels" $ws | nindent 4 }}
+  annotations:
+    external-dns.alpha.kubernetes.io/controller: dns-controller
+spec:
+  # Internal gateway only: the name resolves on the home network (AdGuard), never in public DNS.
+  parentRefs:
+    - name: envoy-internal
+      namespace: envoy-gateway
+      sectionName: https
+  hostnames:
+    - {{ $web.host }}.<secret:private-domain>
+  rules:
+    - backendRefs:
+        - name: {{ $ws.name }}-{{ $web.name }}
+          port: 80
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-{{ $ws.name }}-{{ $web.name }}-from-gateway
+  labels:
+    {{- include "agent-workspaces.labels" $ws | nindent 4 }}
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/instance: {{ $ws.name }}
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: envoy-gateway
+      ports:
+        - protocol: TCP
+          port: {{ $web.port }}
+{{- end }}
+{{- end }}

@@ -1,0 +1,113 @@
+---
+# ntfy (https://docs.ntfy.sh): push notifications to the owner's phone (Android app, instant delivery, no Firebase).
+# Publishers: the agents of the agent platform (topic `agents`); later Alertmanager through a bridge (topic `alerts`).
+# Private instance: anonymous access is denied, users, tokens and access rules are declared (env below and
+# templates/auth-externalsecret.yaml), so the database holds nothing that cannot be rebuilt and is not backed up.
+# Plan: .plans/agent-platform-trial.
+
+# Bitwarden IDs of the declared users and tokens. With either empty, no ExternalSecret is rendered and ntfy runs with
+# no users, which with deny-all means nobody can publish or read.
+auth:
+  # NTFY_AUTH_USERS: comma-separated `<user>:<bcrypt hash>:<role>` (`ntfy user hash`), users `owner` and `agent-trial`.
+  usersRef: "463716da-452d-469e-9356-b52200ac27bd" #gitleaks:allow #NTFY_AUTH_USERS
+  # NTFY_AUTH_TOKENS: comma-separated `<user>:<tk_ token>:<label>` (`ntfy token generate`), one token for `agent-trial`.
+  tokensRef: "566452e4-d557-4cfa-bf1d-b52200ac547f" #gitleaks:allow #NTFY_AUTH_TOKENS
+
+app-template:
+  controllers:
+    main:
+      strategy: Recreate
+      replicas: 1
+      annotations:
+        secret.reloader.stakater.com/reload: ntfy-auth
+      pod:
+        securityContext:
+          runAsUser: 1000
+          runAsGroup: 1000
+          runAsNonRoot: true
+          fsGroup: 1000
+          fsGroupChangePolicy: OnRootMismatch
+          seccompProfile:
+            type: RuntimeDefault
+      containers:
+        main:
+          image:
+            repository: docker.io/binwiederhier/ntfy
+            tag: v2.38.4@sha256:921f9adcb8687d2e72904519b572f7dafdcba51fc37984d0df5466c88ec15559
+          args: ["serve"]
+          env:
+            TZ: Europe/Warsaw
+            NTFY_BASE_URL: https://ntfy.<secret:private-domain>
+            # Port 80 needs root; the pod runs as 1000.
+            NTFY_LISTEN_HTTP: ":8080"
+            # Envoy sets X-Forwarded-For; without this every client would share the gateway's rate limits.
+            NTFY_BEHIND_PROXY: "true"
+            NTFY_AUTH_FILE: /var/lib/ntfy/user.db
+            NTFY_AUTH_DEFAULT_ACCESS: deny-all
+            # The owner reads `agents` (and later `alerts`); the trial agent may only publish to `agents`.
+            NTFY_AUTH_ACCESS: "owner:agents:ro,agent-trial:agents:wo"
+            NTFY_CACHE_FILE: /var/lib/ntfy/cache.db
+            # No attachment-cache-dir: attachments stay off.
+          envFrom:
+            # Declared users and tokens. Optional, so the pod starts before the owner has created them.
+            - secretRef:
+                name: ntfy-auth
+                optional: true
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          probes:
+            liveness:
+              enabled: true
+              custom: true
+              spec:
+                httpGet:
+                  path: /v1/health
+                  port: 8080
+            readiness:
+              enabled: true
+              custom: true
+              spec:
+                httpGet:
+                  path: /v1/health
+                  port: 8080
+          resources:
+            requests:
+              cpu: 10m
+              memory: 64Mi
+            limits:
+              memory: 256Mi
+  service:
+    main:
+      controller: main
+      ports:
+        http:
+          port: 8080
+  route:
+    main:
+      annotations:
+        external-dns.alpha.kubernetes.io/controller: dns-controller
+      # Public (Cloudflare tunnel), so pushes arrive away from home; every topic needs a login or token.
+      parentRefs:
+        - name: envoy-external
+          namespace: envoy-gateway
+          sectionName: https
+        - name: envoy-internal
+          namespace: envoy-gateway
+          sectionName: https
+      hostnames:
+        - ntfy.<secret:private-domain>
+      rules:
+        - backendRefs:
+            - identifier: main
+              port: http
+  persistence:
+    # Auth and message cache databases. Rebuildable: users come from the env, messages are short-lived.
+    data:
+      type: persistentVolumeClaim
+      accessMode: ReadWriteOnce
+      size: 1Gi
+      globalMounts:
+        - path: /var/lib/ntfy

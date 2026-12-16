@@ -1,0 +1,11 @@
+---
+apiVersion: v2
+name: ntfy
+description: Push notifications for agent events (agent platform), later for alerts
+type: application
+version: 1.0.0
+appVersion: "1.0.0"
+dependencies:
+  - name: app-template
+    version: 5.4.0
+    repository: https://bjw-s-labs.github.io/helm-charts
