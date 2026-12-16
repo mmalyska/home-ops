@@ -20,8 +20,8 @@ done by the owner (logins) or with the owner present.
 
 ## Phase 2: ntfy secrets (owner, then agent)
 
-- [ ] **2.1 Owner creates the ntfy users and token.** With `ntfy user hash` (any ntfy binary, or
-      `docker run --rm -it binwiederhier/ntfy user hash`) make bcrypt hashes for users `owner` and `agent-trial`, and
+- [ ] **2.1 Owner creates the ntfy users and token.** With `ntfy user hash` (ntfy is not in the image; in
+      dev-workspace run it as `mise x github:binwiederhier/ntfy@2.38.4 -- ntfy user hash`) make bcrypt hashes for users `owner` and `agent-trial`, and
       `ntfy token generate` one token. In Bitwarden create `NTFY_AUTH_USERS`
       (`owner:<hash>:user,agent-trial:<hash>:user`) and `NTFY_AUTH_TOKENS` (`agent-trial:<token>:trial`), and
       `AGENT_TRIAL_NTFY_TOKEN` (the token alone, for the pod). Give the agent the three IDs, never the values.
