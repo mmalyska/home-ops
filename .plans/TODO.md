@@ -16,10 +16,10 @@ General backlog items not tied to a specific plan. Last reviewed 2026-12-14. Fin
 
 - [ ] **Agent platform trial pod: make it run without hands (from the agent-platform-trial close-out, 2026-12-16).** The
       trial pod `mmalyska-agent-trial` and the `ntfy` app stay deployed: the owner decided that Paseo stays the session
-      client (agent-platform `docs/idea.md`, Decisions). Today the owner installs Paseo on the home volume and starts
-      the daemon by hand after every restart (`docs/src/k8s/agent-workspaces.md`, "Agent platform trial"). Next: an
-      image or start hook that has both CLIs, Paseo and the `agent-ntfy` hook script and starts the daemon with the pod,
-      with "Resume agents after restart" on; a push when agents are resumed. Designed in the agent-platform repository
+      client (agent-platform `docs/idea.md`, Decisions). The daemon now starts with the pod in its own container and
+      pushes when it starts (`.plans/agent-trial-paseo-daemon`). Left: Paseo and the `agent-ntfy` hook script are
+      installed by hand on the home volume (`docs/src/k8s/agent-workspaces.md`, "Agent platform trial"); an image with
+      both would make a new home volume work without steps. Designed in the agent-platform repository
       (`docs/handoff.md`, next steps); the pod changes land here.
 
 - [ ] **Alerts: move Alertmanager from Discord to ntfy (owner's wish, 2026-12-16).** ntfy is deployed

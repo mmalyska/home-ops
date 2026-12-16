@@ -37,6 +37,10 @@ defaults:
     userEmail: ""
   # Extra environment variables (name: value).
   env: {}
+  # Long-running programs beside sshd, one container each, in the workspace's image with its user, environment and
+  # volumes. The kubelet starts them with the pod and restarts them when they exit. Each entry: name, command (list),
+  # resources (requests and limits, counted on top of `resources`), env (name: value, added to `env` and winning over it).
+  daemons: []
   service:
     type: ClusterIP
     # LoadBalancer only, both required: the address (Cilium LB IPAM) and the client ranges that may connect.

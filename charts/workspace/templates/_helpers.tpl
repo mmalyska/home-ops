@@ -38,3 +38,84 @@ authorized_keys: |
   {{ . }}
 {{- end }}
 {{- end -}}
+
+{{/* env and envFrom of every container: the workspace's variables and secrets. */}}
+{{- define "workspace.containerEnv" -}}
+{{- $ws := . -}}
+env:
+  - name: HOME
+    value: /home/vscode
+  # The in-pod ssh-agent that holds the signing key.
+  - name: SSH_AUTH_SOCK
+    value: /run/signing/agent.sock
+  # kubectl's discovery cache, off the backed-up home volume.
+  - name: KUBECACHEDIR
+    value: /cache/kube
+  {{- if $ws.talosAccess }}
+  # A mounted credential that Talos renews, never a copy. It has no nodes list: pass --nodes.
+  - name: TALOSCONFIG
+    value: /var/run/secrets/talos.dev/config
+  {{- end }}
+  - name: WORKSPACE_BOOTSTRAP
+    value: {{ $ws.bootstrap | quote }}
+  - name: WORKSPACE_GIT_CONFIGURE
+    value: {{ $ws.git.configure | quote }}
+  {{- with $ws.git.userName }}
+  - name: WORKSPACE_GIT_USER_NAME
+    value: {{ . | quote }}
+  {{- end }}
+  {{- with $ws.git.userEmail }}
+  - name: WORKSPACE_GIT_USER_EMAIL
+    value: {{ . | quote }}
+  {{- end }}
+  {{- range $key, $value := $ws.env }}
+  - name: {{ $key }}
+    value: {{ $value | quote }}
+  {{- end }}
+  {{- if $ws.secrets.bws }}
+  {{- range list "BWS_ACCESS_TOKEN" "BWS_PROJECT_ID" }}
+  - name: {{ . }}
+    valueFrom:
+      secretKeyRef:
+        name: {{ $ws.name }}-bws
+        key: {{ . }}
+  {{- end }}
+  {{- end }}
+{{- if $ws.secrets.env }}
+envFrom:
+  - secretRef:
+      name: {{ $ws.name }}-env
+{{- end }}
+{{- end -}}
+
+{{/* volumeMounts of a container: dict ws (the workspace) and main (true for the sshd container). Only the main
+container mounts the signing key file, which its startup script loads into the ssh-agent; daemons sign through the
+agent's socket on the signing volume. */}}
+{{- define "workspace.volumeMounts" -}}
+{{- $ws := .ws -}}
+volumeMounts:
+  - name: home
+    mountPath: /home/vscode
+  - name: src
+    mountPath: /workspaces
+  - name: cache
+    mountPath: /cache
+  - name: tmp
+    mountPath: /tmp
+  - name: signing
+    mountPath: /run/signing
+  - name: config
+    mountPath: /etc/workspace
+    readOnly: true
+  {{- if $ws.talosAccess }}
+  # A directory mount, not subPath, so the renewed credential reaches the pod.
+  - name: talos
+    mountPath: /var/run/secrets/talos.dev
+    readOnly: true
+  {{- end }}
+  {{- if and .main $ws.secrets.signing }}
+  - name: signing-src
+    mountPath: /run/signing-src
+    readOnly: true
+  {{- end }}
+{{- end -}}
