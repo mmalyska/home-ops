@@ -20,22 +20,21 @@ done by the owner (logins) or with the owner present.
 
 ## Phase 2: ntfy secrets (owner, then agent)
 
-- [ ] **2.1 Owner creates the ntfy users and token.** With `ntfy user hash` (ntfy is not in the image; in
+- [x] **2.1 Owner creates the ntfy users and token.** With `ntfy user hash` (ntfy is not in the image; in
       dev-workspace run it as `mise x github:binwiederhier/ntfy@2.38.4 -- ntfy user hash`) make bcrypt hashes for users `owner` and `agent-trial`, and
       `ntfy token generate` one token. In Bitwarden create `NTFY_AUTH_USERS`
       (`owner:<hash>:user,agent-trial:<hash>:user`) and `NTFY_AUTH_TOKENS` (`agent-trial:<token>:trial`), and
       `AGENT_TRIAL_NTFY_TOKEN` (the token alone, for the pod). Give the agent the three IDs, never the values.
-- [ ] **2.2 Agent wires the IDs.** `auth.usersRef`, `auth.tokensRef` in `cluster/apps/system/ntfy/values.yaml`;
+- [x] **2.2 Agent wires the IDs.** `auth.usersRef`, `auth.tokensRef` in `cluster/apps/system/ntfy/values.yaml`;
       `AGENT_TRIAL_NTFY_TOKEN` in `allowedBwsRefs` and as `envRefs.NTFY_TOKEN` of `mmalyska-agent-trial`, with
       `secrets.env: true` in its pod entry. Render; the `ExternalSecret` names only allowlisted IDs.
 
 ## Phase 3: identity (owner decides)
 
-- [ ] **3.1 GitHub identity for pushes.** Fine-grained tokens cannot reach collaborator repositories. Options:
-      (a) a classic token for a new machine account that is a collaborator on one scratch repository only;
-      (b) `agent-rosie`'s classic token (reaches every repository rosie can, wider than wanted);
-      (c) a GitHub App installed on the scratch repository (short-lived tokens, needs a refresher).
-      Then add its token and signing key IDs as for the Hermes workspaces, `git.configure` with the account.
+- [x] **3.1 GitHub identity for pushes.** Owner chose `agent-rosie` (2026-12-16): its classic token and signing
+      key, the same Bitwarden items as hermes-worker, with `git.configure`. Fine-grained tokens were not possible
+      (they cannot reach collaborator repositories). The trial reaches every repository rosie can; agents in it work
+      on a scratch repository unless the owner says otherwise.
 
 ## Phase 4: trial (owner present)
 

@@ -13,8 +13,8 @@ to it. Alerts move from Discord to it later, through an Alertmanager webhook bri
   created by hand:
   - `NTFY_AUTH_ACCESS` in `values.yaml`: `owner` reads `agents`; `agent-trial` may only write to `agents`.
   - `NTFY_AUTH_USERS` and `NTFY_AUTH_TOKENS` come from Bitwarden through the ExternalSecret `ntfy-auth`, whose IDs are
-    `auth.usersRef` and `auth.tokensRef` in `values.yaml`. While they are empty, no ExternalSecret exists and ntfy has
-    no users. Hashes come from `ntfy user hash`, tokens from `ntfy token generate`.
+    `auth.usersRef` and `auth.tokensRef` in `values.yaml` (Bitwarden items `NTFY_AUTH_USERS` and `NTFY_AUTH_TOKENS`).
+    With either empty, no ExternalSecret exists and ntfy has no users. Hashes come from `ntfy user hash`, tokens from `ntfy token generate`.
   - A user removed from `NTFY_AUTH_USERS` is deleted from the auth database at the next start (ntfy docs).
 - The phone subscribes as `owner` with instant delivery; there is no Firebase on a self-hosted server, so nothing goes
   through Google beyond the app's own connection.

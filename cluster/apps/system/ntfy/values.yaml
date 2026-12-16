@@ -5,13 +5,13 @@
 # templates/auth-externalsecret.yaml), so the database holds nothing that cannot be rebuilt and is not backed up.
 # Plan: .plans/agent-platform-trial.
 
-# Bitwarden IDs of the declared users and tokens. Empty: no ExternalSecret is rendered and ntfy runs with no users,
-# which with deny-all means nobody can publish or read. Both are filled in when the owner has created the secrets.
+# Bitwarden IDs of the declared users and tokens. With either empty, no ExternalSecret is rendered and ntfy runs with
+# no users, which with deny-all means nobody can publish or read.
 auth:
   # NTFY_AUTH_USERS: comma-separated `<user>:<bcrypt hash>:<role>` (`ntfy user hash`), users `owner` and `agent-trial`.
-  usersRef: ""
+  usersRef: "463716da-452d-469e-9356-b52200ac27bd" #gitleaks:allow #NTFY_AUTH_USERS
   # NTFY_AUTH_TOKENS: comma-separated `<user>:<tk_ token>:<label>` (`ntfy token generate`), one token for `agent-trial`.
-  tokensRef: ""
+  tokensRef: "566452e4-d557-4cfa-bf1d-b52200ac547f" #gitleaks:allow #NTFY_AUTH_TOKENS
 
 app-template:
   controllers:
