@@ -17,7 +17,7 @@ General backlog items not tied to a specific plan. Last reviewed 2026-12-14. Fin
 - [ ] **Agent platform trial pod: make it run without hands (from the agent-platform-trial close-out, 2026-12-16).** The
       trial pod `mmalyska-agent-trial` and the `ntfy` app stay deployed: the owner decided that Paseo stays the session
       client (agent-platform `docs/idea.md`, Decisions). The daemon now starts with the pod in its own container and
-      pushes when it starts (`.plans/agent-trial-paseo-daemon`). Left: Paseo and the `agent-ntfy` hook script are
+      pushes when it starts (`.archive/.plans/agent-trial-paseo-daemon`). Left: Paseo and the `agent-ntfy` hook script are
       installed by hand on the home volume (`docs/src/k8s/agent-workspaces.md`, "Agent platform trial"); an image with
       both would make a new home volume work without steps. Designed in the agent-platform repository
       (`docs/handoff.md`, next steps); the pod changes land here.
