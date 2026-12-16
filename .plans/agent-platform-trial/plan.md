@@ -64,5 +64,6 @@ Out of scope: Paseo Hub triggers (after the phone and hooks work), moving Alertm
 render with literal placeholders; the owner terminated it and the next sync was correct). Trial run with the owner
 (tasks 4.1 to 4.4): the phone connects over the LAN route, approvals and denials work, the app reconnects after a lock;
 both CLIs push through their hooks to ntfy over Wi-Fi and mobile data; after a pod restart both agents continued from
-where they stopped once told to. Results are in agent-platform `docs/evaluation.md`. Waiting on the owner: whether
-Paseo stays the client (task 4.5). The trial pod and ntfy stay deployed until then.
+where they stopped once told to. Results are in agent-platform `docs/evaluation.md`. The owner decided that Paseo
+stays the client (task 4.5). The trial pod and ntfy stay deployed; the plan is archived in a later `chore(plans)` PR
+after its follow-ups are recorded.

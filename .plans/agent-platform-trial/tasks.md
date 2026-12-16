@@ -49,10 +49,10 @@ done by the owner (logins) or with the owner present.
       with `Authorization: Bearer $NTFY_TOKEN`, title (CLI, repository), message, priority, and a click link. Subscribe
       the Android app as `owner`; check pushes arrive on mobile data.
 - [x] **4.4 Restart.** The owner restarts the pod mid-turn (command below, consent-gated); record what Paseo keeps.
-- [ ] **4.5 Write up.** Results into `mmalyska/agent-platform` `docs/evaluation.md`; decide whether Paseo stays the
+- [x] **4.5 Write up.** Results into `mmalyska/agent-platform` `docs/evaluation.md`; decide whether Paseo stays the
       client, and the next step (image, Hub, identity).
       Results written on 2026-12-16 (agent-platform branch `docs/paseo-trial-results`, `docs/evaluation.md`,
-      "Cluster trial"; hook script and start script in `scripts/`). Open: the owner's decision on Paseo.
+      "Cluster trial"; hook script and start script in `scripts/`). The owner decided that Paseo stays the client.
 
 ```sh consent-gated
 # 4.4, owner only: restart the trial pod
