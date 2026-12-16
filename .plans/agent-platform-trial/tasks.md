@@ -15,7 +15,7 @@ done by the owner (logins) or with the owner present.
       non-root on :8080, deny-all, declared access, optional `ntfy-auth` secret, external and internal route,
       NetworkPolicy from `envoy-gateway` and `agent-workspaces`).
       Done when: it renders with and without `auth.usersRef`/`auth.tokensRef`.
-- [ ] **1.3 Checks.** `task lint:all`, `task lint:manifests -- agent-workspaces`, `task lint:manifests -- ntfy`,
+- [x] **1.3 Checks.** `task lint:all`, `task lint:manifests -- agent-workspaces`, `task lint:manifests -- ntfy`,
       `.agents/bin/check-plans`.
 
 ## Phase 2: ntfy secrets (owner, then agent)
@@ -38,19 +38,21 @@ done by the owner (logins) or with the owner present.
 
 ## Phase 4: trial (owner present)
 
-- [ ] **4.1 Start.** SSH to the pod through dev-workspace (`docs/src/k8s/agent-workspaces.md`). Check
+- [x] **4.1 Start.** SSH to the pod through dev-workspace (`docs/src/k8s/agent-workspaces.md`). Check
       `cat /sys/fs/cgroup/memory.max`. Install Paseo for the user (`mise use -g npm:<paseo package>` or npm into
       `~/.local`), sign in to Claude Code and Codex with the owner's subscriptions, set the Paseo password, relay off,
       listen address on all interfaces at port 6767, then `paseo daemon run` in tmux.
-- [ ] **4.2 Phone.** On home Wi-Fi, connect the Paseo app to `https://paseo-trial.<private domain>`. Start a Claude and
+- [x] **4.2 Phone.** On home Wi-Fi, connect the Paseo app to `https://paseo-trial.<private domain>`. Start a Claude and
       a Codex agent on a scratch checkout; lock the phone; check that the app reconnects and shows the current state.
-- [ ] **4.3 Hooks to ntfy.** Claude Code `Notification` (`permission_prompt`, `agent_needs_input`, `agent_completed`)
+- [x] **4.3 Hooks to ntfy.** Claude Code `Notification` (`permission_prompt`, `agent_needs_input`, `agent_completed`)
       and `Stop`, Codex `PermissionRequest` and `Stop` (or `notify`), each posting to `https://ntfy.<private domain>/agents`
       with `Authorization: Bearer $NTFY_TOKEN`, title (CLI, repository), message, priority, and a click link. Subscribe
       the Android app as `owner`; check pushes arrive on mobile data.
-- [ ] **4.4 Restart.** The owner restarts the pod mid-turn (command below, consent-gated); record what Paseo keeps.
+- [x] **4.4 Restart.** The owner restarts the pod mid-turn (command below, consent-gated); record what Paseo keeps.
 - [ ] **4.5 Write up.** Results into `mmalyska/agent-platform` `docs/evaluation.md`; decide whether Paseo stays the
       client, and the next step (image, Hub, identity).
+      Results written on 2026-12-16 (agent-platform branch `docs/paseo-trial-results`, `docs/evaluation.md`,
+      "Cluster trial"; hook script and start script in `scripts/`). Open: the owner's decision on Paseo.
 
 ```sh consent-gated
 # 4.4, owner only: restart the trial pod
