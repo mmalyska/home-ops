@@ -46,50 +46,7 @@ spec:
             readOnlyRootFilesystem: true
             capabilities:
               drop: ["ALL"]
-          env:
-            - name: HOME
-              value: /home/vscode
-            # The in-pod ssh-agent that holds the signing key.
-            - name: SSH_AUTH_SOCK
-              value: /run/signing/agent.sock
-            # kubectl's discovery cache, off the backed-up home volume.
-            - name: KUBECACHEDIR
-              value: /cache/kube
-            {{- if $ws.talosAccess }}
-            # A mounted credential that Talos renews, never a copy. It has no nodes list: pass --nodes.
-            - name: TALOSCONFIG
-              value: /var/run/secrets/talos.dev/config
-            {{- end }}
-            - name: WORKSPACE_BOOTSTRAP
-              value: {{ $ws.bootstrap | quote }}
-            - name: WORKSPACE_GIT_CONFIGURE
-              value: {{ $ws.git.configure | quote }}
-            {{- with $ws.git.userName }}
-            - name: WORKSPACE_GIT_USER_NAME
-              value: {{ . | quote }}
-            {{- end }}
-            {{- with $ws.git.userEmail }}
-            - name: WORKSPACE_GIT_USER_EMAIL
-              value: {{ . | quote }}
-            {{- end }}
-            {{- range $key, $value := $ws.env }}
-            - name: {{ $key }}
-              value: {{ $value | quote }}
-            {{- end }}
-            {{- if $ws.secrets.bws }}
-            {{- range list "BWS_ACCESS_TOKEN" "BWS_PROJECT_ID" }}
-            - name: {{ . }}
-              valueFrom:
-                secretKeyRef:
-                  name: {{ $ws.name }}-bws
-                  key: {{ . }}
-            {{- end }}
-            {{- end }}
-          {{- if $ws.secrets.env }}
-          envFrom:
-            - secretRef:
-                name: {{ $ws.name }}-env
-          {{- end }}
+          {{- include "workspace.containerEnv" $ws | nindent 10 }}
           # No TCP probe: sshd would log every one as a broken connection.
           ports:
             - name: ssh
@@ -97,31 +54,27 @@ spec:
               protocol: TCP
           resources:
             {{- toYaml $ws.resources | nindent 12 }}
-          volumeMounts:
-            - name: home
-              mountPath: /home/vscode
-            - name: src
-              mountPath: /workspaces
-            - name: cache
-              mountPath: /cache
-            - name: tmp
-              mountPath: /tmp
-            - name: signing
-              mountPath: /run/signing
-            - name: config
-              mountPath: /etc/workspace
-              readOnly: true
-            {{- if $ws.talosAccess }}
-            # A directory mount, not subPath, so the renewed credential reaches the pod.
-            - name: talos
-              mountPath: /var/run/secrets/talos.dev
-              readOnly: true
-            {{- end }}
-            {{- if $ws.secrets.signing }}
-            - name: signing-src
-              mountPath: /run/signing-src
-              readOnly: true
-            {{- end }}
+          {{- include "workspace.volumeMounts" (dict "ws" $ws "main" true) | nindent 10 }}
+        {{- range ($ws.daemons | default list) }}
+        # A long-running program of the workspace user beside sshd, with the workspace's environment and volumes. The
+        # kubelet starts it with the pod and restarts it when it exits.
+        - name: {{ required "daemons[].name is required" .name }}
+          image: {{ $ws.image }}
+          command:
+            {{- toYaml (required "daemons[].command is required" .command) | nindent 12 }}
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          {{- /* The daemon's env entries are added to the workspace's, and win over them. */}}
+          {{- $dws := deepCopy $ws }}
+          {{- $_ := set $dws "env" (mustMergeOverwrite (deepCopy ($ws.env | default dict)) (deepCopy (.env | default dict))) }}
+          {{- include "workspace.containerEnv" $dws | nindent 10 }}
+          resources:
+            {{- toYaml (required "daemons[].resources is required" .resources) | nindent 12 }}
+          {{- include "workspace.volumeMounts" (dict "ws" $ws "main" false) | nindent 10 }}
+        {{- end }}
       volumes:
         - name: home
           persistentVolumeClaim:

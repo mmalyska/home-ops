@@ -33,7 +33,7 @@ the pod gets exactly the secrets named in `values.yaml` and cannot list the othe
 ## Agent platform trial
 
 `mmalyska-agent-trial` is not a Hermes workspace. It holds the trial of the owner's agent platform (plan
-`.archive/.plans/agent-platform-trial/plan.md`): a Paseo daemon that the owner starts over SSH and that runs Claude Code and Codex with
+`.archive/.plans/agent-platform-trial/plan.md`): a Paseo daemon in its own container of the pod that runs Claude Code and Codex with
 the owner's own logins. It has no Kubernetes access. It pushes as `agent-rosie`, with the same token and signing key as
 `hermes-worker`, and has `NTFY_TOKEN` and `NTFY_URL` for the hooks that push agent events to ntfy ([ntfy](ntfy.md)). `envRefs` and
 `signingKeyRef` are optional: without them no ExternalSecret is rendered (set `secrets.env` or `secrets.signing` of the
@@ -42,20 +42,29 @@ pod to `false` as well). Memory is 6 GiB.
 A workspace can publish web ports to the home network with a `web` list in `values.yaml`. Each entry renders, in
 `templates/web.yaml`, a Service `<name>-<web name>`, an HTTPRoute `https://<host>.<private domain>` on the internal
 gateway (TLS at Envoy, name in AdGuard only) and a NetworkPolicy that opens that port to the Envoy pods. The
-hostname uses `<secret:private-domain>`, so the app runs with the `cluster-secrets` plugin. The trial publishes Paseo
+hostname uses `<secret:private-domain>`, so the app runs with the `cluster-secrets` plugin.
+
+A workspace can run long-running programs beside sshd with a `daemons` list in its pod entry (`charts/workspace`): one
+container each, with the workspace's image, user, environment and volumes, its own `command`, `resources` and extra
+`env`. Daemon containers do not mount the signing key file; they sign through the ssh-agent socket. An empty list
+renders nothing, so adding the option changed no other workspace. The trial publishes Paseo
 (port 6767) as `paseo-trial`.
 
 Running Paseo in the trial pod (2026-12-16; the owner does every step over SSH, since this workspace has no `exec` there):
 
 - The image's Node lives under the read-only `/opt/mise`, so `npm install -g` fails. Run
   `npm config set prefix ~/.local` first; Paseo then sits on the home volume and survives restarts.
-- There is no tmux: the daemon runs as `nohup setsid paseo daemon run` (the `paseo-start` script in the agent-platform
-  repository, `scripts/`). Only `daemon run` reads environment variables; `daemon start` ignores them.
+- The container `paseo` (`daemons` in `values.yaml`, a `charts/workspace` option) runs `paseo daemon run` from
+  `~/.local/bin` and waits until Paseo is installed there. The kubelet starts it with the pod and restarts it when it
+  exits; each start sends a "paseo: daemon started" push. Do not start a second daemon over SSH (the port is taken);
+  `paseo` commands in an SSH session reach this one. Logs: `kubectl -n agent-workspaces logs
+deploy/ws-mmalyska-agent-trial -c paseo`. Only `daemon run` reads environment variables; `daemon start` ignores them.
 - `PASEO_HOSTNAMES` must name the route's host, or every request through Envoy gets "403 Host not allowed". The web UI
   is off by default (`/` answers 404 while `/api/health` answers 200); `PASEO_WEB_UI_ENABLED=true` turns it on. Relay
   and dictation stay off (`PASEO_RELAY_ENABLED=false`, `PASEO_DICTATION_ENABLED=false`).
-- Nothing starts the daemon with the pod. With "Resume agents after restart" on (`agents.resumeOnStartup`), agents
-  that were running continue by themselves once it is started again; tested after a daemon and a pod restart.
+- With "Resume agents after restart" on (`agents.resumeOnStartup`, saved in `~/.paseo/config.json`), agents that were
+  running continue by themselves when the daemon starts again; tested after a daemon and a pod restart.
+- Memory: 1.5 GiB for sshd and SSH sessions, 4.5 GiB for the `paseo` container and its agents.
 - Results and open steps: agent-platform `docs/evaluation.md`, "Cluster trial".
 
 ## Change, restart, stop
