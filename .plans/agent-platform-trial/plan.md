@@ -1,12 +1,12 @@
 ---
-status: draft
+status: in-progress
 owner: repository owner
 profile: STANDARD
 topology: SOLO
 base_sha: f2aff7cb2edaa470dbbfc983d303a6a7be7a54db
 branch: feat/agent-platform-trial
 worktree: .worktrees/feat/agent-platform-trial
-pr: not-opened
+pr: "#6746"
 started: 2026-12-16
 updated: 2026-12-16
 ---
