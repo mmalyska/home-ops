@@ -6,7 +6,7 @@ topology: SOLO
 base_sha: 0593c9d259c8f533de2025fca90d629eb90778a1
 branch: feat/agent-trial-paseo-daemon
 worktree: .worktrees/feat/agent-trial-paseo-daemon
-pr: not-opened
+pr: "#6749"
 started: 2026-12-16
 updated: 2026-12-16
 ---
