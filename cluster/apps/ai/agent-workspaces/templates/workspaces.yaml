@@ -12,6 +12,7 @@ metadata:
   name: {{ $ws.name }}
   labels:
     {{- include "agent-workspaces.labels" $ws | nindent 4 }}
+{{- if $ws.envRefs }}
 ---
 # Environment variables of the pod. Each is fetched by its own Bitwarden ID, so the pod cannot list other secrets.
 apiVersion: external-secrets.io/v1
@@ -34,6 +35,8 @@ spec:
       remoteRef:
         key: {{ $ref | quote }}
     {{- end }}
+{{- end }}
+{{- if $ws.signingKeyRef }}
 ---
 # The commit signing key, in a Secret of its own so that it never becomes an environment variable.
 apiVersion: external-secrets.io/v1
@@ -54,6 +57,7 @@ spec:
     - secretKey: SSH_SIGNING_KEY
       remoteRef:
         key: {{ $ws.signingKeyRef | quote }}
+{{- end }}
 {{- range $suffix, $volume := $volumes }}
 ---
 # Prune=false and Delete=false: removing a workspace or this app never deletes the data.

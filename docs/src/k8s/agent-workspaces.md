@@ -30,6 +30,20 @@ the pod gets exactly the secrets named in `values.yaml` and cannot list the othe
    `<name>-talos` here; no workspace has one.
 3. If another pod than Hermes must log in, add it to `sshClients`.
 
+## Agent platform trial
+
+`mmalyska-agent-trial` is not a Hermes workspace. It holds the trial of the owner's agent platform (plan
+`.plans/agent-platform-trial`): a Paseo daemon that the owner starts over SSH and that runs Claude Code and Codex with
+the owner's own logins. It has no Kubernetes access and, for now, no GitHub token and no signing key: `envRefs` and
+`signingKeyRef` are optional, and without them no ExternalSecret is rendered (set `secrets.env` and `secrets.signing`
+of its pod to `false` as well). Memory is 6 GiB.
+
+A workspace can publish web ports to the home network with a `web` list in `values.yaml`. Each entry renders, in
+`templates/web.yaml`, a Service `<name>-<web name>`, an HTTPRoute `https://<host>.<private domain>` on the internal
+gateway (TLS at Envoy, name in AdGuard only) and a NetworkPolicy that opens that port to the Envoy pods. The
+hostname uses `<secret:private-domain>`, so the app runs with the `cluster-secrets` plugin. The trial publishes Paseo
+(port 6767) as `paseo-trial`.
+
 ## Change, restart, stop
 
 A merge that changes the pod restarts it and cuts off the agent's running command, so merge when no Hermes task runs.

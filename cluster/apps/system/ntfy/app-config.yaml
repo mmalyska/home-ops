@@ -1,0 +1,11 @@
+- enabled: "true"
+  namespace: ntfy
+  syncPolicy:
+    enabled: true
+    selfHeal: true
+    prune: false
+  # <secret:private-domain> in base-url and the route hostname.
+  plugin:
+    env:
+      - name: SECRET_PROVIDER
+        value: cluster-secrets
