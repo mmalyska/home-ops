@@ -14,6 +14,20 @@ General backlog items not tied to a specific plan. Last reviewed 2026-12-14. Fin
 
 - [ ] **Coder: clean up outside the cluster (owner, from the drop-coder close-out, 2026-12-14).** Coder is gone from the cluster (`.archive/.plans/drop-coder/plan.md`). Left: the Keycloak client `coder`; the Bitwarden secrets only Coder used (`CODER_TEMPLATE_ADMIN_TOKEN`, `CODER_OIDC_CLIENT_SECRET`); the machine token that `dev-workspace` used before 2026-12-14 (first check that neither the cluster store nor the local devcontainer uses it, then check that the ExternalSecrets still sync); the DNS record, if it still exists; the `coderdb` backups in S3, which nothing expires any more and which are the only copy of that database.
 
+- [ ] **Agent platform trial pod: make it run without hands (from the agent-platform-trial close-out, 2026-12-16).** The
+      trial pod `mmalyska-agent-trial` and the `ntfy` app stay deployed: the owner decided that Paseo stays the session
+      client (agent-platform `docs/idea.md`, Decisions). Today the owner installs Paseo on the home volume and starts
+      the daemon by hand after every restart (`docs/src/k8s/agent-workspaces.md`, "Agent platform trial"). Next: an
+      image or start hook that has both CLIs, Paseo and the `agent-ntfy` hook script and starts the daemon with the pod,
+      with "Resume agents after restart" on; a push when agents are resumed. Designed in the agent-platform repository
+      (`docs/handoff.md`, next steps); the pod changes land here.
+
+- [ ] **Alerts: move Alertmanager from Discord to ntfy (owner's wish, 2026-12-16).** ntfy is deployed
+      (`docs/src/k8s/ntfy.md`). Alertmanager has no native ntfy receiver: use its webhook receiver with a bridge such
+      as `xenrox/ntfy-alertmanager` (priority, tags, a "silence" action) or `alexbakker/alertmanager-ntfy`. Needs its
+      own plan: a topic and a write-only token for the bridge, routing and priorities per severity, a test alert, then
+      removing the Discord receiver.
+
 ## Waiting on something external
 
 - [ ] **Renovate: check that `dev-workspace` gets its own image PR (from the drop-coder close-out, 2026-12-14).** A merge restarts the workspace, so `.github/renovate/groups.json5` splits the `dev-workstation` image into separate PRs for `dev-workspace` and `agent-workspaces`. The split was never simulated. At the next `dev-workstation` digest bump, check that no PR changes both `values.yaml` files.
@@ -36,10 +50,9 @@ General backlog items not tied to a specific plan. Last reviewed 2026-12-14. Fin
   - **nv1 CRI:** after every nv1 upgrade check CDI is still on (README, "nv1 boot entry" steps); if a future Talos drops `enable_cdi` from the generated base, add a node `CRICustomizationConfig` that sets it.
   - **Optional documents, look only if a need appears:** `EtcFileConfig`, `RegistryMirrorConfig`. Checked and not applicable: `machine.registries`, `machine.network.kubespan`, `machine.env`, the locked fields, the 1.13 resource protobuf change.
 
-
 - [ ] **Replacing nv1's carrier board with the reComputer _Super_ J401 for MAXN Super mode — optional.** nv1 runs a standard reComputer J4012; Seeed says Super/MAXN mode is not supported on it (cooling), and forcing it "may result in permanent damage". Do not enable MAXN Super on the current board. The bare reComputer Super J401 ($159 at Seeed) is the board with proper thermals (up to 157 TOPS, 40 W); the board swap and JetPack 7 are independent (JetPack 7 on nv1 is done, 2026-10-08). Fallback board: Waveshare JETSON-ORIN-IO-BASE (unconfirmed thermals). If pursued: read the module part number and GPC floorsweep mask first (an Orin NX 16GB `gpc_fs_mask=2` nvgpu heap-corruption report exists) and record a MAXN baseline for tok/s and power; do the swap on its own, then re-check the NIC name `enP8p1s0`, the install disk and the META DHCP key. Comparison: `.archive/.plans/superpowers/research/2026-10-01-jetpack7-nv1.md`.
 
 - [ ] **Docs build supply chain and reproducibility (from PR #6050 review, 2026-11-01).** `.github/mkdocs/requirements.txt` has no version pins and `publish-pages.yaml` and `docs-build.yaml` run `pip install mkdocs[i18n]` unpinned, so a docs build can change with no repository change. `publish-pages.yaml` also uses mutable action refs (`@v6`, `@v7`, `@v5`) and builds without `--strict`. Follow-up in its own PR: pin or lock the Python dependencies (hashes if practical), pin every action in `publish-pages.yaml` to a full SHA, decide whether the publish build should be strict, and keep Renovate able to update the pins. `docs-build.yaml` itself already pins its actions; `test_docs_page` enforces it. An unmerged attempt exists on the remote branch `feat/t_0a2bef7b` (commit `8fa7ceac`, "docs(mkdocs): migrate to locked supply chain with uv", 2026-11-16, no PR; noted 2026-12-04): read it before starting, and delete the branch when the item is done or dropped.
 - [ ] **LiteLLM admin UI is master-key only (2026-10-26).** No users, roles or audit trail; LAN-only route. Options: disable the UI route, or OIDC login through the existing Keycloak in `identity` (admin/viewer roles; check the free-tier user limit first).
 - [ ] **`local` thinks by default: check the consumers that use it (from the LFM3 close-out, 2026-10-29).** Honcho (deriver, summary, dialectic) and Hermes aux tasks (`title_generation`, `skills_hub`, `triage_specifier`, `profile_describer`, `curator`) call `local` with small `max_tokens`; a one-line test on `local` burned 500 tokens on reasoning and returned empty content (Gemma ran with thinking off). Not seen in real traffic yet (both were idle). Options: `--reasoning-budget` on the server, or point the short tasks at `local-fast` (add it to the Honcho and Hermes team and virtual key `models` lists, both are needed). Check LiteLLM/Honcho logs after real use.
-- [ ] **Optional LFM3 experiments, only with a workload:** f16 KV, QAD Q4_0, multi-model layout, two simultaneous image requests, a prompt that fills the 128K window. *(`-np 2` done and live 2026-10-29; the unused LFM2.5 file was deleted from the PVC the same day.)*
+- [ ] **Optional LFM3 experiments, only with a workload:** f16 KV, QAD Q4_0, multi-model layout, two simultaneous image requests, a prompt that fills the 128K window. _(`-np 2` done and live 2026-10-29; the unused LFM2.5 file was deleted from the PVC the same day.)_

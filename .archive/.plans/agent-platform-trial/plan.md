@@ -1,12 +1,12 @@
 ---
-status: in-progress
+status: shipped
 owner: repository owner
 profile: STANDARD
 topology: SOLO
 base_sha: f2aff7cb2edaa470dbbfc983d303a6a7be7a54db
 branch: feat/agent-platform-trial
 worktree: .worktrees/feat/agent-platform-trial
-pr: "#6746"
+pr: "#6746, #6747"
 started: 2026-12-16
 updated: 2026-12-16
 ---
@@ -65,5 +65,8 @@ render with literal placeholders; the owner terminated it and the next sync was 
 (tasks 4.1 to 4.4): the phone connects over the LAN route, approvals and denials work, the app reconnects after a lock;
 both CLIs push through their hooks to ntfy over Wi-Fi and mobile data; after a pod restart both agents continued from
 where they stopped once told to. Results are in agent-platform `docs/evaluation.md`. The owner decided that Paseo
-stays the client (task 4.5). The trial pod and ntfy stay deployed; the plan is archived in a later `chore(plans)` PR
-after its follow-ups are recorded.
+stays the client (task 4.5). The trial pod and ntfy stay deployed.
+
+2026-12-16: shipped (#6746, #6747) and archived. Paseo's "Resume agents after restart" was then tested: agents that were
+running continued by themselves after a daemon restart and after a pod restart. Follow-ups are in `.plans/TODO.md`
+(self-starting trial pod; alerts to ntfy).

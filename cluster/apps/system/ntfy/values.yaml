@@ -3,7 +3,7 @@
 # Publishers: the agents of the agent platform (topic `agents`); later Alertmanager through a bridge (topic `alerts`).
 # Private instance: anonymous access is denied, users, tokens and access rules are declared (env below and
 # templates/auth-externalsecret.yaml), so the database holds nothing that cannot be rebuilt and is not backed up.
-# Plan: .plans/agent-platform-trial.
+# Plan: .archive/.plans/agent-platform-trial.
 
 # Bitwarden IDs of the declared users and tokens. With either empty, no ExternalSecret is rendered and ntfy runs with
 # no users, which with deny-all means nobody can publish or read.

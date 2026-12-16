@@ -20,7 +20,7 @@ workspaces:
     envRefs:
       GITHUB_TOKEN: "ccc3c108-164f-44ed-a4a8-b4f900cd74ab" #gitleaks:allow #HERMES_WORKER_GITHUB_TOKEN
     signingKeyRef: "49dd9fe7-df02-44e6-b100-b4fd00b727c5" #gitleaks:allow #HERMES_WORKER_SIGNING_KEY
-  # Trial of the agent platform (mmalyska/agent-platform, plan .plans/agent-platform-trial): a Paseo daemon that runs
+  # Trial of the agent platform (mmalyska/agent-platform, plan .archive/.plans/agent-platform-trial): a Paseo daemon that runs
   # Claude Code and Codex with the owner's own logins, reached from the home network. Pushes as agent-rosie (owner,
   # 2026-12-16): the same classic token and signing key as hermes-worker, so it reaches what rosie reaches.
   - name: mmalyska-agent-trial
@@ -77,7 +77,7 @@ workspace:
     - name: mmalyska-agent-trial
       authorizedKeys:
         # The owner, the same key as for dev-workspace. The owner logs in, signs in to Claude Code and Codex with the
-        # owner's subscriptions, and starts the Paseo daemon (plan .plans/agent-platform-trial).
+        # owner's subscriptions, and starts the Paseo daemon (plan .archive/.plans/agent-platform-trial).
         - ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIDecctibuxzTFzeaA2hAkquGKkRHLbPuaCFdWSSaZX4K
       # Read-only Kubernetes is not needed for the trial.
       kubernetesAccess: false
