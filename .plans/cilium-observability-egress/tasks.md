@@ -77,7 +77,8 @@ bootstrap helmfile `provision/talos/apps/helmfile.yaml`). The cilium ArgoCD app 
         Loki, `{namespace="kube-system", container="cilium-agent"} |= `"flow":`` returns flows from the three
         namespaces with DNS names; measure bytes per day for that stream after 24 h and stop early (set `end` to
         now) if it is more than the owner accepts.
-  - [ ] **1.8c2 Policy verdicts only** (consent at merge). Impact: "ConfigMap `cilium-flowlog-config` only; the
+  - [x] **1.8c2 Policy verdicts only** (consent at merge). (Done: #6728 merged 2026-12-15; 24-hour reading
+        2026-12-17: 8.3 MiB and 13,843 lines a day, all `L3_L4`, no trace events, about 1.4 % of Loki ingest; `evidence.md`.) Impact: "ConfigMap `cilium-flowlog-config` only; the
         agents re-read it, no restart; the export keeps one record per new connection. Rollback: revert." Verify:
         flow lines in Loki all have `Type` `L3_L4` without `trace_observation_point`; bytes per day for the stream
         after 24 h.
