@@ -67,12 +67,12 @@ private domain (write `<private-domain>`), no IP of a public service that identi
 
 ## Tests and results
 
-| Check                       | Command / method                          | Revision / date      | Result  | Evidence / reason                      |
-| --------------------------- | ----------------------------------------- | -------------------- | ------- | -------------------------------------- |
-| No trace events after #6728 | Loki count with `trace_observation_point` | 54608ac4, 2026-12-17 | PASS    | 0 in the first 24 h                    |
-| 24-hour volume              | Loki `bytes_over_time` over 24 h          | 54608ac4, 2026-12-17 | PASS    | 8.3 MiB, about 1.4 % of Loki ingest    |
-| Agents stable               | restart count, parse-error log search     | 54608ac4, 2026-12-17 | PASS    | 0 restarts since 2026-12-15 15:23      |
-| Survey summary              | per-day Loki queries                      | none                 | NOT RUN | needs data until 2026-12-30T00:00Z     |
+| Check                       | Command / method                          | Revision / date      | Result  | Evidence / reason                   |
+| --------------------------- | ----------------------------------------- | -------------------- | ------- | ----------------------------------- |
+| No trace events after #6728 | Loki count with `trace_observation_point` | 54608ac4, 2026-12-17 | PASS    | 0 in the first 24 h                 |
+| 24-hour volume              | Loki `bytes_over_time` over 24 h          | 54608ac4, 2026-12-17 | PASS    | 8.3 MiB, about 1.4 % of Loki ingest |
+| Agents stable               | restart count, parse-error log search     | 54608ac4, 2026-12-17 | PASS    | 0 restarts since 2026-12-15 15:23   |
+| Survey summary              | per-day Loki queries                      | none                 | NOT RUN | needs data until 2026-12-30T00:00Z  |
 
 ## Risks and permissions
 
