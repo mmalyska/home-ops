@@ -144,3 +144,18 @@ Read-only, from the dev workspace (relay Service, Loki and Prometheus by service
 | Volume, policy verdicts      | 15:31:05-15:32:34 (89 s): 23 lines, 15.5 KB (about 175 B/s, about 15 MB a day), 0 trace events; mostly the dev workspace (this session)    |
 | Loki total ingest, context   | `loki_distributor_bytes_received_total`: about 985 MiB in the 24 h before the export                                                       |
 | Alloy on nv1 (#6727)         | DaemonSet 4/4; Loki has lines from nv1 pods (cilium agent, Alloy, node-feature-discovery, node-exporter)                                   |
+
+### Volume, 24 h (read 2026-12-17)
+
+Window 2026-12-15T15:31:05Z to 2026-12-16T15:31:05Z, the first 24 h after the #6728 filter. Loki
+`bytes_over_time` and `count_over_time` on `{namespace="kube-system", container="cilium-agent"} |= `"flow":``.
+
+| Item                      | Result                                                                                           |
+| ------------------------- | ------------------------------------------------------------------------------------------------ |
+| Bytes                     | 8,715,804 (8.3 MiB): mc1 0.69 MB, mc2 1.77 MB, mc3 6.26 MB, nv1 none (no surveyed pod there)     |
+| Lines                     | 13,843 (about 630 B a line): `dev-workspace` 9,983, `agent-workspaces` 2,288, `ai` 1,572         |
+| Flow types                | all 13,843 `L3_L4`; 0 lines with `trace_observation_point`                                       |
+| Share of Loki ingest      | 597 MiB in the same 24 h (`loki_distributor_bytes_received_total`), so the export is about 1.4 % |
+| Following 24 h, for scale | to 2026-12-17 12:18 UTC: 5.7 MB, 10,274 lines                                                    |
+| Agents                    | 0 restarts since 2026-12-15 15:23; no `Failed to parse dynamic exporter config` in the window    |
+| Projection to `end`       | about 6-9 MB a day, about 100-120 MB for the whole survey to 2026-12-30T00:00Z                   |

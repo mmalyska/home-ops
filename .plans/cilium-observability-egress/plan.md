@@ -4,11 +4,11 @@ owner: repository owner
 profile: STANDARD
 topology: SOLO
 base_sha: 9069e6569f94f8ab08ffcfe6214a3aae3d2664e3
-branch: docs/cilium-plan-24h-handoff
-worktree: .worktrees/docs/cilium-plan-24h-handoff
-pr: "#6521, #6522, #6523, #6524, #6526, #6527, #6528, #6529, #6530, #6537, #6538, #6540, #6541, #6542, #6725, #6726, #6727, #6728"
+branch: docs/cilium-export-24h-reading
+worktree: .worktrees/docs/cilium-export-24h-reading
+pr: "#6521, #6522, #6523, #6524, #6526, #6527, #6528, #6529, #6530, #6537, #6538, #6540, #6541, #6542, #6725, #6726, #6727, #6728, #6729"
 started: 2026-11-30
-updated: 2026-12-15
+updated: 2026-12-17
 ---
 
 # Cilium: observability, egress control and a Tetragon pilot
@@ -183,6 +183,9 @@ config`) and ignored. A flow log stops writing after its `end` time (`FlowLogCon
 - 2026-12-15, #6728 live: the agents re-read the filter 15:30:27-15:31:04 without a restart; in the first 89 s the
   export wrote 23 lines (15.5 KB, about 15 MB a day) and no trace events (`evidence.md`). The 24-hour reading is
   handed off in [handoff.md](handoff.md).
+- 2026-12-17, task 1.8c2 done: the first 24 h after #6728 wrote 8.3 MiB and 13,843 lines (all policy verdicts,
+  `L3_L4`, no trace events; 72 % from `dev-workspace`), about 1.4 % of Loki's 597 MiB that day. The survey runs to
+  `end` (2026-12-30T00:00Z) unchanged; 1.8d is handed off in [handoff.md](handoff.md).
 
 ## Phase 1c design (task 1c.1, 2026-11-30)
 
