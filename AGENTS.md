@@ -12,6 +12,7 @@ STANDARD, QUICK, DEEP, HANDOFF, SOLO, PARALLEL and REVIEW are workflow
 conventions, not built-in Codex or Claude settings.
 
 ### Conductor (main agent)
+
 - Owns the lifecycle, decisions, integration and final report.
 - Does Spec and Plan itself and decides what to delegate.
 - Is the single named integrator. Reviews every subagent result before
@@ -23,10 +24,12 @@ conventions, not built-in Codex or Claude settings.
   disclose the limitation; do not claim to have switched models.
 
 ### Delegate to subagents
+
 Prefer the cheapest capable model when exposed tools and host rules permit
 model selection. Otherwise use the available configured model.
 
 Authorized scopes:
+
 - Read-only exploration, codebase search and fact gathering.
 - Mechanical or well-specified edits: renames, boilerplate, docs and config.
 - Writing tests for behavior the conductor has already specified.
@@ -34,6 +37,7 @@ Authorized scopes:
   references and supporting evidence.
 
 ### Keep with the conductor (never delegate)
+
 - Architecture and design decisions, and ambiguous requirements.
 - Security-sensitive, destructive or irreversible changes.
 - Commit, push, PR, merge, release, and anything touching runtime or secrets.
@@ -42,6 +46,7 @@ Authorized scopes:
 Keeping an action with the conductor does not itself authorize that action.
 
 ### Limits
+
 - Give each subagent a bounded task specifying files or read scope,
   expected output, permitted side effects and completion criteria.
 - Delegation does not expand tool access, filesystem permissions or
@@ -132,7 +137,7 @@ Every action has a class. The full command lists and the merge-impact map are in
 | READ             | repo, git, GitHub, cluster, ArgoCD, Talos reads that expose no secret value                              | Allowed                                            |
 | LOCAL_CHECK      | render, lint, test, diff, `terraform fmt/validate/plan`                                                  | Allowed                                            |
 | REPO_WRITE       | edits in the working tree                                                                                | Allowed in a linked worktree only                  |
-| DELIVERY         | `git commit`, `git push` of a feature branch, `gh pr create`, PR comments                                | Commit allowed; push and PR only on instruction    |
+| DELIVERY         | `git commit`, `git push` of a feature branch, `gh pr create`, PR comments                                | Commit, push own work branch; PR on instruction    |
 | SECRET_ACCESS    | reading secret values, printing the environment                                                          | Denied                                             |
 | GITOPS_TRIGGER   | merging a PR (`gh pr merge`, UI, `--auto`, `gh api`), automerge or `syncPolicy`/`enabled` changes        | Fresh consent per action, with an impact statement |
 | RUNTIME_MUTATION | `kubectl apply/delete/patch/scale/exec`, ArgoCD sync, `talosctl apply-config/upgrade`, `terraform apply` | Fresh consent per action                           |
@@ -222,7 +227,6 @@ Dated findings kept by an agent harness (for example `.claude/memory/`, indexed 
 ## Claude Code
 
 Facts that are true only for Claude Code. Claude Code reads this file natively when no `CLAUDE.md` exists in the working directory or above it (v2.1.277 or later); do not add a `CLAUDE.md` here, it would stop this file loading by default.
-
 
 - `.claude/settings.json` is the Claude enforcement of the permission matrix in `.agents/policy/permissions.md`. Change them together.
 - The `git-workflows` plugin hook that guards the primary checkout is a backstop. The worktree rule in `AGENTS.md` does not depend on it.

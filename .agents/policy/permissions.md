@@ -50,15 +50,27 @@ Edits in the working tree. Allowed in a linked worktree only. No Claude patterns
 
 ## DELIVERY
 
-`git commit` on a feature branch is allowed for implementation tasks. `git push` of that branch and `gh pr create` happen only on an explicit instruction or when plainly part of the currently assigned task; there is no general authorization.
+`git commit` on a feature branch is allowed for implementation tasks. `git push` of the agent's **own work branch** (the
+`feat/`, `fix/`, `chore/` or `docs/` branch it works on) is allowed without asking, so its work and its state file
+survive a lost session (owner decision 2026-12-17). Never `main`, never a force push. `gh pr create` and PR comments
+happen only on an explicit instruction or when plainly part of the currently assigned task; there is no general
+authorization for them.
 
 Claude patterns:
 
-- `allow`: `Bash(git add *)`, `Bash(git commit *)`
-- `ask`: `Bash(git push --force*)`, `Bash(git push -f *)`, `Bash(gh pr create*)`
-- `deny`: `Bash(git commit*--no-verify*)`, `Bash(git commit -n*)`, `Bash(git commit* -n)`, `Bash(git commit* -n *)`, `Bash(git push*--no-verify*)`, `Bash(git push*origin main*)`
+- `allow`: `Bash(git add *)`, `Bash(git commit *)`, `Bash(git push -u origin feat/*)`, `Bash(git push -u origin fix/*)`,
+  `Bash(git push -u origin chore/*)`, `Bash(git push -u origin docs/*)`, `Bash(git push origin feat/*)`,
+  `Bash(git push origin fix/*)`, `Bash(git push origin chore/*)`, `Bash(git push origin docs/*)`
+- `ask`: `Bash(git push*--force*)`, `Bash(git push* -f*)`, `Bash(git push*+*)`, `Bash(gh pr create*)`
+- `deny`: `Bash(git commit*--no-verify*)`, `Bash(git commit -n*)`, `Bash(git commit* -n)`, `Bash(git commit* -n *)`, `Bash(git push*--no-verify*)`, `Bash(git push*origin main*)`, `Bash(git push*:main*)`
 
-Policy: never push to `main`, never skip hooks (`--no-verify`, and `git commit -n`, which is the same thing). The `-n` patterns also match a message that contains `-n`; rewrite the message. Residual: `-n` bundled behind another short flag (for example `-an`) is not matched by any pattern, so it relies on this instruction and on review, never force-push without consent. PR comments are DELIVERY and need an instruction.
+Policy: push in the form `git push [-u] origin <type>/<slug>`, which the allow patterns match; a bare `git push` or
+another form still asks. `ask` outranks `allow`, so `--force`, `-f`, `--force-with-lease` and a `+` refspec anywhere in
+the command ask, and a refspec to `main` is denied. Never push to `main`, never skip hooks (`--no-verify`, and
+`git commit -n`, which is the same thing). The `-n` patterns also match a message that contains `-n`; rewrite the
+message. Residual: `-n` bundled behind another short flag (for example `-an`) is not matched by any pattern, so it
+relies on this instruction and on review, never force-push without consent. PR comments are DELIVERY and need an
+instruction.
 
 ## SECRET_ACCESS
 
@@ -89,7 +101,7 @@ The impact statement names: which paths change, which Applications will sync (pr
 | `.github/renovate*`                                                                                  | Renovate automerge policy                                                            |
 | `.github/workflows/**`, `docs/**`                                                                    | CI behaviour and public docs publication                                             |
 | `provision/talos/**`                                                                                 | None automatically (manual `task talos:apply`)                                       |
-| `AGENTS.md`, `.agents/**`, `.claude/**`, `.plans/**`                                    | None                                                                                 |
+| `AGENTS.md`, `.agents/**`, `.claude/**`, `.plans/**`                                                 | None                                                                                 |
 
 ## RUNTIME_MUTATION
 
