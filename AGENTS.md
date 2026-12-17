@@ -198,6 +198,10 @@ Plans live in `.plans/<slug>/` (`plan.md` with front matter, `tasks.md`), whiche
 - `.archive/.plans/` — finished plans moved verbatim, indexed in `.archive/.plans/list.md`. History, not instructions; older plans there came from earlier conventions and are not rewritten.
 
 **When starting a plan**: create `.plans/<slug>/plan.md` and `tasks.md`, and add a row to `.plans/list.md`.
+**Where a branch's state lives**: in the `.plans/<slug>/` whose `plan.md` names the branch in `branch:` (the `.plans/list.md`
+row repeats it): the `tasks.md` checkboxes and an optional `handoff.md` there. Keep them current, commit and push the branch
+at each milestone (skill `development-lifecycle:work-state`). A change finished in one session needs no state file; work
+that may outlive the session gets a plan folder.
 **When completing or dropping a plan**: follow "Archive after Ship" in `.plans/README.md`. Before archiving a plan or a TODO item, extract any knowledge worth keeping into `docs/` or a skill ("Extract knowledge before archiving" in the same file).
 
 ## Skills
