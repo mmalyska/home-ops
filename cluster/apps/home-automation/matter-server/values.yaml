@@ -18,7 +18,7 @@ app-template:
         main:
           image:
             repository: ghcr.io/matter-js/matterjs-server
-            tag: 1.6.1@sha256:5591f9f65926ca4b13b34cfd9c9888cb9d9ee9f147fe0b04c8e025cbeeee0eb7
+            tag: 1.6.2@sha256:586a52ccca1f6818f852751c0df6668a5111fc25384bb24478a27b566b994dbb
           # --fabricid/--vendorid must match the HA Matter Server addon (it passes 2 and 4939,
           # i.e. 0x134b): together they select the stored fabric (server-2-134b). Without them
           # the server defaults to fabric 1 / vendor 0xfff1 and creates a new, empty fabric.
