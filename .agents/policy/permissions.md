@@ -6,7 +6,7 @@ Nothing in this file authorizes a mutation. Every command under GITOPS_TRIGGER, 
 
 **Unlisted rule:** an operation that is not listed takes the stricter class. A command whose effect cannot be told from its text (for example `gh api` with the method set late in the command) is treated as consent-required.
 
-**Format:** a backticked span that starts with `Bash` and a parenthesis is a Claude Code permission pattern and must match `.claude/settings.json` exactly (the `test_permissions_parity` test checks both directions, and checks that the class here fits the list `allow`, `ask` or `deny` there). Text outside such spans is policy for every harness.
+**Format:** a backticked span that starts with `Bash` and a parenthesis is a Claude Code permission pattern and must match `.claude/settings.json` exactly (no test checks this since the instruction tests were removed in #6073: keep both in step by hand, in both directions, with the class here matching the list `allow`, `ask` or `deny` there). Text outside such spans is policy for every harness.
 
 ## READ
 

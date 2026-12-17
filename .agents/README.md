@@ -25,7 +25,7 @@ The workflow (lifecycle, process levels, topologies, plan and handoff resources)
 `.agents/skills/` is the canonical, real directory (Codex discovers skills there). `.claude/skills/` is the Claude Code adapter and is **generated**: a byte copy made by `.agents/bin/sync-skills`, with a `GENERATED` marker file. Never edit it by hand.
 
 - Edit a skill in `.agents/skills/<skill>/`, then run `.agents/bin/sync-skills` and commit both trees.
-- `.agents/bin/sync-skills --check` changes nothing and exits 1 on any difference (content, file mode, file list, marker, symlink). `test_skills_parity` runs it, so the `Agent instructions` CI job fails on a stale or hand-edited mirror.
+- `.agents/bin/sync-skills --check` changes nothing and exits 1 on any difference (content, file mode, file list, marker, symlink). No CI job runs it since #6073: run it before committing a skill change.
 - The output is deterministic (no timestamp, host or user) and re-running it changes nothing.
 - Why a mirror and not a `.claude/skills` symlink: a symlink is only acceptable if Claude Code follows it (N6) and Windows checkouts keep it (N10). Neither was verified, so both stay NOT RUN in the archived plan evidence (a historical record, not instructions), `.archive/.plans/hybrid-ai-workflow/evidence.md`, and the plan's fallback (T5.1) is used. This is a choice of strategy, not evidence that symlinks work or fail.
 

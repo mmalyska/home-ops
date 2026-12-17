@@ -93,7 +93,7 @@ provision/
 charts/                        # Local Helm charts
 docs/                          # MkDocs documentation
 .taskfiles/                    # Task automation modules
-.agents/                       # Adapter contract, policy files, instruction tests, canonical skills
+.agents/                       # Adapter contract, policy files, scripts, canonical skills
 .plans/                        # Active plans (committed)
 .archive/                      # Finished plans and retired apps: history, not instructions
 ```
