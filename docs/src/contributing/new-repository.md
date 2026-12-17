@@ -2,6 +2,7 @@
 
 Every non-archived repository under `mmalyska` must meet these requirements. Hermes depends on them: it merges only Renovate PRs, only where the rules below make an owner approval a GitHub rule, and it reads them with gate G5 of the
 [Hermes merge policy](https://github.com/mmalyska/home-ops/blob/main/.agents/policy/hermes-merge-policy.md). Set them up when the repository is created.
+Section 7 is for the coding agents that work in the repository (Claude Code, Codex): it lets a fresh agent pick up unfinished work.
 
 ## 1. CODEOWNERS
 
@@ -75,6 +76,23 @@ The cluster has one External Secrets store, `bitwarden`, and it reads only the `
 devcontainer can read it. Create every secret that a cluster app uses in the `cluster` project.
 
 A private key stored in Bitwarden must end with a newline. Without it, `ssh-keygen` and `ssh-add` fail with "error in libcrypto".
+
+## 7. Agent instructions and work state
+
+Agents work on a repository in sessions that can end at any time: a usage limit, a pod restart, or the owner moving
+from the cluster to a laptop. A fresh agent continues from files in git, never from the old chat. For that:
+
+- Put the instructions in `AGENTS.md` at the root, the file both Claude Code and Codex read. Do not add a `CLAUDE.md`
+  beside it: Claude Code then stops reading `AGENTS.md` by default. A repository without instructions of its own
+  gets only the global ones.
+- Say in `AGENTS.md` **where a branch's state file lives**, in one line an agent can follow from the branch name. For
+  example: "the state of branch `<type>/<slug>` is in `.plans/<slug>/`" (the home-ops plan layout, `plan.md` and
+  `tasks.md`), or "the state is in `docs/handoff.md`" in a repository that has one piece of work at a time. A fresh agent reads this line to find the state file of the branch it continues;
+  there is no other pointer.
+- The state file says where the work stands, what was decided, what waits for the owner and the exact next step. The
+  agent updates it at each milestone, **commits it and pushes the branch**: an unpushed file is lost with the pod's
+  volume and never reaches another machine.
+- A PR that leaves work for later carries the updated state file, so the state shows in the PR diff.
 
 ## What Hermes does when something is missing
 
