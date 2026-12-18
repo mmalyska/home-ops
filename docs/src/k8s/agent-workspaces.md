@@ -30,6 +30,11 @@ the pod gets exactly the secrets named in `values.yaml` and cannot list the othe
    `<name>-talos` here; no workspace has one.
 3. If another pod than Hermes must log in, add it to `sshClients`.
 
+**A new secret for an existing workspace takes two PRs:** first the ID in `allowedBwsRefs`, then, after that is synced, the
+entry in `envRefs`. Argo CD's server-side diff tests the changed ExternalSecret against the list that is live. If the ID is
+not in it yet, the admission policy refuses the test, the app shows `ComparisonError`, and nothing syncs, the new list
+included (it happened with #6784).
+
 ## Agent platform trial
 
 `mmalyska-agent-trial` is not a Hermes workspace. It holds the trial of the owner's agent platform (plan
