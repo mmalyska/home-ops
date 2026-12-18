@@ -52,16 +52,19 @@ Edits in the working tree. Allowed in a linked worktree only. No Claude patterns
 
 `git commit` on a feature branch is allowed for implementation tasks. `git push` of the agent's **own work branch** (the
 `feat/`, `fix/`, `chore/` or `docs/` branch it works on) is allowed without asking, so its work and its state file
-survive a lost session (owner decision 2026-12-17). Never `main`, never a force push. `gh pr create` and PR comments
-happen only on an explicit instruction or when plainly part of the currently assigned task; there is no general
-authorization for them.
+survive a lost session (owner decision 2026-12-17). Never `main`, never a force push.
+
+`gh pr create` is allowed without asking for work in **a plan the owner approved**: its tasks, and the fixes they turn out
+to need (owner decision 2026-12-18). The PR states its impact and its checks, as always. For any other work, and for PR
+comments, an explicit instruction is needed. Opening a PR never includes merging it or enabling auto-merge
+(GITOPS_TRIGGER).
 
 Claude patterns:
 
 - `allow`: `Bash(git add *)`, `Bash(git commit *)`, `Bash(git push -u origin feat/*)`, `Bash(git push -u origin fix/*)`,
   `Bash(git push -u origin chore/*)`, `Bash(git push -u origin docs/*)`, `Bash(git push origin feat/*)`,
-  `Bash(git push origin fix/*)`, `Bash(git push origin chore/*)`, `Bash(git push origin docs/*)`
-- `ask`: `Bash(git push*--force*)`, `Bash(git push* -f*)`, `Bash(git push*+*)`, `Bash(gh pr create*)`
+  `Bash(git push origin fix/*)`, `Bash(git push origin chore/*)`, `Bash(git push origin docs/*)`, `Bash(gh pr create*)`
+- `ask`: `Bash(git push*--force*)`, `Bash(git push* -f*)`, `Bash(git push*+*)`
 - `deny`: `Bash(git commit*--no-verify*)`, `Bash(git commit -n*)`, `Bash(git commit* -n)`, `Bash(git commit* -n *)`, `Bash(git push*--no-verify*)`, `Bash(git push*origin main*)`, `Bash(git push*:main*)`
 
 Policy: push in the form `git push [-u] origin <type>/<slug>`, which the allow patterns match; a bare `git push` or
