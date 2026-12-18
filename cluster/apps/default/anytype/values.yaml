@@ -16,7 +16,7 @@ anytype:
   consensusnode:
     image:
       repository: ghcr.io/anyproto/any-sync-consensusnode
-      tag: v0.14.0@sha256:67ea97b0279b6cb9b1a0836a2291e8192701b809c6d98085c9e71121077dec87
+      tag: v0.14.1@sha256:37597d1609f85de5c69ce53ab657e8362d3f3907332004bef31f7e4962ecc8c6
   syncnode:
     image:
       repository: ghcr.io/anyproto/any-sync-node
