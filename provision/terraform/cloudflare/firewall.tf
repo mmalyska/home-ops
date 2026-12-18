@@ -30,7 +30,7 @@ data "http" "github_meta" {
 
 locals {
   github_hook_cidrs = jsondecode(data.http.github_meta.response_body).hooks
-  argocd_hook_host  = "argocd-hook.${local.cloudflare_domain}"
+  github_hook_hosts = "http.host in {\"argocd-hook.${local.cloudflare_domain}\" \"paseo-hub-hook.${local.cloudflare_domain}\"}"
 }
 
 resource "cloudflare_ruleset" "zone_level_custom_waf" {
@@ -45,15 +45,15 @@ resource "cloudflare_ruleset" "zone_level_custom_waf" {
 
   # Accept UptimeRobot Addresses
   rules = [
-    # ArgoCD GitHub webhook host: GitHub's hook ranges skip the rules below,
-    # everything else to that host is blocked.
+    # GitHub's hook ranges skip the rules below on both webhook hosts.
+    # All other traffic to those hosts is blocked.
     {
       action = "skip"
       action_parameters = {
         ruleset = "current"
       }
-      expression  = "(http.host eq \"${local.argocd_hook_host}\" and ip.src in {${join(" ", local.github_hook_cidrs)}})"
-      description = "Allow GitHub webhook deliveries to the ArgoCD hook host"
+      expression  = "(${local.github_hook_hosts} and ip.src in {${join(" ", local.github_hook_cidrs)}})"
+      description = "Allow GitHub webhook deliveries to ArgoCD and Paseo Hub hook hosts"
       enabled     = true
       logging = {
         enabled = true
@@ -61,8 +61,8 @@ resource "cloudflare_ruleset" "zone_level_custom_waf" {
     },
     {
       action      = "block"
-      expression  = "(http.host eq \"${local.argocd_hook_host}\")"
-      description = "Block all other traffic to the ArgoCD hook host"
+      expression  = "(${local.github_hook_hosts})"
+      description = "Block all other traffic to ArgoCD and Paseo Hub hook hosts"
       enabled     = true
     },
     # {
