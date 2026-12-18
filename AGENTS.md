@@ -132,16 +132,16 @@ For step-by-step instructions and full YAML templates use the `add-app` skill.
 
 Every action has a class. The full command lists and the merge-impact map are in [`.agents/policy/permissions.md`](.agents/policy/permissions.md).
 
-| Class            | Examples                                                                                                 | Default                                            |
-| ---------------- | -------------------------------------------------------------------------------------------------------- | -------------------------------------------------- |
-| READ             | repo, git, GitHub, cluster, ArgoCD, Talos reads that expose no secret value                              | Allowed                                            |
-| LOCAL_CHECK      | render, lint, test, diff, `terraform fmt/validate/plan`                                                  | Allowed                                            |
-| REPO_WRITE       | edits in the working tree                                                                                | Allowed in a linked worktree only                  |
-| DELIVERY         | `git commit`, `git push` of a feature branch, `gh pr create`, PR comments                                | Commit, push own work branch; PR on instruction    |
-| SECRET_ACCESS    | reading secret values, printing the environment                                                          | Denied                                             |
-| GITOPS_TRIGGER   | merging a PR (`gh pr merge`, UI, `--auto`, `gh api`), automerge or `syncPolicy`/`enabled` changes        | Fresh consent per action, with an impact statement |
-| RUNTIME_MUTATION | `kubectl apply/delete/patch/scale/exec`, ArgoCD sync, `talosctl apply-config/upgrade`, `terraform apply` | Fresh consent per action                           |
-| DESTRUCTIVE      | PVC, namespace, CRD, Ceph or CNPG deletion, node reset, credential rotation                              | Deep review, backup evidence, consent each time    |
+| Class            | Examples                                                                                                 | Default                                                  |
+| ---------------- | -------------------------------------------------------------------------------------------------------- | -------------------------------------------------------- |
+| READ             | repo, git, GitHub, cluster, ArgoCD, Talos reads that expose no secret value                              | Allowed                                                  |
+| LOCAL_CHECK      | render, lint, test, diff, `terraform fmt/validate/plan`                                                  | Allowed                                                  |
+| REPO_WRITE       | edits in the working tree                                                                                | Allowed in a linked worktree only                        |
+| DELIVERY         | `git commit`, `git push` of a feature branch, `gh pr create`, PR comments                                | Commit, push own work branch, PR within an approved plan |
+| SECRET_ACCESS    | reading secret values, printing the environment                                                          | Denied                                                   |
+| GITOPS_TRIGGER   | merging a PR (`gh pr merge`, UI, `--auto`, `gh api`), automerge or `syncPolicy`/`enabled` changes        | Fresh consent per action, with an impact statement       |
+| RUNTIME_MUTATION | `kubectl apply/delete/patch/scale/exec`, ArgoCD sync, `talosctl apply-config/upgrade`, `terraform apply` | Fresh consent per action                                 |
+| DESTRUCTIVE      | PVC, namespace, CRD, Ceph or CNPG deletion, node reset, credential rotation                              | Deep review, backup evidence, consent each time          |
 
 Rules:
 
