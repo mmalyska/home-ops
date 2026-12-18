@@ -14,18 +14,47 @@ Create `.github/CODEOWNERS` with this line:
 
 `agent-rosie` is not a code owner, so an approval from that account does not satisfy code-owner review.
 
-## 2. Default-branch ruleset
+## 2. Settings and default-branch ruleset
 
-Create a ruleset that targets the default branch (`~DEFAULT_BRANCH`) with these rules:
+The defaults are two files in [`.github/repository-defaults`](https://github.com/mmalyska/home-ops/tree/main/.github/repository-defaults). Applying them is the owner's step: it needs the **Administration** permission, which the
+agents' tokens do not have on purpose, because it also allows removing the protection.
 
-- a pull request is required, with 1 approval
+### Settings
+
+`settings.json` allows **squash merging only**, deletes a branch after its merge, offers the "Update branch" button, and turns off auto-merge, the wiki and projects. Keep rebase merging off: GitHub cannot sign the commits it
+creates in a rebase, so they arrive unsigned on the default branch even when the PR's commits were signed. The squash commit is signed by GitHub.
+
+On the website, set the same under **Settings → General**. With `gh`:
+
+```sh
+gh api --method PATCH repos/mmalyska/<repo> --input .github/repository-defaults/settings.json
+```
+
+### Ruleset
+
+`ruleset.json` targets the default branch (`~DEFAULT_BRANCH`) with these rules:
+
+- a pull request is required, with 1 approval, and squash is the only merge method
 - code-owner review is required
 - approval of the most recent push is required
 - stale approvals are dismissed when new commits are pushed
+- commits must be signed
 - force pushes and branch deletion are blocked
 - the only bypass actor is the repository admin role (the Renovate app is not a bypass actor)
 
-If the repository has CI checks, add them as required status checks. If a ruleset already exists, extend it instead of adding a conflicting second one.
+On the website, use **Settings → Rules → Rulesets → New ruleset → Import a ruleset**. With `gh`:
+
+```sh
+gh api --method POST repos/mmalyska/<repo>/rulesets --input .github/repository-defaults/ruleset.json
+```
+
+If the repository has CI checks, add them to the ruleset as required status checks; the file has none, because their names differ per repository. A required check must run on every PR: a workflow that a `paths` filter skips never
+reports, and the PR waits for it forever.
+
+If a ruleset already exists, extend it instead of adding a conflicting second one. Set squash-only merging before requiring signed commits, and remove an old classic rule under **Settings → Branches** once the ruleset covers it:
+GitHub applies both.
+
+To check the result: `gh api repos/mmalyska/<repo>/rules/branches/<default branch>`.
 
 ## 3. Labels
 
