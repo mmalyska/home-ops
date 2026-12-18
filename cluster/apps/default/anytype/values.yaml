@@ -12,7 +12,7 @@ anytype:
   coordinator:
     image:
       repository: ghcr.io/anyproto/any-sync-coordinator
-      tag: v0.14.0@sha256:bf9c9080fdff9a696bc1db70cd4d1f53a346c2757cbe26716f70fc9056e47d72
+      tag: v0.14.1@sha256:5ed21486116e85a274c8351d6960b31a54d7c343b76f5055c607f4b7c21a3214
   consensusnode:
     image:
       repository: ghcr.io/anyproto/any-sync-consensusnode
