@@ -72,8 +72,9 @@ deploy/ws-mmalyska-agent-trial -c paseo`. Only `daemon run` reads environment va
   agents in the pod can read it. Change it in Bitwarden, wait for the ExternalSecret (up to 1 h), then restart the pod;
   `paseo daemon set-password` is refused while the variable is set. Without a password the container waits, because Paseo
   would run without authentication.
-- A new home volume needs the owner's logins of Claude Code and Codex, and, until the image brings them, the `agent-ntfy`
-  hooks of both (agent-platform `scripts/hooks.md`).
+- A new home volume needs only the owner's logins of Claude Code and Codex. The `agent-ntfy` hooks of both are in the image
+  (`/etc/claude-code/managed-settings.d/agent-ntfy.json`, `/etc/codex/hooks.json`) and need no trust; they do nothing in
+  pods without `NTFY_URL` and `NTFY_TOKEN`. Do not repeat them in `~/.codex/hooks.json`, or every push may come twice.
 - If the required plugin keeps the daemon from starting: `paseo plugin unrequire platform-resume --offline`.
 - `PASEO_HOSTNAMES` must name the route's host, or every request through Envoy gets "403 Host not allowed". The web UI
   is off by default (`/` answers 404 while `/api/health` answers 200); `PASEO_WEB_UI_ENABLED=true` turns it on. Relay
