@@ -50,22 +50,29 @@ container each, with the workspace's image, user, environment and volumes, its o
 renders nothing, so adding the option changed no other workspace. The trial publishes Paseo
 (port 6767) as `paseo-trial`.
 
-Running Paseo in the trial pod (2026-12-16; the owner does every step over SSH, since this workspace has no `exec` there):
+Running Paseo in the trial pod (the owner does every step over SSH, since `dev-workspace` has no `exec` there):
 
-- The image's Node lives under the read-only `/opt/mise`, so `npm install -g` fails. Run
-  `npm config set prefix ~/.local` first; Paseo then sits on the home volume and survives restarts.
-- The container `paseo` (`daemons` in `values.yaml`, a `charts/workspace` option) runs `paseo daemon run` from
-  `~/.local/bin` and waits until Paseo is installed there. The kubelet starts it with the pod and restarts it when it
-  exits; each start sends a "paseo: daemon started" push. Do not start a second daemon over SSH (the port is taken);
+- Paseo, its plugin `/opt/paseo-plugins/platform-resume` (continues agents after a usage limit, from
+  `mmalyska/agent-platform`) and the hook script `/usr/local/bin/agent-ntfy` come from the `dev-workstation` image.
+  Nothing is installed on the home volume, and Paseo is updated by updating the image.
+- The container `paseo` (`daemons` in `values.yaml`, a `charts/workspace` option) runs `paseo daemon run`. The kubelet
+  starts it with the pod and restarts it when it exits; each start sends a "paseo: daemon started" push. Do not start a second daemon over SSH (the port is taken);
   `paseo` commands in an SSH session reach this one. Logs: `kubectl -n agent-workspaces logs
 deploy/ws-mmalyska-agent-trial -c paseo`. Only `daemon run` reads environment variables; `daemon start` ignores them.
+- On a new home volume the container writes `~/.paseo/config.json`: plugins on, `platform-resume` required (the daemon
+  does not start without it) and agents resumed after a restart. It never changes an existing config; if the plugin
+  entry there differs, the start push says so.
+- **The container waits until a password is set**, because Paseo has no authentication without one. A new home volume
+  therefore needs only the owner's credentials: `paseo daemon set-password`, the logins of Claude Code and Codex, and
+  the `agent-ntfy` hooks of both (agent-platform `scripts/hooks.md`; Codex also asks to trust them in `/hooks`).
+- If the required plugin keeps the daemon from starting: `paseo plugin unrequire platform-resume --offline`.
 - `PASEO_HOSTNAMES` must name the route's host, or every request through Envoy gets "403 Host not allowed". The web UI
   is off by default (`/` answers 404 while `/api/health` answers 200); `PASEO_WEB_UI_ENABLED=true` turns it on. Relay
   and dictation stay off (`PASEO_RELAY_ENABLED=false`, `PASEO_DICTATION_ENABLED=false`).
 - With "Resume agents after restart" on (`agents.resumeOnStartup`, saved in `~/.paseo/config.json`), agents that were
   running continue by themselves when the daemon starts again; tested after a daemon and a pod restart.
 - Memory: 1.5 GiB for sshd and SSH sessions, 4.5 GiB for the `paseo` container and its agents.
-- Results and open steps: agent-platform `docs/evaluation.md`, "Cluster trial".
+- Results and open steps: agent-platform `docs/research/evaluation.md`, "Cluster trial".
 
 ## Change, restart, stop
 
