@@ -35,7 +35,8 @@ the pod gets exactly the secrets named in `values.yaml` and cannot list the othe
 `mmalyska-agent-trial` is not a Hermes workspace. It holds the trial of the owner's agent platform (plan
 `.archive/.plans/agent-platform-trial/plan.md`): a Paseo daemon in its own container of the pod that runs Claude Code and Codex with
 the owner's own logins. It has no Kubernetes access. It pushes as `agent-rosie`, with the same token and signing key as
-`hermes-worker`, and has `NTFY_TOKEN` and `NTFY_URL` for the hooks that push agent events to ntfy ([ntfy](ntfy.md)). `envRefs` and
+`hermes-worker`, and has `NTFY_TOKEN` and `NTFY_URL` for the hooks that push agent events to ntfy ([ntfy](ntfy.md)), and
+`PASEO_PASSWORD` for the login to its Paseo daemon. `envRefs` and
 `signingKeyRef` are optional: without them no ExternalSecret is rendered (set `secrets.env` or `secrets.signing` of the
 pod to `false` as well). Memory is 6 GiB.
 
@@ -62,9 +63,12 @@ deploy/ws-mmalyska-agent-trial -c paseo`. Only `daemon run` reads environment va
 - On a new home volume the container writes `~/.paseo/config.json`: plugins on, `platform-resume` required (the daemon
   does not start without it) and agents resumed after a restart. It never changes an existing config; if the plugin
   entry there differs, the start push says so.
-- **The container waits until a password is set**, because Paseo has no authentication without one. A new home volume
-  therefore needs only the owner's credentials: `paseo daemon set-password`, the logins of Claude Code and Codex, and
-  the `agent-ntfy` hooks of both (agent-platform `scripts/hooks.md`; Codex also asks to trust them in `/hooks`).
+- **The password comes from Bitwarden** as `PASEO_PASSWORD` (`envRefs`), one per pod and used nowhere else, since the
+  agents in the pod can read it. Change it in Bitwarden, wait for the ExternalSecret (up to 1 h), then restart the pod;
+  `paseo daemon set-password` is refused while the variable is set. Without a password the container waits, because Paseo
+  would run without authentication.
+- A new home volume needs the owner's logins of Claude Code and Codex, and, until the image brings them, the `agent-ntfy`
+  hooks of both (agent-platform `scripts/hooks.md`).
 - If the required plugin keeps the daemon from starting: `paseo plugin unrequire platform-resume --offline`.
 - `PASEO_HOSTNAMES` must name the route's host, or every request through Envoy gets "403 Host not allowed". The web UI
   is off by default (`/` answers 404 while `/api/health` answers 200); `PASEO_WEB_UI_ENABLED=true` turns it on. Relay
