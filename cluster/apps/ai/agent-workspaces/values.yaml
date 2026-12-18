@@ -31,8 +31,6 @@ workspaces:
     envRefs:
       # Publishes to the ntfy topic `agents` (write-only), for the hooks of Claude Code and Codex.
       NTFY_TOKEN: "adc8a15a-e870-4559-9d33-b52200ac5cde" #gitleaks:allow #AGENT_TRIAL_NTFY_TOKEN
-      # The login of the Paseo daemon, used for this pod only: the agents in the pod can read it.
-      PASEO_PASSWORD: "af1a3c33-84f2-41a1-8904-b52400c737ee" #gitleaks:allow #AGENT_TRIAL_PASEO_PASSWORD
       GITHUB_TOKEN: "ccc3c108-164f-44ed-a4a8-b4f900cd74ab" #gitleaks:allow #HERMES_WORKER_GITHUB_TOKEN
     signingKeyRef: "49dd9fe7-df02-44e6-b100-b4fd00b727c5" #gitleaks:allow #HERMES_WORKER_SIGNING_KEY
     # Web ports, home network only (templates/web.yaml): https://<host>.<private domain> -> the pod's port.
@@ -171,7 +169,9 @@ workspace:
 #
 # resticRefs: the shared VolSync repository credentials; keep equal to the restic references in
 # templates/workspaces.yaml and charts/volsync. allowedBwsRefs: the secrets agents may receive (GitHub tokens, signing keys, extra secrets), added
-# in the PR that prepares a workspace; the owner creates them in Bitwarden (references, not values).
+# in the PR that prepares a workspace; the owner creates them in Bitwarden (references, not values). For a workspace that
+# already exists, add the ID here first and to `envRefs` in a second PR, after the first one is synced: Argo CD checks the
+# changed ExternalSecret against the live list, and a refusal there blocks the sync of the whole app.
 resticRefs:
   - "39b92426-09c4-4a74-8285-b40a00d62b4d" #gitleaks:allow #VOLSYNC_RESTIC_REPOSITORY_TEMPLATE
   - "07d70a7a-a6d9-4b0b-af1f-b40a00d649a9" #gitleaks:allow #VOLSYNC_RESTIC_PASSWORD
