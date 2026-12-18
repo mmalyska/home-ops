@@ -77,8 +77,7 @@ workspace:
     - name: mmalyska-agent-trial
       authorizedKeys:
         # The owner, the same key as for dev-workspace. The owner logs in, signs in to Claude Code and Codex with the
-        # owner's subscriptions and installs Paseo on the home volume (plan .archive/.plans/agent-platform-trial); the
-        # container `paseo` below runs it.
+        # owner's subscriptions and sets the Paseo password; the container `paseo` below runs Paseo from the image.
         - ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIDecctibuxzTFzeaA2hAkquGKkRHLbPuaCFdWSSaZX4K
       # Read-only Kubernetes is not needed for the trial.
       kubernetesAccess: false
@@ -104,9 +103,11 @@ workspace:
           cpu: "2"
           memory: 1536Mi
           ephemeral-storage: 30Gi
-      # The Paseo daemon, started with the pod and restarted by the kubelet when it exits. Paseo itself is installed by
-      # the owner on the home volume (npm prefix ~/.local); until it is there, the container waits. With "Resume
-      # agents after restart" on (Paseo's agents.resumeOnStartup), agents that were running continue by themselves.
+      # The Paseo daemon, started with the pod and restarted by the kubelet when it exits. Paseo and its plugin
+      # platform-resume (auto resume after usage limits, mmalyska/agent-platform) come from the image. A new home volume
+      # gets a config that requires the plugin, so a daemon without it does not start, and resumes agents after a
+      # restart. An existing config is never changed: the start push says when its plugin entry differs. Paseo has no
+      # authentication until a password is set, so the container waits for one.
       daemons:
         - name: paseo
           command:
@@ -114,16 +115,36 @@ workspace:
             - -c
             - |
               set -u
-              bin="$HOME/.local/bin/paseo"
-              until [ -x "$bin" ]; do echo "paseo: waiting for $bin"; sleep 60; done
-              # One push per start, so the owner knows that running agents were interrupted and resume.
-              if [ -n "${NTFY_URL:-}" ] && [ -n "${NTFY_TOKEN:-}" ]; then
+              config="$HOME/.paseo/config.json"
+              plugin=/opt/paseo-plugins/platform-resume
+              push() { # title, tag, text
+                echo "paseo: $1: $3"
+                [ -n "${NTFY_URL:-}" ] && [ -n "${NTFY_TOKEN:-}" ] || return 0
                 curl -s -o /dev/null --max-time 5 -H "Authorization: Bearer $NTFY_TOKEN" \
-                  -H "Title: paseo: daemon started" -H "Tags: arrows_counterclockwise" \
-                  -d "The Paseo daemon started (pod start or daemon restart). Agents that were running resume." \
-                  "$NTFY_URL" || true
+                  -H "Title: paseo: $1" -H "Tags: $2" -d "$3" "$NTFY_URL" || true
+              }
+              if [ ! -e "$config" ]; then
+                (umask 077 && mkdir -p "$HOME/.paseo" && jq -n --arg path "$plugin" '{
+                  version: 1,
+                  pluginsEnabled: true,
+                  plugins: {"platform-resume": {source: "directory", path: $path, enabled: true, required: true}},
+                  agents: {resumeOnStartup: true}
+                }' >"$config.new" && mv "$config.new" "$config")
               fi
-              exec "$bin" daemon run
+              has_password() { [ -n "${PASEO_PASSWORD:-}" ] || jq -e '.daemon.auth.password // empty' "$config" >/dev/null 2>&1; }
+              if ! has_password; then
+                push "waiting for a password" warning "Run 'paseo daemon set-password' over SSH; the daemon then starts within a minute."
+                until has_password; do sleep 60; done
+              fi
+              # One push per start, so the owner knows that running agents were interrupted and resume.
+              note=""
+              jq -e --arg path "$plugin" '.pluginsEnabled == true and (.plugins["platform-resume"]
+                | .path == $path and .enabled != false and .required == true)' "$config" >/dev/null 2>&1 ||
+                note=" Its config does not require the platform-resume plugin of the image."
+              push "daemon started" arrows_counterclockwise \
+                "The Paseo daemon started (pod start or daemon restart). Agents that were running resume.$note"
+              # The full path: an older Paseo on the home volume must not win.
+              exec /usr/local/bin/paseo daemon run
           env:
             PASEO_LISTEN: 0.0.0.0:6767
             PASEO_HOSTNAMES: paseo-trial.<secret:private-domain>

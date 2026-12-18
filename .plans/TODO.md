@@ -17,10 +17,14 @@ General backlog items not tied to a specific plan. Last reviewed 2026-12-14. Fin
 - [ ] **Agent platform trial pod: make it run without hands (from the agent-platform-trial close-out, 2026-12-16).** The
       trial pod `mmalyska-agent-trial` and the `ntfy` app stay deployed: the owner decided that Paseo stays the session
       client (agent-platform `docs/idea.md`, Decisions). The daemon now starts with the pod in its own container and
-      pushes when it starts (`.archive/.plans/agent-trial-paseo-daemon`). Left: Paseo and the `agent-ntfy` hook script are
-      installed by hand on the home volume (`docs/src/k8s/agent-workspaces.md`, "Agent platform trial"); an image with
-      both would make a new home volume work without steps. Designed in the agent-platform repository
-      (`docs/handoff.md`, next steps); the pod changes land here.
+      pushes when it starts (`.archive/.plans/agent-trial-paseo-daemon`). Paseo, the `platform-resume` plugin and
+      `agent-ntfy` come from the image (`docs/src/k8s/agent-workspaces.md`, "Agent platform trial"). Left: the owner
+      verifies it in the pod (agent-platform `docs/plans/resume-plugin/tasks.md`, H04).
+
+- [ ] **Egress policy for the workspaces: what the Paseo pod needs (agent-platform, 2026-12-18).** For phase 3 of
+      `.plans/cilium-observability-egress`: besides what every workspace reaches, `mmalyska-agent-trial` needs
+      `api.anthropic.com` (Claude Code and Paseo's usage check), `chatgpt.com` (Codex and Paseo's usage check) and the
+      ntfy route (pushes from the hooks, the daemon and the plugin).
 
 - [ ] **Alerts: move Alertmanager from Discord to ntfy (owner's wish, 2026-12-16).** ntfy is deployed
       (`docs/src/k8s/ntfy.md`). Alertmanager has no native ntfy receiver: use its webhook receiver with a bridge such
