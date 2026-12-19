@@ -74,21 +74,25 @@ Names only; values live in the dev BWS project and nothing here names the projec
 | Name                                 | Delivered by                                                                     |
 | ------------------------------------ | -------------------------------------------------------------------------------- |
 | `BWS_ACCESS_TOKEN`, `BWS_PROJECT_ID` | Kubernetes Secret `dev-workspace-bws` (ExternalSecret), as environment variables |
-| `GITHUB_TOKEN`, `TERRAFORM_TOKEN`    | Exported from the BWS project at pod start; `.envrc` loads them too              |
+| `GITHUB_TOKEN`                       | `agent-rosie`'s token: Kubernetes Secret `dev-workspace-env` (ExternalSecret)    |
+| `TERRAFORM_TOKEN`                    | Exported from the BWS project at pod start; `.envrc` loads it too                |
 | `ARGOCD_AUTH_TOKEN`, `ARGOCD_SERVER` | Same; see the Argo CD account in [Dev workspace namespace](dev-workspace.md)     |
-| `SSH_SIGNING_KEY`                    | Read at start into a memory volume and an in-pod `ssh-agent`, then deleted       |
+| `SSH_SIGNING_KEY`                    | `agent-rosie`'s key: Secret `dev-workspace-signing`, loaded into an `ssh-agent`  |
+
+The workspace acts as `agent-rosie` on GitHub. It shares the token and the signing key with `hermes-worker` and the agent trial
+([Agent workspaces](agent-workspaces.md)), so rotating or revoking one affects all three; restart them afterwards. **The dev BWS
+project must not hold a `GITHUB_TOKEN`:** the startup script and `.envrc` would export it over this one.
 
 If commits fail with `Couldn't get agent socket?` or `Couldn't find key in agent?`, check the agent with
 `ssh-add -l`: exit code 2 means nothing answers on `/run/signing/agent.sock`, 1 means the agent runs without the key.
 `/run/signing` is a memory `emptyDir`, so it survives a container restart (an OOM kill on 2026-11-25, for example) while the
-agent does not. The startup script replaces a socket that does not answer and reloads the key. To recover without a restart, run in a terminal (it reads the key from BWS, so it is the
-owner's action; the key goes through the memory volume and is deleted at once):
+agent does not. The startup script replaces a socket that does not answer and reloads the key. To
+recover without a restart, run in a terminal (it reads the key, so it is the owner's action):
 
 ```sh
-( umask 077; export SSH_AUTH_SOCK=/run/signing/agent.sock; key=/run/signing/key
+( export SSH_AUTH_SOCK=/run/signing/agent.sock
   ssh-add -l >/dev/null 2>&1; [ $? -eq 2 ] && { rm -f "$SSH_AUTH_SOCK"; ssh-agent -a "$SSH_AUTH_SOCK" >/dev/null; }
-  bws secret list "$BWS_PROJECT_ID" -o json | jq -r '.[] | select(.key == "SSH_SIGNING_KEY") | .value' > "$key" \
-    && ssh-add "$key"; rm -f "$key"; ssh-add -l )
+  ssh-add - < /run/signing-src/SSH_SIGNING_KEY; ssh-add -l )
 ```
 
 ## Cluster access

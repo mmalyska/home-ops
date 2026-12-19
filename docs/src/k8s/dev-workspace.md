@@ -17,6 +17,7 @@ The `dev-workspace` app (`cluster/apps/system/dev-workspace`) owns the developme
 | `serviceaccounts.talos.dev` `<workspace>-talos`                          | Talos credential (roles from `talosRoles`, `os:reader` by default); Talos creates a Secret with the same name |
 | `Role`/`RoleBinding` `dev-workspace-exec` in each `execNamespaces` entry | `pods/exec` (create, get) for the workspace ServiceAccounts there only, for debugging                         |
 | `ExternalSecret` `<workspace>-bws` (off until configured)                | `BWS_ACCESS_TOKEN` and `BWS_PROJECT_ID` for the workspace                                                     |
+| `ExternalSecret` `<workspace>-env` and `<workspace>-signing`             | `agent-rosie`'s `GITHUB_TOKEN` and signing key, from `envRefs` and `signingKeyRef`                            |
 | `NetworkPolicy` `default-deny-ingress`                                   | Ingress deny-all; egress stays open                                                                           |
 | `CiliumNetworkPolicy` `allow-ssh-from-outside`                           | SSH from outside the cluster; no pod may connect                                                              |
 
