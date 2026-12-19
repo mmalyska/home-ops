@@ -59,6 +59,9 @@ to need (owner decision 2026-12-18). The PR states its impact and its checks, as
 comments, an explicit instruction is needed. Opening a PR never includes merging it or enabling auto-merge
 (GITOPS_TRIGGER).
 
+A subagent may do the same for a task of a plan the owner approved, when the conductor assigns it that delivery (owner
+decision 2026-12-19; `AGENTS.md`, "Agent topology", Limits).
+
 Claude patterns:
 
 - `allow`: `Bash(git add *)`, `Bash(git commit *)`, `Bash(git push -u origin feat/*)`, `Bash(git push -u origin fix/*)`,

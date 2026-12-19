@@ -40,7 +40,8 @@ Authorized scopes:
 
 - Architecture and design decisions, and ambiguous requirements.
 - Security-sensitive, destructive or irreversible changes.
-- Commit, push, PR, merge, release, and anything touching runtime or secrets.
+- Merge, release, and anything touching runtime or secrets.
+- Commit, push and PR, except as allowed for subagents under Limits.
 - Final review and sign-off. Subagent review does not replace it.
 
 Keeping an action with the conductor does not itself authorize that action.
@@ -55,10 +56,16 @@ Keeping an action with the conductor does not itself authorize that action.
   overall ownership. Use a portable handoff recording scope, current
   state, evidence, outstanding permissions and the next step.
 - Subagents that write run one at a time in the conductor's task worktree,
-  where the host supports sharing it.
+  where the host supports sharing it, or in their own worktree when they
+  deliver their own PR (below).
 - Concurrent writers require topology PARALLEL, a separate branch/worktree
   per writer and my explicit request.
-- Subagents never commit, push or open PRs.
+- A subagent may commit, push its own work branch and open a PR for a task of
+  a plan I approved, when the conductor assigns it that delivery. It works in
+  its own branch and worktree, and the DELIVERY rules below apply to it.
+  It never pushes to `main`, never force-pushes and never merges.
+- The conductor reviews the diff and checks of each subagent PR before
+  reporting the task as done.
 - If a task is too small to justify delegation, do it locally and say so.
 - Use only delegation tools exposed by the current host. Agent Markdown
   files alone do not register Codex subagents.
