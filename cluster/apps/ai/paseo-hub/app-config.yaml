@@ -9,7 +9,7 @@
     enabled: true
     selfHeal: true
     prune: false
-  # <secret:private-domain> in the app URL, the first login's address and the route hostname.
+  # <secret:private-domain> in the app URL and the route hostnames.
   plugin:
     env:
       - name: SECRET_PROVIDER

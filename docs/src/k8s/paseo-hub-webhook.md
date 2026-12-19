@@ -7,10 +7,14 @@ rules. The next rule blocks all other sources on both hosts. Terraform fetches G
 
 ## Public route
 
-Apply the firewall change and verify it is active before publishing the route in T06. The planned GitHub App webhook URL is
-`https://paseo-hub-hook.PRIVATE_DOMAIN/webhook`. The external gateway will route only `POST /webhook`. Hub verifies GitHub's
-webhook signature, and the Hub interface stays on the internal network.
+The GitHub App `mmalyska-paseo-hub` sends its events to `https://paseo-hub-hook.PRIVATE_DOMAIN/webhook`. The route
+`paseo-hub-webhook` (`cluster/apps/ai/paseo-hub/templates/webhook-httproute.yaml`) is on the external
+gateway and passes only `POST /webhook`. Every other path and method gets 404. Hub verifies GitHub's signature with `GITHUB_WEBHOOK_SECRET`. The Hub interface stays on the internal network.
+
+A delivery that fails is listed in the App's settings on GitHub, "Advanced", "Recent Deliveries". A 403 comes from Cloudflare: see
+"Troubleshooting a delivery" in [ArgoCD GitHub webhooks](argocd-webhook.md).
 
 ## Rollback
 
-Remove the T06 public route first. Once the route is gone, revert the firewall change and let HCP Terraform apply the revert.
+Turn off "Active" for the App's webhook, which stops the events at once. Then remove the route: Argo CD does not prune, so after the
+revert the owner deletes the HTTPRoute. Only when it is gone, revert the firewall change and let HCP Terraform apply the revert.
