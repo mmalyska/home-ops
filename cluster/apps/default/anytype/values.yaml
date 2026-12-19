@@ -24,4 +24,4 @@ anytype:
   filenode:
     image:
       repository: ghcr.io/anyproto/any-sync-filenode
-      tag: v0.14.0@sha256:a29e07fe9eb3aeb7989b410e2bbcf3170b2773e4b5e3eb04272ab588a5372fdb
+      tag: v0.14.1@sha256:6b585fe23c90ce0d0f864f66fd943da308c59e36fa05d862a71202dccf366d27
