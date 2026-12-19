@@ -1,0 +1,137 @@
+---
+# Paseo Hub (https://paseo.sh/docs/hub): turns GitHub events into agent runs on a Paseo daemon that has connected to it. Trial of
+# the agent platform (mmalyska/agent-platform, docs/plans/merge-policy). Docs: docs/src/k8s/paseo-hub.md.
+# Whoever can change a trigger here decides what runs as rudi-the-brain, so the interface is on the home network only and
+# registration is off.
+
+app-template:
+  defaultPodOptions:
+    automountServiceAccountToken: false
+    enableServiceLinks: false
+    securityContext:
+      # The image names no user and would run as root. 1000 is its user `node`.
+      runAsUser: 1000
+      runAsGroup: 1000
+      runAsNonRoot: true
+      fsGroup: 1000
+      fsGroupChangePolicy: OnRootMismatch
+      seccompProfile:
+        type: RuntimeDefault
+  controllers:
+    main:
+      # The embedded database allows one process: the old pod must be gone before the new one starts.
+      strategy: Recreate
+      replicas: 1
+      annotations:
+        secret.reloader.stakater.com/reload: paseo-hub-secrets
+      containers:
+        main:
+          image:
+            repository: ghcr.io/getpaseo/hub
+            tag: 0.12.0@sha256:b84afa7436f1c43ea2eeba748563138f51af292a9165a814b34ea871d735cd09
+          # What the image's `npm start` runs, without npm: Hub gets SIGTERM itself and closes its database.
+          command: ["node", "dist/index.js"]
+          env:
+            NODE_ENV: production
+            HOME: /tmp
+            PORT: "3000"
+            # A folder in the volume, not its root, which belongs to root.
+            PASEO_HUB_DATA_DIR: /data/hub
+            PASEO_HUB_APP_URL: https://paseo-hub.<secret:private-domain>
+            PASEO_REGISTRATION_MODE: disabled
+            PASEO_ORGANIZATION_CREATION: disabled
+            # First login only, with PASEO_BOOTSTRAP_OWNER_PASSWORD from the Secret. Hub needs all three or none, and asks for a
+            # new password at that login. Removed together once it is done.
+            PASEO_BOOTSTRAP_ORGANIZATION: home
+            PASEO_BOOTSTRAP_OWNER_EMAIL: owner@<secret:private-domain>
+            # The GitHub App mmalyska-paseo-hub. Its secrets come from the Secret. Not secret themselves.
+            GITHUB_APP_SLUG: mmalyska-paseo-hub
+            GITHUB_APP_ID: "5618603"
+            GITHUB_APP_CLIENT_ID: Iv23liDXM2oOi58G4Ysw
+          envFrom:
+            - secretRef:
+                name: paseo-hub-secrets
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          probes:
+            # The first start creates the database and runs every migration before Hub answers.
+            startup:
+              enabled: true
+              custom: true
+              spec:
+                httpGet:
+                  path: /health
+                  port: 3000
+                periodSeconds: 5
+                failureThreshold: 60
+            liveness:
+              enabled: true
+              custom: true
+              spec:
+                httpGet:
+                  path: /health
+                  port: 3000
+                periodSeconds: 30
+                timeoutSeconds: 5
+            readiness:
+              enabled: true
+              custom: true
+              spec:
+                httpGet:
+                  path: /health
+                  port: 3000
+                periodSeconds: 10
+                timeoutSeconds: 5
+          # Estimated, the database runs inside the process. Measured in the trial.
+          resources:
+            requests:
+              cpu: 50m
+              memory: 512Mi
+            limits:
+              memory: 1Gi
+  service:
+    main:
+      controller: main
+      ports:
+        http:
+          port: 3000
+  route:
+    main:
+      annotations:
+        external-dns.alpha.kubernetes.io/controller: dns-controller
+      # Home network only, and it stays so: GitHub gets one path on a host of its own (docs/src/k8s/paseo-hub-webhook.md).
+      parentRefs:
+        - name: envoy-internal
+          namespace: envoy-gateway
+          sectionName: https
+      hostnames:
+        - paseo-hub.<secret:private-domain>
+      rules:
+        - backendRefs:
+            - identifier: main
+              port: http
+  persistence:
+    data:
+      existingClaim: paseo-hub
+      globalMounts:
+        - path: /data
+    tmp:
+      type: emptyDir
+      sizeLimit: 256Mi
+      globalMounts:
+        - path: /tmp
+
+# PVC `paseo-hub` (the database, with Hub's own generated secrets) and its backup.
+volsync:
+  pvc:
+    capacity: 5Gi
+  volsync:
+    moverSecurityContext:
+      runAsUser: 1000
+      runAsGroup: 1000
+      fsGroup: 1000
+    backup:
+      schedule: "35 */12 * * *"
