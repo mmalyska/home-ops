@@ -1,0 +1,30 @@
+{{- /*
+While an app has no ready pod, Envoy Gateway replaces its route with a fixed 503. That route does not allow WebSocket upgrades, so
+Envoy refuses them with 403 before the 503 applies (envoyproxy/gateway#9452, open, seen with v1.10.1). Clients that take 403 as a
+final refusal never connect again: the Paseo daemon cut itself off from Paseo Hub during a restart of Hub (2026-12-19).
+
+This allows WebSocket upgrades on the whole HTTPS listener, as Envoy Gateway already does on every route with a pod. The upgrade
+then passes the same filters and gets the 503. Remove it when the fix is released upstream.
+*/ -}}
+{{- range $gateway := list "envoy-external" "envoy-internal" }}
+---
+apiVersion: gateway.envoyproxy.io/v1alpha1
+kind: EnvoyPatchPolicy
+metadata:
+  name: {{ $gateway }}-websocket-upgrade
+spec:
+  targetRef:
+    group: gateway.networking.k8s.io
+    kind: Gateway
+    name: {{ $gateway }}
+  type: JSONPatch
+  jsonPatches:
+    - type: type.googleapis.com/envoy.config.listener.v3.Listener
+      # <namespace>/<gateway>/<listener>
+      name: {{ $.Release.Namespace }}/{{ $gateway }}/https
+      operation:
+        op: add
+        path: /filter_chains/0/filters/0/typed_config/upgrade_configs
+        value:
+          - upgrade_type: websocket
+{{- end }}

@@ -36,6 +36,21 @@ The account was created at the first start from `PASEO_BOOTSTRAP_ORGANIZATION`, 
 `PASEO_BOOTSTRAP_OWNER_PASSWORD`, which were removed after the first login. A new, empty database needs them again: all three
 together, because Hub refuses to start with only some of them. Hub then asks for a new password at the first login.
 
+## Restarts
+
+Hub is down for a few seconds at every restart and update. Reviews that are running go on, and the daemons connect again by
+themselves. An event that arrives meanwhile may be lost, since GitHub does not send it again by itself: "Redeliver" it in the App's
+settings.
+
+A daemon gives up for good when it gets a 401 or 403. `paseo hub status` in its pod then shows `revoked`, and nothing starts there any
+more. On 2026-12-19 Envoy sent such a 403 during a restart of Hub; `websocket-upgrade.yaml` of the gateway app makes it a 503. To
+connect a revoked daemon again (it gets a new identity, to which the triggers must be moved):
+
+1. In Hub, "Daemons": rename the old one, for example to `agent-rudi-old`, and revoke it.
+2. In the pod, over SSH: `export PASEO_HOST=127.0.0.1:6767`, then `paseo hub login <Hub's address>`,
+   `paseo hub connect <Hub's address> --permission hub.execute`, and `paseo hub logout` (do not disconnect the daemon).
+3. In Hub: give the new daemon the old name, then open every trigger that uses it and save it again.
+
 ## Turn it off
 
 In the order of how much it stops: turn the triggers off in Hub; run `paseo hub permissions revoke hub.execute` in the rudi pod,
