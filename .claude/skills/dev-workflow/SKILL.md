@@ -60,7 +60,7 @@ Required secrets for devcontainer: `TERRAFORM_TOKEN`
 
 ### HCP Terraform (Cloudflare workspace)
 
-The `provision/terraform/cloudflare` workspace is VCS-connected to this repo in HCP Terraform (app.terraform.io) with **auto-apply enabled** — merging a PR that touches `provision/terraform/cloudflare/**` to `main` triggers the apply automatically. `task terraform:apply:cloudflare` is only needed for local/manual runs (e.g. testing before opening a PR); don't run it after merging, HCP Terraform already handles it.
+The `provision/terraform/cloudflare` workspace is VCS-connected to this repo in HCP Terraform (app.terraform.io) with **auto-apply off** (checked 2026-12-19). Merging a PR that touches `provision/terraform/cloudflare/**` to `main` starts a run that plans and then waits: nothing changes at Cloudflare until the run is confirmed in HCP Terraform. The commit status shows only the plan, and it is green while the run waits. Confirming the run is an apply and needs the owner's consent. Don't run `task terraform:apply:cloudflare` after merging; confirm the waiting run instead.
 
 Terraform looks up the HCP token as `TF_TOKEN_app_terraform_io`, but the devcontainer provides it as `TERRAFORM_TOKEN`. The `terraform:*` tasks map one to the other (`.taskfiles/terraform.yml`), so prefer them. A raw `terraform` command needs the mapping inline, or `terraform init` fails with "Required token could not be found":
 ```sh

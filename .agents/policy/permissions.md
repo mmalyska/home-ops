@@ -99,7 +99,7 @@ The impact statement names: which paths change, which Applications will sync (pr
 | ---------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------ |
 | `cluster/apps/**`, `cluster/appsets/**`, `cluster/projects/**`, `cluster/bootstrap-application.yaml` | ArgoCD auto-sync (`selfHeal`); prune per app                                         |
 | `cluster/apps/system/tuppr/**`                                                                       | Node and Kubernetes upgrades                                                         |
-| `provision/terraform/cloudflare/**`                                                                  | HCP Terraform auto-apply                                                             |
+| `provision/terraform/cloudflare/**`                                                                  | HCP Terraform run; applied only after it is confirmed (consent)                      |
 | `charts/**`                                                                                          | Through the apps that depend on them; bump `Chart.yaml` version for `file://` charts |
 | `.github/renovate*`                                                                                  | Renovate automerge policy                                                            |
 | `.github/workflows/**`, `docs/**`                                                                    | CI behaviour and public docs publication                                             |
