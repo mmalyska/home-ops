@@ -65,7 +65,7 @@ spec:
           effect: NoSchedule
       containers:
         - name: metrics-proxy
-          image: haproxy:3.5-alpine@sha256:e2f143f24f03c0139b94fb8a5bc833e8921c895baec9eb598b643924d51c2e68
+          image: haproxy:3.5-alpine@sha256:40615cff788b04aff0d6c8a4565cda3c3cdace27fcd2f637629d55f438fca609
           resources:
             limits:
               memory: 200Mi
