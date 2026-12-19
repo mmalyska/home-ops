@@ -84,6 +84,20 @@ deploy/ws-mmalyska-agent-trial -c paseo`. Only `daemon run` reads environment va
 - Memory: 1.5 GiB for sshd and SSH sessions, 4.5 GiB for the `paseo` container and its agents.
 - Results and open steps: agent-platform `docs/research/evaluation.md`, "Cluster trial".
 
+### The reviewer pod
+
+`mmalyska-agent-rudi` is built like the trial pod and reviews pull requests for the agent platform (agent-platform
+`docs/plans/merge-policy`). What differs:
+
+- It acts as `rudi-the-brain`, with the token and signing key of `hermes-main`. It is a separate pod from the trial's for the same
+  reason as the two Hermes workspaces: whoever writes a change must not hold the token that approves it.
+- Paseo Hub (app `paseo-hub`) starts its agents. The daemon connects out to Hub, and Hub may start agents only after the
+  owner has granted `hub.execute` in the pod. `paseo hub permissions revoke hub.execute` there is the off switch.
+- Its Paseo is `paseo-rudi` on the home network, with its own password (`AGENT_RUDI_PASEO_PASSWORD`).
+- Memory is 3 GiB: 512 MiB for sshd and 2.5 GiB for the daemon, enough for one review at a time.
+- The start script is the trial's, through a YAML anchor in `values.yaml`, so a change to it restarts both pods. Its
+  "paseo: daemon started" push does not say which pod started.
+
 ## Change, restart, stop
 
 A merge that changes the pod restarts it and cuts off the agent's running command, so merge when no Hermes task runs.
