@@ -4,6 +4,7 @@
 #   - a Kubernetes ServiceAccount <name> bound to the read-only ClusterRole dev-workspace-reader
 #   - a Talos ServiceAccount <name>-talos (role os:reader); Talos creates the Secret of the same name
 #   - optionally the BWS token ExternalSecret (set `bws`), which creates the Secret <name>-bws
+#   - optionally the Secrets <name>-env (`envRefs`: variable name to Bitwarden secret ID) and <name>-signing (`signingKeyRef`)
 # The pod itself is in `workspace.workspaces` below, under the same name.
 # Backups need two aliased volsync dependencies per workspace in Chart.yaml and two blocks below.
 workspaces:
@@ -20,6 +21,12 @@ workspaces:
     bws:
       accessTokenRef: "f00d5aee-b4fa-454f-b204-b4f701085f96" #gitleaks:allow #BWS_ACCESS_TOKEN
       projectIdRef: "f9ab7df3-81b9-4797-b31e-b4f7010b2311" #gitleaks:allow #BWS_PROJECT_ID
+    # The workspace acts as agent-rosie on GitHub, with the same token and signing key as hermes-worker and the agent trial
+    # (cluster/apps/ai/agent-workspaces). The BWS project above must not hold a GITHUB_TOKEN: the startup script and
+    # .envrc export that project's secrets over this one.
+    envRefs:
+      GITHUB_TOKEN: "ccc3c108-164f-44ed-a4a8-b4f900cd74ab" #gitleaks:allow #HERMES_WORKER_GITHUB_TOKEN
+    signingKeyRef: "49dd9fe7-df02-44e6-b100-b4fd00b727c5" #gitleaks:allow #HERMES_WORKER_SIGNING_KEY
 
 # Namespaces where the workspace ServiceAccounts may exec into pods (pods/exec), for debugging. Exec reads whatever the
 # pod holds (environment, mounted Secrets, its ServiceAccount token), and anything that can run as the workspace
@@ -54,6 +61,8 @@ workspace:
       bootstrap: true
       secrets:
         bws: true
+        env: true
+        signing: true
       env:
         # Tells mmalyska/dotfiles that it runs in a remote workspace.
         REMOTE_WORKSPACE: "1"
