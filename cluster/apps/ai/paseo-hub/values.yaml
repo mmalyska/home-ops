@@ -40,10 +40,6 @@ app-template:
             PASEO_HUB_APP_URL: https://paseo-hub.<secret:private-domain>
             PASEO_REGISTRATION_MODE: disabled
             PASEO_ORGANIZATION_CREATION: disabled
-            # First login only, with PASEO_BOOTSTRAP_OWNER_PASSWORD from the Secret. Hub needs all three or none, and asks for a
-            # new password at that login. Removed together once it is done.
-            PASEO_BOOTSTRAP_ORGANIZATION: home
-            PASEO_BOOTSTRAP_OWNER_EMAIL: owner@<secret:private-domain>
             # The GitHub App mmalyska-paseo-hub. Its secrets come from the Secret. Not secret themselves.
             GITHUB_APP_SLUG: mmalyska-paseo-hub
             GITHUB_APP_ID: "5618603"
@@ -102,7 +98,7 @@ app-template:
     main:
       annotations:
         external-dns.alpha.kubernetes.io/controller: dns-controller
-      # Home network only, and it stays so: GitHub gets one path on a host of its own (docs/src/k8s/paseo-hub-webhook.md).
+      # Home network only, and it stays so: GitHub gets the route in templates/webhook-httproute.yaml.
       parentRefs:
         - name: envoy-internal
           namespace: envoy-gateway

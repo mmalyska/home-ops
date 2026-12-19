@@ -1,0 +1,26 @@
+# Public receiver for GitHub's webhooks: this one path and method, on a host of its own. The interface stays on envoy-internal
+# (values.yaml). Cloudflare's firewall (provision/terraform/cloudflare/firewall.tf) lets only GitHub's addresses reach the host,
+# and Hub checks the signature of every request. See docs/src/k8s/paseo-hub-webhook.md.
+# Not in app-template's `route`: a second route there renames the first one, and Argo CD would leave the old one behind.
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: paseo-hub-webhook
+  annotations:
+    external-dns.alpha.kubernetes.io/controller: dns-controller
+spec:
+  parentRefs:
+    - name: envoy-external
+      namespace: envoy-gateway
+      sectionName: https
+  hostnames:
+    - paseo-hub-hook.<secret:private-domain>
+  rules:
+    - matches:
+        - path:
+            type: Exact
+            value: /webhook
+          method: POST
+      backendRefs:
+        - name: paseo-hub
+          port: 3000

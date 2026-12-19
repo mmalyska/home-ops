@@ -6,11 +6,11 @@
 
 ## How it is reached
 
-| Who            | Path                                                                                               |
-| -------------- | -------------------------------------------------------------------------------------------------- |
-| The owner      | `https://paseo-hub.PRIVATE_DOMAIN`, internal gateway, home network only                            |
-| A Paseo daemon | Connects out to the same address and keeps a WebSocket open. Hub never connects to a daemon        |
-| GitHub         | Not yet. Later one path on a host of its own, see [Paseo Hub GitHub webhook](paseo-hub-webhook.md) |
+| Who            | Path                                                                                              |
+| -------------- | ------------------------------------------------------------------------------------------------- |
+| The owner      | `https://paseo-hub.PRIVATE_DOMAIN`, internal gateway, home network only                           |
+| A Paseo daemon | Connects out to the same address and keeps a WebSocket open. Hub never connects to a daemon       |
+| GitHub         | `POST /webhook` on a public host of its own, see [Paseo Hub GitHub webhook](paseo-hub-webhook.md) |
 
 Whoever can change a trigger in Hub decides what runs as `rudi-the-brain`, whose token can approve pull requests. So the
 interface never gets a public name, registration and new organizations are off, and no pod keeps a login to Hub.
@@ -28,11 +28,13 @@ The NetworkPolicy lets in only the Envoy gateways, and lets out only DNS and HTT
 - **Secrets** are in `templates/credentials-externalsecret.yaml`. A changed one restarts Hub (Reloader).
 - **The container** runs as user 1000 with a read-only root file system. It writes to `/data` and `/tmp`.
 
-## First login
+## Login
 
-Log in with `owner@PRIVATE_DOMAIN` and `PASEO_HUB_OWNER_PASSWORD` from Bitwarden. The address is only a name; Hub sends no mail.
-Hub asks for a new password at once: keep that one, since the first is not valid afterwards. The `PASEO_BOOTSTRAP_*` variables and
-their secret are then removed from the app, all together, because Hub refuses to start with only some of them.
+The owner is `owner@PRIVATE_DOMAIN`. The address is only a name; Hub sends no mail, so it cannot reset a password.
+
+The account was created at the first start from `PASEO_BOOTSTRAP_ORGANIZATION`, `PASEO_BOOTSTRAP_OWNER_EMAIL` and
+`PASEO_BOOTSTRAP_OWNER_PASSWORD`, which were removed after the first login. A new, empty database needs them again: all three
+together, because Hub refuses to start with only some of them. Hub then asks for a new password at the first login.
 
 ## Turn it off
 

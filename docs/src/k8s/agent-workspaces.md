@@ -63,7 +63,8 @@ Running Paseo in the trial pod (the owner does every step over SSH, since `dev-w
   Nothing is installed on the home volume, and Paseo is updated by updating the image.
 - The container `paseo` (`daemons` in `values.yaml`, a `charts/workspace` option) runs `paseo daemon run`. The kubelet
   starts it with the pod and restarts it when it exits; each start sends a "paseo: daemon started" push. Do not start a second daemon over SSH (the port is taken);
-  `paseo` commands in an SSH session reach this one. Logs: `kubectl -n agent-workspaces logs
+  `paseo` commands in an SSH session need `export PASEO_HOST=127.0.0.1:6767` to reach this one, because the CLI looks for a
+  process in its own container. Never follow its advice to run `paseo daemon start`. Logs: `kubectl -n agent-workspaces logs
 deploy/ws-mmalyska-agent-trial -c paseo`. Only `daemon run` reads environment variables; `daemon start` ignores them.
 - On a new home volume the container writes `~/.paseo/config.json`: plugins on, `platform-resume` required (the daemon
   does not start without it) and agents resumed after a restart. It never changes an existing config; if the plugin
