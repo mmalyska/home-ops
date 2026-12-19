@@ -1,0 +1,16 @@
+- enabled: "true"
+  namespace: paseo-hub
+  managedNamespaceMetadata:
+    labels:
+      pod-security.kubernetes.io/enforce: baseline
+      pod-security.kubernetes.io/warn: restricted
+      pod-security.kubernetes.io/audit: restricted
+  syncPolicy:
+    enabled: true
+    selfHeal: true
+    prune: false
+  # <secret:private-domain> in the app URL, the first login's address and the route hostname.
+  plugin:
+    env:
+      - name: SECRET_PROVIDER
+        value: cluster-secrets
