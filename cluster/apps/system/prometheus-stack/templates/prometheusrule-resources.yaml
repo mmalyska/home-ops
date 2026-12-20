@@ -51,9 +51,17 @@ spec:
         # limit by design. With LFM3-VL-2B it peaks around 54% of its 8Gi limit
         # (measured 2026-10-29), so it is covered like every other container;
         # node-level memory is also watched by Nv1MemoryLowWarning / Nv1MemoryLow.
+        #
+        # RSS (anonymous memory), not the working set: the working set includes the
+        # active page cache, which the kernel reclaims before it OOM-kills. Between
+        # 2026-12-06 and 2026-12-20 every firing of the working-set version was page
+        # cache (grafana: about 290 MiB RSS and up to 700 MiB cache against 1Gi;
+        # nfd-worker on nv1: 18 MiB RSS and 34 MiB cache against 64M), and none was
+        # followed by an OOM kill. RSS leaves out tmpfs (shmem); no app here uses an
+        # emptyDir with medium: Memory. Fast spikes are caught by ContainerOOMKilled.
         - alert: ContainerMemoryNearLimit
           expr: >-
-            max by (namespace, pod, container) (container_memory_working_set_bytes{container!="",container!="POD"})
+            max by (namespace, pod, container) (container_memory_rss{container!="",container!="POD"})
             / on (namespace, pod, container)
             max by (namespace, pod, container) (kube_pod_container_resource_limits{resource="memory"})
             > 0.9
@@ -63,8 +71,9 @@ spec:
           annotations:
             summary: Container is close to its memory limit
             description: >-
-              {{ "{{ $labels.namespace }}/{{ $labels.pod }}/{{ $labels.container }}" }} has used more than 90% of
-              its memory limit for 15 minutes and will be OOM-killed if it grows. Raise the limit or find the leak.
+              {{ "{{ $labels.namespace }}/{{ $labels.pod }}/{{ $labels.container }}" }} has had more than 90% of
+              its memory limit in RSS (page cache not counted) for 15 minutes and will be OOM-killed if it grows.
+              Raise the limit or find the leak.
         - alert: ContainerOOMKilled
           expr: >-
             (increase(kube_pod_container_status_restarts_total[15m]) > 0)
