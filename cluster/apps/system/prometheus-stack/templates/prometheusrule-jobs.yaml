@@ -1,0 +1,64 @@
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: job-alerts
+  namespace: monitoring
+  labels:
+    app: kube-prometheus-stack
+    release: prometheus-stack
+spec:
+  groups:
+    - name: kubernetes-apps-jobs
+      rules:
+        # The mixin's KubeJobFailed (disabled in values.yaml) fires while any failed Job object exists. A CronJob keeps
+        # its failed Jobs until ttlSecondsAfterFinished or failedJobsHistoryLimit removes them, so one failed run
+        # alerted for hours after the next runs succeeded (nextcloud-occ-preview-pre-generate, 2026-12-20: one run
+        # failed at 06:10 while the Talos upgrade drained the Nextcloud node, the alert fired 06:39 to 10:15). This
+        # copy keeps the mixin rule for Jobs that no CronJob owns (Rook's osd-prepare Jobs, one-off Jobs).
+        - alert: KubeJobFailed
+          expr: >-
+            kube_job_failed{job="kube-state-metrics",condition="true"} > 0
+            unless on (namespace, job_name)
+            kube_job_owner{job="kube-state-metrics",owner_kind="CronJob"}
+          for: 15m
+          labels:
+            severity: warning
+          annotations:
+            summary: Job failed to complete.
+            description: >-
+              Job {{`{{ $labels.namespace }}`}}/{{`{{ $labels.job_name }}`}} failed to complete. Removing the failed
+              Job after investigation clears this alert.
+            runbook_url: https://runbooks.prometheus-operator.dev/runbooks/kubernetes/kubejobfailed
+        # CronJob runs: fire when the newest failed Job of a CronJob was created after its last successful run, that
+        # is the most recent finished run failed. A later success clears it, so a single failed run of a frequent
+        # CronJob does not alert. A CronJob that has never succeeded has no last successful time; it is compared
+        # with 0 instead. The alert also clears when the failed Job object is deleted (TTL or history limit), so a
+        # CronJob should keep its failed Jobs longer than this rule's `for`.
+        - alert: KubeCronJobLastRunFailed
+          expr: >-
+            max by (namespace, cronjob) (
+              label_replace(
+                (
+                  kube_job_created{job="kube-state-metrics"}
+                  and on (namespace, job_name)
+                  (kube_job_failed{job="kube-state-metrics",condition="true"} > 0)
+                )
+                * on (namespace, job_name) group_left (owner_name)
+                max by (namespace, job_name, owner_name) (kube_job_owner{job="kube-state-metrics",owner_kind="CronJob"}),
+                "cronjob", "$1", "owner_name", "(.+)"
+              )
+            )
+            > on (namespace, cronjob)
+            (
+              kube_cronjob_status_last_successful_time{job="kube-state-metrics"}
+              or on (namespace, cronjob)
+              (kube_cronjob_created{job="kube-state-metrics"} * 0)
+            )
+          for: 30m
+          labels:
+            severity: warning
+          annotations:
+            summary: The last run of a CronJob failed.
+            description: >-
+              The most recent finished run of CronJob {{`{{ $labels.namespace }}`}}/{{`{{ $labels.cronjob }}`}}
+              failed and no run has succeeded since, for 30 minutes. It clears when a run succeeds.

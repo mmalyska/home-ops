@@ -85,6 +85,11 @@ occ config:system:set memories.vod.use_transpose --type=boolean --value=true    
 
 Declarative parts: `previews.config.php` in `values.yaml` (see below), and the CronJobs in `occJobs`.
 
+The `occJobs` CronJobs `kubectl exec` into `nextcloud-app`, which has one replica. `backoffLimit: 5` spreads the retries
+over about 5 minutes, so a run outlasts a pod restart (a node drain during a Talos upgrade, 2026-12-20). A failed run
+alerts as `KubeCronJobLastRunFailed` only while no later run has succeeded (`prometheus-stack/templates/prometheusrule-jobs.yaml`);
+the mixin's `KubeJobFailed` is limited to Jobs that no CronJob owns.
+
 ## Previews
 
 `enabledPreviewProviders` **replaces** the upstream default list, so the 11 defaults stay in it and `HEIC` and `Movie` are

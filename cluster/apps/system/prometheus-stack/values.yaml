@@ -9,6 +9,9 @@ kube-prometheus-stack:
       # replaced by templates/prometheusrule-upgrade-alerts.yaml (ignores the temporary
       # certificates the Talos upgrade process uses, 30 minutes or less left).
       KubeClientCertificateExpiration: true
+      # replaced by templates/prometheusrule-jobs.yaml: KubeJobFailed only for Jobs that no
+      # CronJob owns, and KubeCronJobLastRunFailed for CronJobs (clears after a later success).
+      KubeJobFailed: true
   kubeControllerManager:
     enabled: true
     serviceMonitor:
