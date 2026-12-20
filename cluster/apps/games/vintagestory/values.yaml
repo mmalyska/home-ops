@@ -15,7 +15,7 @@ controllers:
       init:
         image:
           repository: ghcr.io/mmalyska/vintagestory-mods-downloader
-          tag: v0.2.1
+          tag: v0.2.1@sha256:f7409347241ff62bfc2724c7a695589c89d164ebad0e3b5f3ef1e2b821e20b0d
         env:
           download-path: /mods
           # renovate: datasource=docker depName=ghcr.io/mmalyska/vintagestory
