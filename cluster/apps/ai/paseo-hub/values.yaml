@@ -81,11 +81,11 @@ app-template:
                   port: 3000
                 periodSeconds: 10
                 timeoutSeconds: 5
-          # Estimated, the database runs inside the process. Measured in the trial.
+          # The database runs inside the process. The trial peaked at 574 MiB (agent-platform docs/research/hub-trial.md).
           resources:
             requests:
               cpu: 50m
-              memory: 512Mi
+              memory: 768Mi
             limits:
               memory: 1Gi
   service:
