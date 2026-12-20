@@ -55,7 +55,7 @@ code-owner review there. A changed file for which `CODEOWNERS` on the default br
 
 In every repository:
 
-- `.github/**`, which includes workflows, `renovate.json5` and the `mkdocs` requirements of home-ops
+- `.github/**`, which includes workflows and `renovate.json5`. Not listed: `.github/mkdocs/**` in home-ops, the docs build's requirements and config
 - `AGENTS.md`, `CLAUDE.md` and `.claude/**`, at any depth
 - `plan.md` and `spec.md` in the plan folders: `.plans/**` in home-ops and containers, `docs/plans/**` in agent-platform, claude-plugins and dotfiles
 
@@ -63,6 +63,7 @@ In home-ops, these paths:
 
 - `.agents/**`, `provision/**`
 - `cluster/bootstrap-application.yaml`, `cluster/projects/**`, `cluster/appsets/**`, `cluster/apps/core/**`
+- `charts/workspace/**`, `charts/volsync/**`, `charts/pgsql-cnpg/**`
 - in `cluster/apps/system/`: `external-secrets`, `cert-manager`, `keycloak`, `envoy-gateweay` (spelled so in the repository), `kubelet-csr-approver`,
   `resource-guardrails`, `tuppr`, `talos-backup`, `volsync`, `cloudnative-pg` and `dev-workspace`, each with everything below it
 - in `cluster/apps/ai/`: `agent-workspaces`, `paseo-hub` and `hermes-agent`, each with everything below it
