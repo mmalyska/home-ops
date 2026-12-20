@@ -43,7 +43,10 @@ spec:
   failedJobsHistoryLimit: 3
   jobTemplate:
     spec:
-      backoffLimit: 2
+      # The retries wait 10 s, 20 s, 40 s, 80 s and 160 s, about 5 minutes in all, so a run outlasts a Nextcloud
+      # pod restart. With 2 retries (30 s) a run failed while the Talos upgrade drained the node on 2026-12-20
+      # (nextcloud-app had no ready pod for about 5 minutes; kubectl exec: container not found).
+      backoffLimit: 5
       activeDeadlineSeconds: 600
       ttlSecondsAfterFinished: 21600
       template:

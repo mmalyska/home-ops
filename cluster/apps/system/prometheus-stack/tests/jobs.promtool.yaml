@@ -1,0 +1,120 @@
+# promtool rule tests for templates/prometheusrule-jobs.yaml, run by `task lint:manifests` and CI
+# (.taskfiles/lint/resources/check-manifests.sh). The script renders the chart and writes this app's
+# PrometheusRule groups to rules.yaml next to a copy of this file.
+rule_files:
+  - rules.yaml
+
+evaluation_interval: 1m
+
+tests:
+  # 2026-12-20: nextcloud-occ-preview-pre-generate (every 10 minutes) failed once at 06:10 during the Talos upgrade
+  # and the 06:20 run succeeded. The failed Job object stayed for hours; neither alert fires for it.
+  - name: one failed CronJob run followed by a success does not alert
+    interval: 1m
+    input_series:
+      - series: 'kube_cronjob_created{job="kube-state-metrics",namespace="nextcloud",cronjob="nextcloud-occ-preview-pre-generate"}'
+        values: "0x120"
+      # the last success was at 0, the run created at 600 s failed, the run at 1200 s succeeded
+      - series: 'kube_cronjob_status_last_successful_time{job="kube-state-metrics",namespace="nextcloud",cronjob="nextcloud-occ-preview-pre-generate"}'
+        values: "0x20 1230x100"
+      - series: 'kube_job_created{job="kube-state-metrics",namespace="nextcloud",job_name="nextcloud-occ-preview-pre-generate-29962450"}'
+        values: "600x120"
+      - series: 'kube_job_failed{job="kube-state-metrics",namespace="nextcloud",job_name="nextcloud-occ-preview-pre-generate-29962450",condition="true"}'
+        values: "1x120"
+      - series: 'kube_job_owner{job="kube-state-metrics",namespace="nextcloud",job_name="nextcloud-occ-preview-pre-generate-29962450",owner_kind="CronJob",owner_name="nextcloud-occ-preview-pre-generate",owner_is_controller="true"}'
+        values: "1x120"
+    alert_rule_test:
+      - eval_time: 60m
+        alertname: KubeCronJobLastRunFailed
+        exp_alerts: []
+      - eval_time: 60m
+        alertname: KubeJobFailed
+        exp_alerts: []
+
+  - name: a failed CronJob run with no success since alerts after 30 minutes
+    interval: 1m
+    input_series:
+      - series: 'kube_cronjob_created{job="kube-state-metrics",namespace="talos-backup",cronjob="talos-backup"}'
+        values: "0x60"
+      - series: 'kube_cronjob_status_last_successful_time{job="kube-state-metrics",namespace="talos-backup",cronjob="talos-backup"}'
+        values: "0x60"
+      - series: 'kube_job_created{job="kube-state-metrics",namespace="talos-backup",job_name="talos-backup-29962400"}'
+        values: "60x60"
+      - series: 'kube_job_failed{job="kube-state-metrics",namespace="talos-backup",job_name="talos-backup-29962400",condition="true"}'
+        values: "1x60"
+      - series: 'kube_job_owner{job="kube-state-metrics",namespace="talos-backup",job_name="talos-backup-29962400",owner_kind="CronJob",owner_name="talos-backup",owner_is_controller="true"}'
+        values: "1x60"
+    alert_rule_test:
+      - eval_time: 20m
+        alertname: KubeCronJobLastRunFailed
+        exp_alerts: []
+      - eval_time: 40m
+        alertname: KubeCronJobLastRunFailed
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+              namespace: talos-backup
+              cronjob: talos-backup
+            exp_annotations:
+              summary: The last run of a CronJob failed.
+              description: >-
+                The most recent finished run of CronJob talos-backup/talos-backup
+                failed and no run has succeeded since, for 30 minutes. It clears when a run succeeds.
+
+  # kube-state-metrics has no last successful time for a CronJob that never succeeded.
+  - name: a CronJob that never succeeded alerts
+    interval: 1m
+    input_series:
+      - series: 'kube_cronjob_created{job="kube-state-metrics",namespace="media",cronjob="recyclarr"}'
+        values: "0x60"
+      - series: 'kube_job_created{job="kube-state-metrics",namespace="media",job_name="recyclarr-29962400"}'
+        values: "60x60"
+      - series: 'kube_job_failed{job="kube-state-metrics",namespace="media",job_name="recyclarr-29962400",condition="true"}'
+        values: "1x60"
+      - series: 'kube_job_owner{job="kube-state-metrics",namespace="media",job_name="recyclarr-29962400",owner_kind="CronJob",owner_name="recyclarr",owner_is_controller="true"}'
+        values: "1x60"
+    alert_rule_test:
+      - eval_time: 40m
+        alertname: KubeCronJobLastRunFailed
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+              namespace: media
+              cronjob: recyclarr
+            exp_annotations:
+              summary: The last run of a CronJob failed.
+              description: >-
+                The most recent finished run of CronJob media/recyclarr
+                failed and no run has succeeded since, for 30 minutes. It clears when a run succeeds.
+
+  # A failed Job that no CronJob owns (a Rook osd-prepare Job) still fires KubeJobFailed; a failed CronJob run in
+  # the same evaluation does not.
+  - name: KubeJobFailed fires only for Jobs without a CronJob owner
+    interval: 1m
+    input_series:
+      - series: 'kube_job_failed{job="kube-state-metrics",namespace="rook-ceph",job_name="rook-ceph-osd-prepare-mc1",condition="true"}'
+        values: "1x30"
+      - series: 'kube_job_failed{job="kube-state-metrics",namespace="rook-ceph",job_name="rook-ceph-osd-prepare-mc1",condition="false"}'
+        values: "0x30"
+      - series: 'kube_job_owner{job="kube-state-metrics",namespace="rook-ceph",job_name="rook-ceph-osd-prepare-mc1",owner_kind="CephCluster",owner_name="rook-ceph",owner_is_controller="true"}'
+        values: "1x30"
+      - series: 'kube_job_failed{job="kube-state-metrics",namespace="nextcloud",job_name="nextcloud-occ-connector-check-29962695",condition="true"}'
+        values: "1x30"
+      - series: 'kube_job_owner{job="kube-state-metrics",namespace="nextcloud",job_name="nextcloud-occ-connector-check-29962695",owner_kind="CronJob",owner_name="nextcloud-occ-connector-check",owner_is_controller="true"}'
+        values: "1x30"
+    alert_rule_test:
+      - eval_time: 20m
+        alertname: KubeJobFailed
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+              job: kube-state-metrics
+              namespace: rook-ceph
+              job_name: rook-ceph-osd-prepare-mc1
+              condition: "true"
+            exp_annotations:
+              summary: Job failed to complete.
+              description: >-
+                Job rook-ceph/rook-ceph-osd-prepare-mc1 failed to complete. Removing the failed
+                Job after investigation clears this alert.
+              runbook_url: https://runbooks.prometheus-operator.dev/runbooks/kubernetes/kubejobfailed
