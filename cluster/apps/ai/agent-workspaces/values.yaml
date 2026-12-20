@@ -82,6 +82,18 @@ workspace:
         configure: true
         userName: rudi-the-brain
         userEmail: 353279528+rudi-the-brain@users.noreply.github.com
+      # Hermes runs its commands here over SSH. The chart default (3Gi request = limit) held 3 GiB of the cluster's
+      # memory requests while the pod mostly idles, and KubeMemoryOvercommit fired (2026-12-20). Over 30 days the
+      # pods peaked at 1338 MiB; the 1536Mi limit is above that and 3x the request. Raise it if commands are OOM-killed.
+      resources:
+        requests:
+          cpu: 100m
+          memory: 512Mi
+          ephemeral-storage: 30Gi
+        limits:
+          cpu: "2"
+          memory: 1536Mi
+          ephemeral-storage: 30Gi
     - name: mmalyska-hermes-worker
       authorizedKeys:
         # Public half of HERMES_WORKER_WS_SSH_KEY.
@@ -92,6 +104,18 @@ workspace:
         configure: true
         userName: agent-rosie
         userEmail: 353268997+agent-rosie@users.noreply.github.com
+      # Hermes runs its commands here over SSH. The chart default (3Gi request = limit) held 3 GiB of the cluster's
+      # memory requests while the pod mostly idles, and KubeMemoryOvercommit fired (2026-12-20). Over 30 days the
+      # pods peaked at 971 MiB; the 1536Mi limit is above that and 3x the request. Raise it if commands are OOM-killed.
+      resources:
+        requests:
+          cpu: 100m
+          memory: 512Mi
+          ephemeral-storage: 30Gi
+        limits:
+          cpu: "2"
+          memory: 1536Mi
+          ephemeral-storage: 30Gi
     - name: mmalyska-agent-trial
       authorizedKeys:
         # The owner, the same key as for dev-workspace. The owner logs in, signs in to Claude Code and Codex with the
