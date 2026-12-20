@@ -84,7 +84,7 @@ workspace:
         userEmail: 353279528+rudi-the-brain@users.noreply.github.com
       # Hermes runs its commands here over SSH. The chart default (3Gi request = limit) held 3 GiB of the cluster's
       # memory requests while the pod mostly idles, and KubeMemoryOvercommit fired (2026-12-20). Over 30 days the
-      # pods peaked at 1338 MiB, above this 1Gi limit: a command that large is OOM-killed. Raise the limit if commands are OOM-killed.
+      # pods peaked at 1338 MiB; the 1536Mi limit is above that and 3x the request. Raise it if commands are OOM-killed.
       resources:
         requests:
           cpu: 100m
@@ -92,7 +92,7 @@ workspace:
           ephemeral-storage: 30Gi
         limits:
           cpu: "2"
-          memory: 1Gi
+          memory: 1536Mi
           ephemeral-storage: 30Gi
     - name: mmalyska-hermes-worker
       authorizedKeys:
@@ -106,7 +106,7 @@ workspace:
         userEmail: 353268997+agent-rosie@users.noreply.github.com
       # Hermes runs its commands here over SSH. The chart default (3Gi request = limit) held 3 GiB of the cluster's
       # memory requests while the pod mostly idles, and KubeMemoryOvercommit fired (2026-12-20). Over 30 days the
-      # pods peaked at 971 MiB, just under this 1Gi limit. Raise the limit if commands are OOM-killed.
+      # pods peaked at 971 MiB; the 1536Mi limit is above that and 3x the request. Raise it if commands are OOM-killed.
       resources:
         requests:
           cpu: 100m
@@ -114,7 +114,7 @@ workspace:
           ephemeral-storage: 30Gi
         limits:
           cpu: "2"
-          memory: 1Gi
+          memory: 1536Mi
           ephemeral-storage: 30Gi
     - name: mmalyska-agent-trial
       authorizedKeys:
