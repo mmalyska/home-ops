@@ -6,13 +6,30 @@ Section 7 is for the coding agents that work in the repository (Claude Code, Cod
 
 ## 1. CODEOWNERS
 
-Create `.github/CODEOWNERS` with this line:
+Create `.github/CODEOWNERS` with this block:
 
 ```text
+# The last matching line wins. rudi-the-brain and the owner may approve everything, except the paths below.
 * @rudi-the-brain @mmalyska
+
+# The owner's paths: an approval by rudi-the-brain does not count here.
+# Workflows, CODEOWNERS itself, the agents' rules.
+/.github/ @mmalyska
+AGENTS.md @mmalyska
+CLAUDE.md @mmalyska
+.claude/ @mmalyska
 ```
 
+The paths below the first line are the owner's: only an approval by `mmalyska` counts there. In `CODEOWNERS` the last matching line wins, so they come after
+`*`. A repository with a plan folder adds its `plan.md` and `spec.md` files, for example `/docs/plans/**/plan.md @mmalyska`; `tasks.md` and `handoff.md` stay
+with the agents. A repository that changes every other one, such as github-workflows, has `* @mmalyska` alone.
+
+Each owner's path must also be on the denylist of the [Hermes merge policy](https://github.com/mmalyska/home-ops/blob/main/.agents/policy/hermes-merge-policy.md):
+Hermes approves as `rudi-the-brain`, and that approval does not count there. Change the policy first, then the repository's `CODEOWNERS`.
+
 `agent-rosie` is not a code owner, so an approval from that account does not satisfy code-owner review.
+
+To check the file on a branch: `gh api "repos/mmalyska/<repo>/codeowners/errors?ref=<branch>"` answers with an empty `errors` list.
 
 ## 2. Settings and default-branch ruleset
 
