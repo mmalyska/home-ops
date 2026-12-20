@@ -49,6 +49,12 @@ Rows are per pod name, so a pod that was replaced in the window shows up twice; 
 - `NodeMemoryLimitsOvercommitted`: limits of Running and Pending pods on a node above 2.5x its allocatable memory. Failed and Succeeded pods are left out: kube-state-metrics reports their limits until they are deleted.
 - From the chart defaults: `CPUThrottlingHigh`, `KubeMemoryOvercommit`, `KubeCPUOvercommit`.
 
+`KubeMemoryOvercommit` compares the sum of memory **requests** (not limits, not use) with the allocatable memory left
+when the largest node is lost: 3 x 28.5 GiB + 14.6 GiB - 28.5 GiB = 71.6 GiB. Above that, the pods of a failed mc node
+cannot all be rescheduled. On 2026-12-20 requests were 72.3 GiB while the containers used about 40 GiB; most of the gap
+was workspaces at the chart default (3Gi request = limit) and idle requests. The hermes workspaces (512Mi request, 1Gi
+limit) and piper (256Mi) were lowered, about 5.75 GiB in all.
+
 ## Admission warning
 
 `cluster/apps/system/resource-guardrails` is a `ValidatingAdmissionPolicy` that **warns** (never denies) when a Pod is

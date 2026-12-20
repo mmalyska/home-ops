@@ -15,7 +15,9 @@ app-template:
           resources:
             requests:
               cpu: 100m
-              memory: 1Gi
+              # Peak 73 MiB over 30 days to 2026-12-20 (one Polish voice); 1Gi held cluster memory requests it never
+              # used (KubeMemoryOvercommit). The 2Gi limit stays for a larger voice.
+              memory: 256Mi
             limits:
               cpu: 4000m
               memory: 2Gi
