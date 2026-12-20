@@ -270,6 +270,7 @@ allowedBwsRefs:
   - "adc8a15a-e870-4559-9d33-b52200ac5cde" #gitleaks:allow #AGENT_TRIAL_NTFY_TOKEN (agent platform trial, ntfy publish only)
   - "af1a3c33-84f2-41a1-8904-b52400c737ee" #gitleaks:allow #AGENT_TRIAL_PASEO_PASSWORD (agent platform trial, login of its Paseo daemon)
   - "8cd6c7c4-bbba-4f75-a769-b5250169d2df" #gitleaks:allow #AGENT_RUDI_PASEO_PASSWORD (agent platform reviewer, login of its Paseo daemon)
+  - "3fc030ea-9f71-4427-8b84-b5260167d4e3" #gitleaks:allow #PASEO_HUB_REVIEW_WEBHOOK_SECRET (agent platform reviewer, review-watch starts the Hub trigger review-missing)
 
 # Pods that may open SSH (port 2222) to the workspaces. Hermes logs in here with the key whose public half is in
 # the workspace's `authorizedKeys`.
