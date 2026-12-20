@@ -62,7 +62,7 @@ Running Paseo in the trial pod (the owner does every step over SSH, since `dev-w
   `mmalyska/agent-platform`) and the hook script `/usr/local/bin/agent-ntfy` come from the `dev-workstation` image.
   Nothing is installed on the home volume, and Paseo is updated by updating the image.
 - The container `paseo` (`daemons` in `values.yaml`, a `charts/workspace` option) runs `paseo daemon run`. The kubelet
-  starts it with the pod and restarts it when it exits; each start sends a "paseo: daemon started" push. Do not start a second daemon over SSH (the port is taken);
+  starts it with the pod and restarts it when it exits; each start sends a "paseo (<workspace>): daemon started" push. Do not start a second daemon over SSH (the port is taken);
   `paseo` commands in an SSH session need `export PASEO_HOST=127.0.0.1:6767` to reach this one, because the CLI looks for a
   process in its own container. Never follow its advice to run `paseo daemon start`. Logs: `kubectl -n agent-workspaces logs
 deploy/ws-mmalyska-agent-trial -c paseo`. Only `daemon run` reads environment variables; `daemon start` ignores them.
@@ -95,9 +95,19 @@ deploy/ws-mmalyska-agent-trial -c paseo`. Only `daemon run` reads environment va
 - Paseo Hub (app `paseo-hub`) starts its agents. The daemon connects out to Hub, and Hub may start agents only after the
   owner has granted `hub.execute` in the pod. `paseo hub permissions revoke hub.execute` there is the off switch.
 - Its Paseo is `paseo-rudi` on the home network, with its own password (`AGENT_RUDI_PASEO_PASSWORD`).
-- Memory is 3 GiB: 512 MiB for sshd and 2.5 GiB for the daemon, enough for one review at a time.
+- Memory is 3.25 GiB: 512 MiB for sshd, 2.5 GiB for the daemon (enough for one review at a time) and 256 MiB for `review-watch`.
 - The start script is the trial's, through a YAML anchor in `values.yaml`, so a change to it restarts both pods. Its
-  "paseo: daemon started" push does not say which pod started.
+  start push names the workspace.
+- **The container `review-watch`** (agent-platform `scripts/review-watch.md`, from the image) watches over the reviewer and uses no
+  model. Every five minutes it reads `paseo hub status`: if the daemon is not connected to Hub or lacks `hub.execute` twice in a
+  row, it pushes once, and again when it is well. It also asks GitHub which open pull requests by `agent-rosie` and the owner in
+  `REVIEW_WATCH_REPOS` have no review by `rudi-the-brain` of their latest commit, starts such a review again through the Hub
+  trigger `review-missing` (10 and 25 minutes after it first sees the commit, never while a review runs, at most twice), and tells
+  the owner after 40 minutes. It calls Hub's home-network address, since the public route serves only GitHub's `/webhook`. The
+  trigger's secret is `PASEO_HUB_REVIEW_WEBHOOK_SECRET` (`envRefs`, as `REVIEW_WEBHOOK_SECRET`); every container of the pod can
+  read it, and it can start that one trigger only. Its state is `~/.local/state/review-watch/state.json` on the home volume.
+  Logs: `kubectl -n agent-workspaces logs deploy/ws-mmalyska-agent-rudi -c review-watch`. To stop it, turn off the trigger in Hub,
+  or remove the container from `values.yaml`.
 
 ## Change, restart, stop
 

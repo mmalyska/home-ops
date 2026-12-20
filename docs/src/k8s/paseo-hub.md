@@ -6,11 +6,12 @@
 
 ## How it is reached
 
-| Who            | Path                                                                                              |
-| -------------- | ------------------------------------------------------------------------------------------------- |
-| The owner      | `https://paseo-hub.PRIVATE_DOMAIN`, internal gateway, home network only                           |
-| A Paseo daemon | Connects out to the same address and keeps a WebSocket open. Hub never connects to a daemon       |
-| GitHub         | `POST /webhook` on a public host of its own, see [Paseo Hub GitHub webhook](paseo-hub-webhook.md) |
+| Who            | Path                                                                                                                                                  |
+| -------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| The owner      | `https://paseo-hub.PRIVATE_DOMAIN`, internal gateway, home network only                                                                               |
+| A Paseo daemon | Connects out to the same address and keeps a WebSocket open. Hub never connects to a daemon                                                           |
+| GitHub         | `POST /webhook` on a public host of its own, see [Paseo Hub GitHub webhook](paseo-hub-webhook.md)                                                     |
+| `review-watch` | `POST /webhooks/wh_...` (the trigger `review-missing`) on the home-network address, with a Bearer secret. See [Agent workspaces](agent-workspaces.md) |
 
 Whoever can change a trigger in Hub decides what runs as `rudi-the-brain`, whose token can approve pull requests. So the
 interface never gets a public name, registration and new organizations are off, and no pod keeps a login to Hub.
@@ -27,6 +28,7 @@ The NetworkPolicy lets in only the Envoy gateways, and lets out only DNS and HTT
   all of them are set.
 - **Secrets** are in `templates/credentials-externalsecret.yaml`. A changed one restarts Hub (Reloader).
 - **The container** runs as user 1000 with a read-only root file system. It writes to `/data` and `/tmp`.
+- **Memory:** requests 768 MiB, limit 1 GiB. The trial peaked at 574 MiB.
 
 ## Login
 
