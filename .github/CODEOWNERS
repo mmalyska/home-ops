@@ -4,6 +4,8 @@
 # The owner's paths: an approval by rudi-the-brain does not count here.
 # Every repository: workflows, CODEOWNERS itself, the agents' rules.
 /.github/ @mmalyska
+# Except the docs build's requirements and config: rudi may approve those.
+/.github/mkdocs/ @rudi-the-brain @mmalyska
 AGENTS.md @mmalyska
 CLAUDE.md @mmalyska
 .claude/ @mmalyska
@@ -18,6 +20,10 @@ CLAUDE.md @mmalyska
 /cluster/projects/ @mmalyska
 /cluster/appsets/ @mmalyska
 /cluster/apps/core/ @mmalyska
+# Local charts of the agents' pods, backups and databases.
+/charts/workspace/ @mmalyska
+/charts/volsync/ @mmalyska
+/charts/pgsql-cnpg/ @mmalyska
 
 # Secrets, login, the entrance, guardrails, backups and databases.
 /cluster/apps/system/external-secrets/ @mmalyska
