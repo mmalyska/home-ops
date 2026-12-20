@@ -43,7 +43,10 @@ Rows are per pod name, so a pod that was replaced in the window shows up twice; 
 
 ## Alerts (all go to Discord)
 
-- `ContainerMemoryNearLimit`: over 90% of the limit for 15 minutes. Covers every container; `llama-server` was excluded until 2026-10-29 (Gemma sat near its limit, LFM3-VL-2B peaks around 54% of 8Gi).
+- `ContainerMemoryNearLimit`: RSS over 90% of the limit for 15 minutes. Covers every container; `llama-server` was excluded until 2026-10-29 (Gemma sat near its limit, LFM3-VL-2B peaks around 54% of 8Gi).
+  - It reads `container_memory_rss`, not the working set (since 2026-12-20). The working set includes page cache that the kernel
+    reclaims before an OOM kill, and Grafana and the NFD worker fired on cache alone.
+  - RSS does not count tmpfs, so a container that writes to an emptyDir with `medium: Memory` needs its own check.
 - `ContainerOOMKilled`: a restart whose last termination reason is `OOMKilled`.
 - `ContainerMissingMemoryLimit`: a running container with no memory limit for 24 hours (catches new apps).
 - `NodeMemoryLimitsOvercommitted`: limits of Running and Pending pods on a node above 2.5x its allocatable memory. Failed and Succeeded pods are left out: kube-state-metrics reports their limits until they are deleted.
