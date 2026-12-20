@@ -57,7 +57,7 @@ In every repository:
 
 - `.github/**`, which includes workflows, `renovate.json5` and the `mkdocs` requirements of home-ops
 - `AGENTS.md`, `CLAUDE.md` and `.claude/**`, at any depth
-- `plan.md` and `spec.md` in the plan folders: `.plans/**` in home-ops and renovate-config, `docs/plans/**` elsewhere
+- `plan.md` and `spec.md` in the plan folders: `.plans/**` in home-ops and containers, `docs/plans/**` in agent-platform, claude-plugins and dotfiles
 
 In home-ops, these paths:
 
