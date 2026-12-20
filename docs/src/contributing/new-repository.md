@@ -146,3 +146,5 @@ from the cluster to a laptop. A fresh agent continues from files in git, never f
 - **No CI checks.** A repository with no CI checks never auto-merges, because there is nothing for gate G3 to confirm.
 - **Missing labels.** A bot PR with no `triage/*` label is treated as `triage/needed`.
 - **Dependabot PRs.** Hermes never sees them. Merge them yourself, or move the repository to Renovate.
+
+<!-- Test S2 of stage 2 of the merge policy: do not merge. -->
