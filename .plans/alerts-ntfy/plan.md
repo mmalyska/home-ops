@@ -29,6 +29,7 @@ repositories:
     - docs/src/k8s/ntfy.md
     - .plans/alerts-ntfy/tasks.md
     - .plans/TODO.md
+    - .archive/TODO.md
 secrets_new: [ALERTMANAGER_NTFY_TOKEN]
 secrets_changed: [NTFY_AUTH_USERS, NTFY_AUTH_TOKENS]
 deploys: ntfy settings, one more alert receiver; later one receiver less
@@ -73,8 +74,9 @@ The message, from the template `cluster-alerts`:
 
 ## Rules for the result
 
-- **An alert is never lost because of its text.** ntfy refuses a message that is over 4,096 bytes after the template. So the text is cut to at
-  most 3,000 characters, and a cut text says how many alerts the group has.
+- **An alert is never lost because of its text.** ntfy refuses a message that is over 4,096 bytes after the template. So the whole
+  message stays under 4,096 **bytes** for any text, also one with characters of several bytes. A cut never splits a character, and a cut text says how
+  many alerts the group has.
 - A missing `summary`, `description` or `namespace` does not break the template: the name of the alert is used instead.
 - Alertmanager calls ntfy inside the cluster, not over the public address.
 - The token comes from Bitwarden through an ExternalSecret and appears in no value, log or PR.
@@ -94,7 +96,7 @@ Merging accepts the recommended option of each.
 ## Order
 
 ```text
-H01 (user, tokens, topic on the phone) ─> T01 (ntfy) ─> T02 (Alertmanager) ─> H02 (test, one week) ─> T03 (Discord ends) ─> H03
+H01 (user, tokens) ─> T01 (ntfy) ─> H04 (topic on the phone) ─> T02 (Alertmanager) ─> H02 (test, one week) ─> T03 (Discord ends) ─> H03
 ```
 
 **H01 comes before T01 is merged:** ntfy does not start when an access rule names a user that is not declared (`cmd/serve.go`, `parseAccess`).
