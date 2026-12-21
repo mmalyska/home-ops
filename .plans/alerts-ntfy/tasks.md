@@ -24,7 +24,7 @@ A pull request names the plan: `Plan: mmalyska/home-ops:.plans/alerts-ntfy/plan.
 
 ## T01 — ntfy takes alerts
 
-- Status: in_progress (2026-12-21, PR #6851, branch `feat/alerts-ntfy-t01`; review 1: changes requested, fixing). Grade: strong. Dependencies: H01 before the merge, not before the work.
+- Status: review (2026-12-21, PR #6851, branch `feat/alerts-ntfy-t01`; review 1 changes requested, review 2 on 7c7568e would approve; waits for the owner's merge). Open for T02: `maxAlerts`, and groups still over 128 KiB (see PR #6851 and `docs/src/k8s/ntfy.md`). Grade: strong. Dependencies: H01 before the merge, not before the work.
 - Files: `cluster/apps/system/ntfy/values.yaml`, `cluster/apps/system/ntfy/templates/**`, `docs/src/k8s/ntfy.md`.
 - Change: `NTFY_AUTH_ACCESS` also gives `owner` read and `alertmanager` write access to `alerts`. The template `cluster-alerts.yml` comes from a ConfigMap,
   mounted read-only at `/etc/ntfy/templates`; a change of it restarts ntfy. The network policy admits Alertmanager's pods.
