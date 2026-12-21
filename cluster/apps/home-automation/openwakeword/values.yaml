@@ -14,10 +14,10 @@ app-template:
           resources:
             requests:
               cpu: 50m
-              memory: 200Mi
+              memory: 64Mi
             limits:
               cpu: 2000m
-              memory: 1Gi
+              memory: 152m
           probes:
             liveness:
               enabled: true
