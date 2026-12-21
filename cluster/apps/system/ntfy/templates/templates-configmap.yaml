@@ -4,7 +4,8 @@
 # cluster-alerts: Alertmanager's webhook JSON -> title, message, priority (plan .plans/alerts-ntfy).
 # ntfy refuses a title or message over 4,096 bytes after the template, and then the alert is lost. So every text is cut
 # by bytes, a cut never splits a character (trailing partial UTF-8 bytes read as U+FFFD and are removed), alerts are
-# added only while the message stays under 3,800 bytes, and a cut message says how many alerts the group has.
+# added only while the message stays under 3,800 bytes, and a message with any cut (an alert left out or a text
+# shortened) ends with how many alerts the group has.
 # Missing labels or annotations fall back to the alert's name. Go text/template plus sprig; no backticks in here.
 apiVersion: v1
 kind: ConfigMap
@@ -33,11 +34,15 @@ data:
       {{- $out := "" -}}
       {{- $shown := 0 -}}
       {{- $full := false -}}
+      {{- $cut := false -}}
       {{- range $alerts -}}
         {{- if not $full -}}
           {{- $name := dig "labels" "alertname" "alert" . | toString -}}
-          {{- $summary := regexReplaceAll "\\x{FFFD}+$" (trunc 250 (dig "annotations" "summary" "" . | default $name | toString)) "" -}}
-          {{- $desc := regexReplaceAll "\\x{FFFD}+$" (trunc 900 (dig "annotations" "description" "" . | default $name | toString)) "" -}}
+          {{- $rawSummary := dig "annotations" "summary" "" . | default $name | toString -}}
+          {{- $rawDesc := dig "annotations" "description" "" . | default $name | toString -}}
+          {{- $summary := regexReplaceAll "\\x{FFFD}+$" (trunc 250 $rawSummary) "" -}}
+          {{- $desc := regexReplaceAll "\\x{FFFD}+$" (trunc 900 $rawDesc) "" -}}
+          {{- $textCut := or (gt (len $rawSummary) 250) (gt (len $rawDesc) 900) -}}
           {{- $entry := "" -}}
           {{- if eq (dig "status" "" .) "resolved" }}{{ $entry = "Resolved: " }}{{ end -}}
           {{- $entry = print $entry $summary "\n" -}}
@@ -45,13 +50,14 @@ data:
           {{- if le (add (len $out) (len $entry) 1) 3800 -}}
             {{- $out = print $out $entry "\n" -}}
             {{- $shown = add1 $shown -}}
+            {{- if $textCut }}{{ $cut = true }}{{ end -}}
           {{- else -}}
             {{- $full = true -}}
           {{- end -}}
         {{- end -}}
       {{- end -}}
       {{- $out -}}
-      {{- if lt $shown $total }}{{ $shown }} of {{ $total }} alerts shown.{{ end -}}
+      {{- if or $cut (lt $shown $total) }}{{ $shown }} of {{ $total }} alerts shown{{ if $cut }}, texts cut{{ end }}.{{ end -}}
     priority: |
       {{- if eq (dig "status" "" .) "resolved" }}3
       {{- else if eq (dig "commonLabels" "severity" "" .) "critical" }}5

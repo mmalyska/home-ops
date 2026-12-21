@@ -51,14 +51,18 @@ user `alertmanager`. The template is `cluster-alerts.yml` in the ConfigMap `ntfy
 | Priority | Resolved 3, `critical` 5, `warning` 4, anything else 3                                                                                                                                       |
 
 ntfy refuses a title or message over 4,096 bytes after the template, and the alert is then lost. So the template cuts
-texts by bytes (summary 250, description 900, labels in the title 60 to 100) without splitting a character, adds alerts
-only while the message stays under 3,800 bytes, and ends a cut message with `<shown> of <total> alerts shown.`
-(`truncatedAlerts` from Alertmanager counts in the total).
+texts by bytes (summary 250, description 900, labels in the title 60 to 100) without splitting a character, and adds
+alerts only while the message stays under 3,800 bytes. A message with any cut, an alert left out or a text shortened,
+ends with `<shown> of <total> alerts shown.` (`, texts cut` before the full stop when a text was shortened);
+`truncatedAlerts` from Alertmanager counts in the total.
 
-ntfy also refuses a webhook body over 128 KiB (`JSON body too large`) before the template runs. 60 alerts with short
-texts are about 40 KB, but alerts with long descriptions can pass that limit. A `maxAlerts` on the Alertmanager webhook
-(20 alerts with 1,000 four-byte characters each fit) keeps the body under it: Alertmanager then sends the first ones and
-counts the rest in `truncatedAlerts`. Not set yet; it belongs to the webhook receiver of plan task T02.
+ntfy also refuses a webhook body over 128 KiB (`JSON body too large`) before the template runs, and then the whole group
+is lost. 60 alerts with short texts are about 40 KB, but alerts with long descriptions can pass that limit. `maxAlerts` on
+the Alertmanager webhook limits only the number of alerts, not their size: in one test, 20 alerts with 1,000 four-byte
+characters each made a body of about 106 KB, but 20 descriptions of 2,000 four-byte characters are already 160,000 bytes
+before the JSON around them. So `maxAlerts` lowers the risk and does not remove it. **Open for T02:** choose `maxAlerts`
+and decide how to handle groups whose texts are still too long (for example, keep descriptions short in the alert rules
+and watch `alertmanager_notifications_failed_total{integration="webhook"}`).
 
 To try the template, render it with ntfy's own code: in a checkout of ntfy at the deployed tag, a test in `server/` that
 sets `Config.TemplateDir` to a directory with `cluster-alerts.yml` (taken from `helm template`) and calls
