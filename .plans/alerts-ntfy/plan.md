@@ -1,5 +1,5 @@
 ---
-status: draft
+status: approved
 owner: repository owner
 profile: STANDARD
 topology: HANDOFF
