@@ -1,0 +1,60 @@
+# Message templates of ntfy, mounted read-only at /etc/ntfy/templates (values.yaml). A publisher picks one with
+# `?template=<file name without .yml>`. A change here restarts ntfy (Reloader, values.yaml).
+#
+# cluster-alerts: Alertmanager's webhook JSON -> title, message, priority (plan .plans/alerts-ntfy).
+# ntfy refuses a title or message over 4,096 bytes after the template, and then the alert is lost. So every text is cut
+# by bytes, a cut never splits a character (trailing partial UTF-8 bytes read as U+FFFD and are removed), alerts are
+# added only while the message stays under 3,800 bytes, and a cut message says how many alerts the group has.
+# Missing labels or annotations fall back to the alert's name. Go text/template plus sprig; no backticks in here.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: ntfy-templates
+data:
+  cluster-alerts.yml: |
+{{- `
+    title: |
+      {{- $alerts := .alerts | default list -}}
+      {{- $total := add (len $alerts) (.truncatedAlerts | default 0) -}}
+      {{- $first := (first $alerts) | default dict -}}
+      {{- $name := dig "labels" "alertname" "" $first | default (dig "commonLabels" "alertname" "alert" .) | toString -}}
+      {{- if eq (dig "status" "" .) "resolved" }}Resolved: {{ end -}}
+      {{- if eq $total 1 -}}
+        {{- regexReplaceAll "\\x{FFFD}+$" (trunc 250 (dig "annotations" "summary" "" $first | default $name | toString)) "" -}}
+      {{- else -}}
+        {{- $sev := dig "commonLabels" "severity" "" . | toString -}}
+        {{- $ns := dig "commonLabels" "namespace" "" . | toString -}}
+        {{- $total }} {{ with $sev }}{{ regexReplaceAll "\\x{FFFD}+$" (trunc 60 .) "" }} {{ end }}alerts
+        {{- if $ns }} in {{ regexReplaceAll "\\x{FFFD}+$" (trunc 100 $ns) "" }}{{ else }}: {{ regexReplaceAll "\\x{FFFD}+$" (trunc 100 $name) "" }}{{ end -}}
+      {{- end -}}
+    message: |
+      {{- $alerts := .alerts | default list -}}
+      {{- $total := add (len $alerts) (.truncatedAlerts | default 0) -}}
+      {{- $out := "" -}}
+      {{- $shown := 0 -}}
+      {{- $full := false -}}
+      {{- range $alerts -}}
+        {{- if not $full -}}
+          {{- $name := dig "labels" "alertname" "alert" . | toString -}}
+          {{- $summary := regexReplaceAll "\\x{FFFD}+$" (trunc 250 (dig "annotations" "summary" "" . | default $name | toString)) "" -}}
+          {{- $desc := regexReplaceAll "\\x{FFFD}+$" (trunc 900 (dig "annotations" "description" "" . | default $name | toString)) "" -}}
+          {{- $entry := "" -}}
+          {{- if eq (dig "status" "" .) "resolved" }}{{ $entry = "Resolved: " }}{{ end -}}
+          {{- $entry = print $entry $summary "\n" -}}
+          {{- if ne $desc $summary }}{{ $entry = print $entry $desc "\n" }}{{ end -}}
+          {{- if le (add (len $out) (len $entry) 1) 3800 -}}
+            {{- $out = print $out $entry "\n" -}}
+            {{- $shown = add1 $shown -}}
+          {{- else -}}
+            {{- $full = true -}}
+          {{- end -}}
+        {{- end -}}
+      {{- end -}}
+      {{- $out -}}
+      {{- if lt $shown $total }}{{ $shown }} of {{ $total }} alerts shown.{{ end -}}
+    priority: |
+      {{- if eq (dig "status" "" .) "resolved" }}3
+      {{- else if eq (dig "commonLabels" "severity" "" .) "critical" }}5
+      {{- else if eq (dig "commonLabels" "severity" "" .) "warning" }}4
+      {{- else }}3{{ end -}}
+` }}

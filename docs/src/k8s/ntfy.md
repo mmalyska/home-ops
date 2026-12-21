@@ -3,15 +3,20 @@
 [ntfy](https://docs.ntfy.sh) sends push notifications to the owner's Android phone. The app is
 `cluster/apps/system/ntfy` (namespace `ntfy`). It was added for the agent platform trial (plan
 `.archive/.plans/agent-platform-trial/plan.md`): Claude Code and Codex hooks post "needs approval" and "finished"
-events to it (the `agent-ntfy` script and hook settings are in the agent-platform repository, `scripts/`). Alerts move from Discord to it later, through an Alertmanager webhook bridge.
+events to it (the `agent-ntfy` script and hook settings are in the agent-platform repository, `scripts/`). Cluster alerts
+move from Discord to it (plan `.plans/alerts-ntfy/plan.md`): Alertmanager posts its webhook JSON to the topic `alerts`, and ntfy
+turns it into a message with its own template, no bridge (see [Alerts](#alerts)).
 
 ## Access
 
 - `https://ntfy.<private domain>`, public through the Cloudflare tunnel and on the internal gateway, so pushes arrive
-  away from home. The NetworkPolicy admits only the Envoy gateways and the `agent-workspaces` namespace.
+  away from home. The NetworkPolicy admits only the Envoy gateways, the `agent-workspaces` namespace and Alertmanager's
+  pods (`app.kubernetes.io/name: alertmanager` in `monitoring`, not the rest of that namespace).
 - Anonymous access is denied (`NTFY_AUTH_DEFAULT_ACCESS=deny-all`). Users, tokens and access rules are declared, not
   created by hand:
-  - `NTFY_AUTH_ACCESS` in `values.yaml`: `owner` reads `agents`; `agent-trial` may only write to `agents`.
+  - `NTFY_AUTH_ACCESS` in `values.yaml`: `owner` reads `agents` and `alerts`; `agent-trial` may only write to `agents`,
+    `alertmanager` only to `alerts`. Every user named there must be in `NTFY_AUTH_USERS`, or ntfy does not start
+    (`parseAccess`): add a user to Bitwarden first, then the access rule.
   - `NTFY_AUTH_USERS` and `NTFY_AUTH_TOKENS` come from Bitwarden through the ExternalSecret `ntfy-auth`, whose IDs are
     `auth.usersRef` and `auth.tokensRef` in `values.yaml` (Bitwarden items `NTFY_AUTH_USERS` and `NTFY_AUTH_TOKENS`).
     With either empty, no ExternalSecret exists and ntfy has no users. Hashes come from `ntfy user hash`, tokens from `ntfy token generate`.
@@ -32,6 +37,32 @@ curl -H "Authorization: Bearer $NTFY_TOKEN" -H "Title: codex: home-ops" -H "Prio
 ```
 
 Up to three action buttons per message (`Actions: view, ...; http, ...`).
+
+## Alerts
+
+Alertmanager posts to `http://ntfy.ntfy.svc:8080/alerts?template=cluster-alerts` inside the cluster, with the token of the
+user `alertmanager`. The template is `cluster-alerts.yml` in the ConfigMap `ntfy-templates`
+(`templates/templates-configmap.yaml`), mounted read-only at `/etc/ntfy/templates`; a change of it restarts ntfy (Reloader).
+
+| Part     | Content                                                                                                                                                                                      |
+| -------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Title    | One alert: its summary. Several: `<n> <severity> alerts in <namespace>`, or `<n> <severity> alerts: <alert name>` without a namespace. `Resolved:` in front when the whole group is resolved |
+| Text     | Per alert its summary and description, `Resolved:` in front of a resolved one. A missing summary or description is replaced by the alert's name                                              |
+| Priority | Resolved 3, `critical` 5, `warning` 4, anything else 3                                                                                                                                       |
+
+ntfy refuses a title or message over 4,096 bytes after the template, and the alert is then lost. So the template cuts
+texts by bytes (summary 250, description 900, labels in the title 60 to 100) without splitting a character, adds alerts
+only while the message stays under 3,800 bytes, and ends a cut message with `<shown> of <total> alerts shown.`
+(`truncatedAlerts` from Alertmanager counts in the total).
+
+ntfy also refuses a webhook body over 128 KiB (`JSON body too large`) before the template runs. 60 alerts with short
+texts are about 40 KB, but alerts with long descriptions can pass that limit. A `maxAlerts` on the Alertmanager webhook
+(20 alerts with 1,000 four-byte characters each fit) keeps the body under it: Alertmanager then sends the first ones and
+counts the rest in `truncatedAlerts`. Not set yet; it belongs to the webhook receiver of plan task T02.
+
+To try the template, render it with ntfy's own code: in a checkout of ntfy at the deployed tag, a test in `server/` that
+sets `Config.TemplateDir` to a directory with `cluster-alerts.yml` (taken from `helm template`) and calls
+`renderTemplateFromFile` and `handleBodyAsTemplatedTextMessage` with an Alertmanager webhook body.
 
 ## State
 
