@@ -5,7 +5,7 @@ A pull request names the plan: `Plan: mmalyska/home-ops:.plans/alerts-ntfy/plan.
 
 - [x] H01 User and tokens
 - [x] T01 ntfy takes alerts
-- [ ] H04 Subscribe on the phone
+- [x] H04 Subscribe on the phone
 - [ ] T02 Alertmanager sends to ntfy
 - [ ] H02 Test, and one week of both
 - [ ] T03 Discord ends
@@ -35,13 +35,13 @@ A pull request names the plan: `Plan: mmalyska/home-ops:.plans/alerts-ntfy/plan.
 
 ## H04 — Subscribe on the phone
 
-- Status: in_progress (2026-12-21, waiting for the owner). Owner: **owner**. Dependencies: T01 merged and live.
+- Status: complete (2026-12-21, confirmed by the owner). Owner: **owner**. Dependencies: T01 merged and live.
 - Step: in the ntfy app, subscribe to the topic `alerts` with the login of the user `owner`.
 - Done: the app shows the topic without an error.
 
 ## T02 — Alertmanager sends to ntfy
 
-- Status: planned. Grade: strong. Dependencies: H04, and the ID from H01.
+- Status: in_progress (2026-12-21, branch `feat/alerts-ntfy-t02`; the webhook sets `maxAlerts: 20`, the owner did not object). Grade: strong. Dependencies: H04, and the ID from H01.
 - Files: `cluster/apps/system/prometheus-stack/templates/alertmanager-ntfy-token-externalsecret.yaml`,
   `cluster/apps/system/prometheus-stack/templates/alertmanagerconfig-ntfy.yaml`, `cluster/apps/system/prometheus-stack/values.yaml` (comments only).
 - Change: an ExternalSecret for `ALERTMANAGER_NTFY_TOKEN`, and an `AlertmanagerConfig` `ntfy` with the same route as `discord` and a webhook receiver.
