@@ -80,6 +80,10 @@ deploy/ws-mmalyska-agent-trial -c paseo`. Only `daemon run` reads environment va
 - `PASEO_HOSTNAMES` must name the route's host, or every request through Envoy gets "403 Host not allowed". The web UI
   is off by default (`/` answers 404 while `/api/health` answers 200); `PASEO_WEB_UI_ENABLED=true` turns it on. Relay
   and dictation stay off (`PASEO_RELAY_ENABLED=false`, `PASEO_DICTATION_ENABLED=false`).
+- A web page from another Paseo's address can connect only if its origin is in `PASEO_CORS_ORIGINS` (comma-separated), or the
+  daemon logs "Rejected connection from origin" and the client shows "Transport closed (code 1006)". The trial daemon allows
+  dev-workspace's Paseo (`paseo-dev`), so its web UI can add the trial as a second host. Not the other way round: dev-workspace
+  holds more rights than the trial pod, so it allows no other origin. The password applies either way.
 - With "Resume agents after restart" on (`agents.resumeOnStartup`, saved in `~/.paseo/config.json`), agents that were
   running continue by themselves when the daemon starts again; tested after a daemon and a pod restart.
 - Memory: 1.5 GiB for sshd and SSH sessions, 4.5 GiB for the `paseo` container and its agents.
