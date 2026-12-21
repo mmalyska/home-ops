@@ -26,7 +26,16 @@ workspaces:
     # .envrc export that project's secrets over this one.
     envRefs:
       GITHUB_TOKEN: "ccc3c108-164f-44ed-a4a8-b4f900cd74ab" #gitleaks:allow #HERMES_WORKER_GITHUB_TOKEN
+      # The login of the Paseo daemon, used for this pod only: the agents in the pod can read it.
+      PASEO_PASSWORD: "7eb24999-99b6-44bf-a4b7-b52701419fa2" #gitleaks:allow #DEV_WORKSPACE_PASEO_PASSWORD
+      # Publishes to the ntfy topic `agents` (write-only), for the hooks of Claude Code and Codex in Paseo.
+      NTFY_TOKEN: "adc8a15a-e870-4559-9d33-b52200ac5cde" #gitleaks:allow #AGENT_TRIAL_NTFY_TOKEN
     signingKeyRef: "49dd9fe7-df02-44e6-b100-b4fd00b727c5" #gitleaks:allow #HERMES_WORKER_SIGNING_KEY
+    # Web ports, home network only (templates/web.yaml): https://<host>.<private domain> -> the pod's port.
+    web:
+      - name: paseo
+        host: paseo-dev
+        port: 6767
 
 # Namespaces where the workspace ServiceAccounts may exec into pods (pods/exec), for debugging. Exec reads whatever the
 # pod holds (environment, mounted Secrets, its ServiceAccount token), and anything that can run as the workspace
@@ -50,7 +59,7 @@ workspace:
   workspaces:
     - name: dev-workspace
       appLabel: dev-workspace
-      image: ghcr.io/mmalyska/dev-workstation:2.0.0@sha256:23c9aa4e5603adef1ac0c65871e8076196a180aaa45d061133fb01b6c98a9a6d
+      image: ghcr.io/mmalyska/dev-workstation:2.0.0@sha256:6c0c108b58f9d69ee39e26ad8379d003f8d1d65bd8993511bdfef125ce44ea15
       # The owner's key.
       authorizedKeys:
         - ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIDecctibuxzTFzeaA2hAkquGKkRHLbPuaCFdWSSaZX4K
@@ -74,6 +83,93 @@ workspace:
         # The Trusted VLAN only. Pods are kept out by templates/networkpolicy.yaml.
         sourceRanges:
           - 192.168.10.0/24
+      # Paseo, for the owner's chats (mmalyska/agent-platform, docs/plans/interactive-paseo). It is not connected to Paseo Hub.
+      # The same pattern as the agent workspaces (cluster/apps/ai/agent-workspaces); the start differs in two points:
+      # it takes over the tokens of the BWS project, and its worktrees go to the source volume.
+      daemons:
+        - name: paseo
+          command:
+            - bash
+            - -c
+            - |
+              set -u
+              config="$HOME/.paseo/config.json"
+              plugin=/opt/paseo-plugins/platform-resume
+              session_env=/run/signing/environment
+              push() { # title, tag, text
+                echo "paseo (dev-workspace): $1: $3"
+                [ -n "${NTFY_URL:-}" ] && [ -n "${NTFY_TOKEN:-}" ] || return 0
+                curl -s -o /dev/null --max-time 5 -H "Authorization: Bearer $NTFY_TOKEN" \
+                  -H "Title: paseo (dev-workspace): $1" -H "Tags: $2" -d "$3" "$NTFY_URL" || true
+              }
+              # Paseo has no authentication without a password. The Secret can be older than the pod: a restarted container
+              # reads it again.
+              if [ -z "${PASEO_PASSWORD:-}" ]; then
+                echo "paseo (dev-workspace): no PASEO_PASSWORD yet; trying again in 30 s"
+                sleep 30
+                exit 1
+              fi
+              note=""
+              # The startup script in the container `workspace` loads the BWS project, writes the environment of SSH sessions
+              # and then starts sshd. The same variables are taken from there; what this container sets itself stays.
+              # Without sshd the file can be missing, or left from an earlier start of that container: try again then.
+              ready=""
+              for _ in $(seq "${SESSION_ENV_TRIES:-150}"); do
+                [ -s "$session_env" ] && (exec 3<>"/dev/tcp/127.0.0.1/${SSHD_PORT:-2222}") 2>/dev/null && ready=1 && break
+                sleep 2
+              done
+              if [ -z "$ready" ]; then
+                echo "paseo (dev-workspace): sshd does not answer; see the log of the container workspace. Trying again"
+                exit 1
+              fi
+              while IFS= read -r line; do
+                name="${line%%=*}"
+                [[ $name =~ ^[A-Za-z_][A-Za-z0-9_]*$ ]] || continue
+                [ -n "${!name+set}" ] || export "$name=${line#*=}"
+              done <"$session_env"
+              for name in ARGOCD_AUTH_TOKEN ARGOCD_SERVER TERRAFORM_TOKEN; do
+                [ -n "${!name:-}" ] || note="$note $name is missing."
+              done
+              # The owner's own programs, as in a login shell.
+              export PATH="$HOME/.local/bin:$PATH:$HOME/.local/share/mise/shims"
+              if [ ! -e "$config" ]; then
+                (umask 077 && mkdir -p "$HOME/.paseo" && jq -n --arg path "$plugin" '{
+                  version: 1,
+                  pluginsEnabled: true,
+                  plugins: {"platform-resume": {source: "directory", path: $path, enabled: true, required: true}},
+                  agents: {resumeOnStartup: true},
+                  worktrees: {root: "/workspaces/.paseo-worktrees"}
+                }' >"$config.new" && mv "$config.new" "$config")
+              fi
+              jq -e --arg path "$plugin" '.pluginsEnabled == true and (.plugins["platform-resume"]
+                | .path == $path and .enabled != false and .required == true)' "$config" >/dev/null 2>&1 ||
+                note="$note Its config does not require the platform-resume plugin of the image."
+              # One push per start, so the owner knows that running agents were interrupted and resume.
+              push "daemon started" arrows_counterclockwise \
+                "The Paseo daemon started (pod start or daemon restart). Agents that were running resume.$note"
+              # The full path: an older Paseo on the home volume must not win.
+              exec /usr/local/bin/paseo daemon run
+          env:
+            PASEO_LISTEN: 0.0.0.0:6767
+            PASEO_HOSTNAMES: paseo-dev.<secret:private-domain>
+            PASEO_RELAY_ENABLED: "false"
+            PASEO_WEB_UI_ENABLED: "true"
+            # Paseo downloads a 461 MB speech model on every start unless dictation is off.
+            PASEO_DICTATION_ENABLED: "false"
+            # Only here, not in the pod's `env`: sessions over SSH send no pushes.
+            NTFY_URL: https://ntfy.<secret:private-domain>/agents
+            # A tap on an agent's push opens this pod's Paseo.
+            PASEO_LINK: https://paseo-dev.<secret:private-domain>
+          # As in the trial pod, whose daemon used at most 2.1 GiB in 14 days. On top of the 3Gi of SSH sessions.
+          resources:
+            requests:
+              cpu: 250m
+              memory: 4608Mi
+              ephemeral-storage: 1Gi
+            limits:
+              cpu: "2"
+              memory: 4608Mi
+              ephemeral-storage: 1Gi
 
 storage:
   storageClass: ceph-block
