@@ -41,7 +41,7 @@ A pull request names the plan: `Plan: mmalyska/home-ops:.plans/alerts-ntfy/plan.
 
 ## T02 — Alertmanager sends to ntfy
 
-- Status: review (2026-12-21, PR #6852, round 1, branch `feat/alerts-ntfy-t02`; the webhook sets `maxAlerts: 20`, the owner did not object). Grade: strong. Dependencies: H04, and the ID from H01.
+- Status: blocked (2026-12-21, PR #6852, review 1 changes requested; waits for the owner: 128 KiB limit vs. the rule "never lost", and the Bitwarden ID in the ExternalSecret; branch `feat/alerts-ntfy-t02`; the webhook sets `maxAlerts: 20`, the owner did not object). Grade: strong. Dependencies: H04, and the ID from H01.
 - Files: `cluster/apps/system/prometheus-stack/templates/alertmanager-ntfy-token-externalsecret.yaml`,
   `cluster/apps/system/prometheus-stack/templates/alertmanagerconfig-ntfy.yaml`, `cluster/apps/system/prometheus-stack/values.yaml` (comments only).
 - Change: an ExternalSecret for `ALERTMANAGER_NTFY_TOKEN`, and an `AlertmanagerConfig` `ntfy` with the same route as `discord` and a webhook receiver.
