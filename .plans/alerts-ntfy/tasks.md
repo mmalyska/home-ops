@@ -4,7 +4,7 @@ The plan is in [plan.md](plan.md). Status values: planned, in_progress, review, 
 A pull request names the plan: `Plan: mmalyska/home-ops:.plans/alerts-ntfy/plan.md` and `Task: T01`.
 
 - [x] H01 User and tokens
-- [ ] T01 ntfy takes alerts
+- [x] T01 ntfy takes alerts
 - [ ] H04 Subscribe on the phone
 - [ ] T02 Alertmanager sends to ntfy
 - [ ] H02 Test, and one week of both
@@ -24,7 +24,7 @@ A pull request names the plan: `Plan: mmalyska/home-ops:.plans/alerts-ntfy/plan.
 
 ## T01 — ntfy takes alerts
 
-- Status: review (2026-12-21, PR #6851, branch `feat/alerts-ntfy-t01`; review 1 changes requested, review 2 on 7c7568e would approve; waits for the owner's merge). Open for T02: `maxAlerts`, and groups still over 128 KiB (see PR #6851 and `docs/src/k8s/ntfy.md`). Grade: strong. Dependencies: H01 before the merge, not before the work.
+- Status: complete (2026-12-21, PR #6851 merged as aa76d2e, 2 review rounds; ntfy Synced, Healthy, running). Open for T02: `maxAlerts`, and groups still over 128 KiB (see PR #6851 and `docs/src/k8s/ntfy.md`). Grade: strong. Dependencies: H01 before the merge, not before the work.
 - Files: `cluster/apps/system/ntfy/values.yaml`, `cluster/apps/system/ntfy/templates/**`, `docs/src/k8s/ntfy.md`.
 - Change: `NTFY_AUTH_ACCESS` also gives `owner` read and `alertmanager` write access to `alerts`. The template `cluster-alerts.yml` comes from a ConfigMap,
   mounted read-only at `/etc/ntfy/templates`; a change of it restarts ntfy. The network policy admits Alertmanager's pods.
@@ -35,7 +35,7 @@ A pull request names the plan: `Plan: mmalyska/home-ops:.plans/alerts-ntfy/plan.
 
 ## H04 — Subscribe on the phone
 
-- Status: planned. Owner: **owner**. Dependencies: T01 merged and live.
+- Status: in_progress (2026-12-21, waiting for the owner). Owner: **owner**. Dependencies: T01 merged and live.
 - Step: in the ntfy app, subscribe to the topic `alerts` with the login of the user `owner`.
 - Done: the app shows the topic without an error.
 
