@@ -3,7 +3,7 @@
 The plan is in [plan.md](plan.md). Status values: planned, in_progress, review, blocked, complete. T tasks are the agent's, H tasks the owner's.
 A pull request names the plan: `Plan: mmalyska/home-ops:.plans/alerts-ntfy/plan.md` and `Task: T01`.
 
-- [ ] H01 User and tokens
+- [x] H01 User and tokens
 - [ ] T01 ntfy takes alerts
 - [ ] H04 Subscribe on the phone
 - [ ] T02 Alertmanager sends to ntfy
@@ -13,7 +13,7 @@ A pull request names the plan: `Plan: mmalyska/home-ops:.plans/alerts-ntfy/plan.
 
 ## H01 — User and tokens
 
-- Status: planned. Owner: **owner**. Dependencies: none.
+- Status: complete (2026-12-21; the owner gave the ID of `ALERTMANAGER_NTFY_TOKEN`). Owner: **owner**. Dependencies: none.
 - Steps:
   1. Generate a token (`ntfy token generate`) and a password hash (`ntfy user hash`) for a new user `alertmanager`. Both commands run in the ntfy
      image, on the laptop.
@@ -24,7 +24,7 @@ A pull request names the plan: `Plan: mmalyska/home-ops:.plans/alerts-ntfy/plan.
 
 ## T01 — ntfy takes alerts
 
-- Status: planned. Grade: strong. Dependencies: H01 before the merge, not before the work.
+- Status: in_progress (2026-12-21, branch `feat/alerts-ntfy-t01`). Grade: strong. Dependencies: H01 before the merge, not before the work.
 - Files: `cluster/apps/system/ntfy/values.yaml`, `cluster/apps/system/ntfy/templates/**`, `docs/src/k8s/ntfy.md`.
 - Change: `NTFY_AUTH_ACCESS` also gives `owner` read and `alertmanager` write access to `alerts`. The template `cluster-alerts.yml` comes from a ConfigMap,
   mounted read-only at `/etc/ntfy/templates`; a change of it restarts ntfy. The network policy admits Alertmanager's pods.
