@@ -98,12 +98,16 @@ deploy/ws-mmalyska-agent-trial -c paseo`. Only `daemon run` reads environment va
 - Memory is 3.25 GiB: 512 MiB for sshd, 2.5 GiB for the daemon (enough for one review at a time) and 256 MiB for `review-watch`.
 - The start script is the trial's, through a YAML anchor in `values.yaml`, so a change to it restarts both pods. Its
   start push names the workspace.
+- **Which repositories:** agent-platform, containers and this one get comments only ("Would approve"), the scratch repository gets real
+  approvals. The list is agent-platform `agent-rules/repositories.yaml`. A new repository needs a line there, one in
+  `REVIEW_WATCH_REPOS`, and the owner adds it to the installation of the GitHub App `mmalyska-paseo-hub`.
 - **The container `review-watch`** (agent-platform `scripts/review-watch.md`, from the image) watches over the reviewer and uses no
   model. Every five minutes it reads `paseo hub status`: if the daemon is not connected to Hub or lacks `hub.execute` twice in a
   row, it pushes once, and again when it is well. It also asks GitHub which open pull requests by `agent-rosie` and the owner in
   `REVIEW_WATCH_REPOS` have no review by `rudi-the-brain` of their latest commit, starts such a review again through the Hub
-  trigger `review-missing` (10 and 25 minutes after it first sees the commit, never while a review runs, at most twice), and tells
-  the owner after 40 minutes. It calls Hub's home-network address, since the public route serves only GitHub's `/webhook`. The
+  trigger `review-missing` (5 and 15 minutes after it first sees the commit, never while a review runs, at most twice), and tells
+  the owner after 20 minutes. It also runs `merge-gate` on each approval by `rudi-the-brain` and tells the owner about one that
+  the gate does not allow. It calls Hub's home-network address, since the public route serves only GitHub's `/webhook`. The
   trigger's secret is `PASEO_HUB_REVIEW_WEBHOOK_SECRET` (`envRefs`, as `REVIEW_WEBHOOK_SECRET`); every container of the pod can
   read it, and it can start that one trigger only. Its state is `~/.local/state/review-watch/state.json` on the home volume.
   Logs: `kubectl -n agent-workspaces logs deploy/ws-mmalyska-agent-rudi -c review-watch`. To stop it, turn off the trigger in Hub,

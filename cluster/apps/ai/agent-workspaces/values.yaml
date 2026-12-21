@@ -64,7 +64,7 @@ workspaces:
 # `replicas: 0` stops it.
 workspace:
   defaults:
-    image: ghcr.io/mmalyska/dev-workstation:2.0.0@sha256:73a479f8f5b5434f3e86a611ced5d0ee7a4f63862d2db6e4aad681b4c71736a4
+    image: ghcr.io/mmalyska/dev-workstation:2.0.0@sha256:efdcd20403eae79f7f65448972e869a38b1f5fe5982b0f21647d1740e87ff986
     appLabel: agent-workspace
     kubernetesAccess: true
     secrets:
@@ -253,12 +253,13 @@ workspace:
               ephemeral-storage: 1Gi
         # Watch over the reviewer (agent-platform scripts/review-watch.md, from the image): pushes when the daemon is not
         # connected to Hub, and starts missing reviews again through the Hub trigger review-missing, at most twice per commit,
-        # then tells the owner. Uses no model. Its state is on the home volume. Logs: -c review-watch.
+        # then tells the owner. Checks rudi's approvals with merge-gate. Uses no model. Its state is on the home volume. Logs: -c review-watch.
         - name: review-watch
           command: ["/usr/local/bin/review-watch"]
           env:
             PASEO_HOST: 127.0.0.1:6767
-            REVIEW_WATCH_REPOS: mmalyska/agent-platform-scratch
+            # The same repositories as in agent-platform agent-rules/repositories.yaml, which says how far rudi may go in each.
+            REVIEW_WATCH_REPOS: mmalyska/agent-platform-scratch mmalyska/agent-platform mmalyska/containers mmalyska/home-ops
             # Hub's own address on the home network; the public route answers /webhook for GitHub only.
             REVIEW_WEBHOOK_URL: https://paseo-hub.<secret:private-domain>/webhooks/wh_PAhALXxHI6EwgHVDSPXmuE9FV5w0Yrt5
           resources:
