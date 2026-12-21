@@ -124,8 +124,9 @@ workspace:
         # The owner, the same key as for dev-workspace. The owner logs in, signs in to Claude Code and Codex with the
         # owner's subscriptions; the container `paseo` below runs Paseo from the image.
         - ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIDecctibuxzTFzeaA2hAkquGKkRHLbPuaCFdWSSaZX4K
-      # Read-only Kubernetes is not needed for the trial.
-      kubernetesAccess: false
+      # Read-only, like the Hermes workspaces: a plan's orchestrator and the owner's chats look at what they change.
+      # Agents find what is there in /opt/agent-rules/cluster.md.
+      kubernetesAccess: true
       secrets:
         env: true
         signing: true

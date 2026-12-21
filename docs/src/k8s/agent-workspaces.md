@@ -39,7 +39,7 @@ included (it happened with #6784).
 
 `mmalyska-agent-trial` is not a Hermes workspace. It holds the trial of the owner's agent platform (plan
 `.archive/.plans/agent-platform-trial/plan.md`): a Paseo daemon in its own container of the pod that runs Claude Code and Codex with
-the owner's own logins. It has no Kubernetes access. It pushes as `agent-rosie`, with the same token and signing key as
+the owner's own logins. It reads the cluster with the same read-only role as the Hermes workspaces (no Secrets, no `exec`). It pushes as `agent-rosie`, with the same token and signing key as
 `hermes-worker`, and has `NTFY_TOKEN` and `NTFY_URL` for the hooks that push agent events to ntfy ([ntfy](ntfy.md)), and
 `PASEO_PASSWORD` for the login to its Paseo daemon. `envRefs` and
 `signingKeyRef` are optional: without them no ExternalSecret is rendered (set `secrets.env` or `secrets.signing` of the
