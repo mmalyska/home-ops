@@ -1,7 +1,7 @@
 {{- /*
 A web port of a workspace (the Paseo daemon), reachable from the home network only:
 a ClusterIP Service, an HTTPRoute on the internal gateway (TLS there, AdGuard DNS name, not in public DNS) and a
-NetworkPolicy that lets only the Envoy gateway pods reach that port. Each `web` entry of a workspace in values.yaml
+NetworkPolicy that lets only the pods of the internal gateway reach that port. Each `web` entry of a workspace in values.yaml
 renders one of each.
 */ -}}
 {{- range $ws := .Values.workspaces }}
@@ -67,6 +67,10 @@ spec:
         - namespaceSelector:
             matchLabels:
               kubernetes.io/metadata.name: envoy-gateway
+          # Not the external gateway, nor the controller.
+          podSelector:
+            matchLabels:
+              gateway.envoyproxy.io/owning-gateway-name: envoy-internal
       ports:
         - protocol: TCP
           port: {{ $web.port }}

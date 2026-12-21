@@ -61,8 +61,8 @@ The container `paseo` runs the [Paseo](https://paseo.sh) daemon beside sshd, for
 
 - **Address:** `paseo-dev` on the home network or through the VPN, not public. The login is `PASEO_PASSWORD`, used nowhere else. **Whoever has it can do
   what an agent here can:** use a shell, push as `agent-rosie`, sync Argo CD. Unlike SSH, it is not limited to the Trusted VLAN.
-- **Tokens:** `ARGOCD_*` and `TERRAFORM_TOKEN` are loaded by the startup script of the SSH container. Paseo waits up to five minutes for it and takes them from
-  the file that SSH sessions use. If one is missing, the start push names it; restart the pod.
+- **Tokens:** `ARGOCD_*` and `TERRAFORM_TOKEN` are loaded by the startup script of the SSH container. Paseo takes them from the file that SSH
+  sessions use, and does not start before sshd answers. If one is missing, the start push names it; restart the pod.
 - **Projects:** one per repository, and one on `/workspaces` for work across repositories. Paseo's own worktrees are in `/workspaces/.paseo-worktrees`. That is set only
   in a new `~/.paseo/config.json`; an existing one is never changed.
 - **Pushes** come from chats in Paseo only: `NTFY_URL` is set for this container, not for SSH sessions.

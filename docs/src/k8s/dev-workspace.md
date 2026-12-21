@@ -19,7 +19,7 @@ The `dev-workspace` app (`cluster/apps/system/dev-workspace`) owns the developme
 | `ExternalSecret` `<workspace>-bws` (off until configured)                | `BWS_ACCESS_TOKEN` and `BWS_PROJECT_ID` for the workspace                                                     |
 | `ExternalSecret` `<workspace>-env` and `<workspace>-signing`             | `GITHUB_TOKEN`, `PASEO_PASSWORD`, `NTFY_TOKEN` and the signing key, from `envRefs` and `signingKeyRef`        |
 | `NetworkPolicy` `default-deny-ingress`                                   | Ingress deny-all; egress stays open                                                                           |
-| `Service`, `HTTPRoute` and `NetworkPolicy` per `web` entry               | Paseo as `paseo-dev` on the internal gateway; only the gateway's pods may reach the port                      |
+| `Service`, `HTTPRoute` and `NetworkPolicy` per `web` entry               | Paseo as `paseo-dev` on the internal gateway; only that gateway's pods may reach the port                     |
 | `CiliumNetworkPolicy` `allow-ssh-from-outside`                           | SSH from outside the cluster; no pod may connect to it                                                        |
 
 The first workspace is `dev-workspace`.

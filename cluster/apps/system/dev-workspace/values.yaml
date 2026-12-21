@@ -112,17 +112,21 @@ workspace:
               note=""
               # The startup script in the container `workspace` loads the BWS project, writes the environment of SSH sessions
               # and then starts sshd. The same variables are taken from there; what this container sets itself stays.
+              # Without sshd the file can be missing, or left from an earlier start of that container: try again then.
+              ready=""
               for _ in $(seq "${SESSION_ENV_TRIES:-150}"); do
-                [ -s "$session_env" ] && (exec 3<>/dev/tcp/127.0.0.1/2222) 2>/dev/null && break
+                [ -s "$session_env" ] && (exec 3<>"/dev/tcp/127.0.0.1/${SSHD_PORT:-2222}") 2>/dev/null && ready=1 && break
                 sleep 2
               done
-              if [ -s "$session_env" ]; then
-                while IFS= read -r line; do
-                  name="${line%%=*}"
-                  [[ $name =~ ^[A-Za-z_][A-Za-z0-9_]*$ ]] || continue
-                  [ -n "${!name+set}" ] || export "$name=${line#*=}"
-                done <"$session_env"
+              if [ -z "$ready" ]; then
+                echo "paseo (dev-workspace): sshd does not answer; see the log of the container workspace. Trying again"
+                exit 1
               fi
+              while IFS= read -r line; do
+                name="${line%%=*}"
+                [[ $name =~ ^[A-Za-z_][A-Za-z0-9_]*$ ]] || continue
+                [ -n "${!name+set}" ] || export "$name=${line#*=}"
+              done <"$session_env"
               for name in ARGOCD_AUTH_TOKEN ARGOCD_SERVER TERRAFORM_TOKEN; do
                 [ -n "${!name:-}" ] || note="$note $name is missing."
               done
