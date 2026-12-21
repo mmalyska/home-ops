@@ -41,7 +41,7 @@ A pull request names the plan: `Plan: mmalyska/home-ops:.plans/alerts-ntfy/plan.
 
 ## T02 — Alertmanager sends to ntfy
 
-- Status: in_progress (2026-12-21, branch `feat/alerts-ntfy-t02`; the webhook sets `maxAlerts: 20`, the owner did not object). Grade: strong. Dependencies: H04, and the ID from H01.
+- Status: review (2026-12-21, PR #6852, round 1, branch `feat/alerts-ntfy-t02`; the webhook sets `maxAlerts: 20`, the owner did not object). Grade: strong. Dependencies: H04, and the ID from H01.
 - Files: `cluster/apps/system/prometheus-stack/templates/alertmanager-ntfy-token-externalsecret.yaml`,
   `cluster/apps/system/prometheus-stack/templates/alertmanagerconfig-ntfy.yaml`, `cluster/apps/system/prometheus-stack/values.yaml` (comments only).
 - Change: an ExternalSecret for `ALERTMANAGER_NTFY_TOKEN`, and an `AlertmanagerConfig` `ntfy` with the same route as `discord` and a webhook receiver.
@@ -59,7 +59,7 @@ A pull request names the plan: `Plan: mmalyska/home-ops:.plans/alerts-ntfy/plan.
 
 ## T03 — Discord ends
 
-- Status: planned. Grade: standard. Dependencies: H02.
+- Status: planned. Note: `docs/src/k8s/ntfy.md` still calls `maxAlerts` "Open for T02"; T02 set 20, so T03 updates that line. Grade: standard. Dependencies: H02.
 - Files: `cluster/apps/system/prometheus-stack/templates/alertmanagerconfig-discord.yaml` and
   `alertmanager-discord-webhook-externalsecret.yaml` (removed), `cluster/apps/system/prometheus-stack/values.yaml` (comments), `docs/src/k8s/ntfy.md`,
   `.plans/TODO.md` and `.archive/TODO.md` (the item moves there verbatim, see "Archive a TODO item" in `.plans/README.md`).
