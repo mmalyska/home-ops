@@ -8,7 +8,7 @@ The `dev-workspace` app (`cluster/apps/system/dev-workspace`) owns the developme
 | Object                                                                   | Purpose                                                                                                       |
 | ------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------- |
 | Namespace `dev-workspace`, Pod Security `baseline`                       | Home of the workspace pods                                                                                    |
-| `Deployment` and `ConfigMap` `ws-<workspace>`                            | The pod and its startup script, from `charts/workspace`; a config change restarts the pod                     |
+| `Deployment` and `ConfigMap` `ws-<workspace>`                            | The pod (sshd and Paseo) and its startup script, from `charts/workspace`; a config change restarts the pod    |
 | `Service` `<workspace>-ssh`                                              | SSH on a fixed LoadBalancer IP, from the Trusted VLAN only (`loadBalancerSourceRanges`)                       |
 | PVC `<workspace>-home` (15 Gi, `ceph-block`)                             | Logins, config, tools added with `mise use -g`; backed up every 6 h                                           |
 | PVC `<workspace>-src` (30 Gi, `ceph-block`)                              | Source code under `/workspaces`; backed up daily                                                              |
@@ -17,9 +17,10 @@ The `dev-workspace` app (`cluster/apps/system/dev-workspace`) owns the developme
 | `serviceaccounts.talos.dev` `<workspace>-talos`                          | Talos credential (roles from `talosRoles`, `os:reader` by default); Talos creates a Secret with the same name |
 | `Role`/`RoleBinding` `dev-workspace-exec` in each `execNamespaces` entry | `pods/exec` (create, get) for the workspace ServiceAccounts there only, for debugging                         |
 | `ExternalSecret` `<workspace>-bws` (off until configured)                | `BWS_ACCESS_TOKEN` and `BWS_PROJECT_ID` for the workspace                                                     |
-| `ExternalSecret` `<workspace>-env` and `<workspace>-signing`             | `agent-rosie`'s `GITHUB_TOKEN` and signing key, from `envRefs` and `signingKeyRef`                            |
+| `ExternalSecret` `<workspace>-env` and `<workspace>-signing`             | `GITHUB_TOKEN`, `PASEO_PASSWORD`, `NTFY_TOKEN` and the signing key, from `envRefs` and `signingKeyRef`        |
 | `NetworkPolicy` `default-deny-ingress`                                   | Ingress deny-all; egress stays open                                                                           |
-| `CiliumNetworkPolicy` `allow-ssh-from-outside`                           | SSH from outside the cluster; no pod may connect                                                              |
+| `Service`, `HTTPRoute` and `NetworkPolicy` per `web` entry               | Paseo as `paseo-dev` on the internal gateway; only the gateway's pods may reach the port                      |
+| `CiliumNetworkPolicy` `allow-ssh-from-outside`                           | SSH from outside the cluster; no pod may connect to it                                                        |
 
 The first workspace is `dev-workspace`.
 

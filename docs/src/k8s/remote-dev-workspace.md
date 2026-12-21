@@ -1,6 +1,6 @@
 # Remote development workspace
 
-An always-on development environment on the cluster, reached over SSH. It is for working on `home-ops` and the owner's other
+An always-on development environment on the cluster, reached over SSH or in the browser and on the phone through [Paseo](#paseo). It is for working on `home-ops` and the owner's other
 repositories from the Trusted VLAN. It does not replace the local devcontainer, which stays the place for Talos
 admin work and the break-glass environment (see [Local devcontainer](#local-devcontainer-talos-admin-and-break-glass)).
 It ran on Coder until 2026-12-14 (`.archive/.plans/drop-coder/`).
@@ -40,7 +40,7 @@ To allow another network or key, change `sourceRanges` or `authorizedKeys` in `v
   the first start.
 - Docker is not available. Images are built in GitHub Actions.
 - Commits are SSH-signed with a dedicated workspace key.
-- Resources: 3 Gi memory, 2 CPU limit (starting values, to be tuned after about two weeks of use).
+- Resources: 3 Gi memory and 2 CPU for SSH sessions, 4.5 Gi and 2 CPU for Paseo and its agents (limits; to be tuned after two weeks of Paseo).
 
 | Path           | Storage                       | Backup    | After a restart            |
 | -------------- | ----------------------------- | --------- | -------------------------- |
@@ -53,6 +53,22 @@ Commit and push work you care about: the source volume is backed up once a day. 
 and are in its backup (accepted); every other credential is delivered by environment or memory and never written to a volume.
 The `bws` CLI's login state is kept on `/cache` (`~/.config/bws/state` is a symlink to it), so it is not backed up.
 The VS Code server's own token (`~/.vscode-server/cli/agent-host-token`) does sit on the home volume and is backed up.
+
+## Paseo
+
+The container `paseo` runs the [Paseo](https://paseo.sh) daemon beside sshd, for the owner's chats with Claude Code and Codex (agent-platform
+`docs/plans/interactive-paseo`). It uses the same user, volumes, logins, plugins and memory as SSH sessions, and the same rights in the cluster.
+
+- **Address:** `paseo-dev` on the home network or through the VPN, not public. The login is `PASEO_PASSWORD`, used nowhere else. **Whoever has it can do
+  what an agent here can:** use a shell, push as `agent-rosie`, sync Argo CD. Unlike SSH, it is not limited to the Trusted VLAN.
+- **Tokens:** `ARGOCD_*` and `TERRAFORM_TOKEN` are loaded by the startup script of the SSH container. Paseo waits up to five minutes for it and takes them from
+  the file that SSH sessions use. If one is missing, the start push names it; restart the pod.
+- **Projects:** one per repository, and one on `/workspaces` for work across repositories. Paseo's own worktrees are in `/workspaces/.paseo-worktrees`. That is set only
+  in a new `~/.paseo/config.json`; an existing one is never changed.
+- **Pushes** come from chats in Paseo only: `NTFY_URL` is set for this container, not for SSH sessions.
+- **After a restart** running chats go on by themselves. It is not connected to Paseo Hub, so nothing else starts here.
+- **Never start a second daemon.** `paseo` commands over SSH need `export PASEO_HOST=127.0.0.1:6767`. Logs: `kubectl -n dev-workspace logs deploy/ws-dev-workspace -c paseo`.
+- More about Paseo in a pod (password, plugin, resume): [Agent workspaces](agent-workspaces.md).
 
 ## First use of a repository
 
@@ -75,6 +91,7 @@ Names only; values live in the dev BWS project and nothing here names the projec
 | ------------------------------------ | -------------------------------------------------------------------------------- |
 | `BWS_ACCESS_TOKEN`, `BWS_PROJECT_ID` | Kubernetes Secret `dev-workspace-bws` (ExternalSecret), as environment variables |
 | `GITHUB_TOKEN`                       | `agent-rosie`'s token: Kubernetes Secret `dev-workspace-env` (ExternalSecret)    |
+| `PASEO_PASSWORD`, `NTFY_TOKEN`       | The login of Paseo, and its pushes: the same Secret                              |
 | `TERRAFORM_TOKEN`                    | Exported from the BWS project at pod start; `.envrc` loads it too                |
 | `ARGOCD_AUTH_TOKEN`, `ARGOCD_SERVER` | Same; see the Argo CD account in [Dev workspace namespace](dev-workspace.md)     |
 | `SSH_SIGNING_KEY`                    | `agent-rosie`'s key: Secret `dev-workspace-signing`, loaded into an `ssh-agent`  |
@@ -145,10 +162,10 @@ before each planned Talos change, run `task talos:diff` and `task talos:version`
 ## Operating it
 
 - **A merge is the restart.** Argo CD syncs automatically, and any change to the pod (image, key, settings, startup script)
-  restarts it and ends every session. Renovate opens a separate PR for this workspace's image; merge it when nothing runs.
+  restarts it and ends every SSH session; chats in Paseo go on afterwards. Renovate opens a separate PR for this workspace's image; merge it when nothing runs.
 - **Stop and start:** `replicas: 0` or `1` in the workspace entry.
 - **Rotated secrets** are read once at pod start, so they need a restart too.
-- **No login possible:** read the pod log (`kubectl logs -n dev-workspace deploy/ws-dev-workspace`); sshd and the startup script
+- **No login possible:** read the pod log (`kubectl logs -n dev-workspace deploy/ws-dev-workspace -c workspace`); sshd and the startup script
   write there. Revert the last change on GitHub, which needs no access to the workspace.
 - Every variable of the pod reaches an SSH session through `~/.ssh/environment`, a link to a file on the memory volume.
 - Removing the workspace entry does not delete the volumes.

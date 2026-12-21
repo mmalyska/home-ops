@@ -9,3 +9,8 @@
     enabled: true
     selfHeal: true
     prune: false
+  # <secret:private-domain> in templates/web.yaml and in the Paseo settings of values.yaml.
+  plugin:
+    env:
+      - name: SECRET_PROVIDER
+        value: cluster-secrets
