@@ -6,7 +6,7 @@ topology: HANDOFF
 base_sha: 1e7d2e2bfb2de6075f8fe73da90a2990d480fe7b
 branch: docs/alerts-ntfy-plan
 worktree: .worktrees/docs/alerts-ntfy-plan
-pr: not-opened
+pr: "#6842"
 started: 2026-12-21
 updated: 2026-12-21
 ---
