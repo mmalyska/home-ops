@@ -63,7 +63,8 @@ A pull request names the plan: `Plan: mmalyska/home-ops:.plans/alerts-ntfy/plan.
 - Files: `cluster/apps/system/prometheus-stack/templates/alertmanagerconfig-discord.yaml` and
   `alertmanager-discord-webhook-externalsecret.yaml` (removed), `cluster/apps/system/prometheus-stack/values.yaml` (comments), `docs/src/k8s/ntfy.md`,
   `.plans/TODO.md` and `.archive/TODO.md` (the item moves there verbatim, see "Archive a TODO item" in `.plans/README.md`).
-- Checks: `task lint:manifests -- prometheus-stack`; no other file names the Discord webhook.
+- Checks: `task lint:manifests -- prometheus-stack`; no file under `cluster/` and nothing in the rendered
+  stack names `alertmanager-discord-webhook` any more.
 - Done: PR open, green. It lists the objects that stay in the cluster.
 
 ## H03 — Remove what is left
