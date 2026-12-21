@@ -197,6 +197,9 @@ workspace:
           env:
             PASEO_LISTEN: 0.0.0.0:6767
             PASEO_HOSTNAMES: paseo-trial.<secret:private-domain>
+            # The web UI of dev-workspace's Paseo may add this daemon as a host (the password still applies). One way only:
+            # dev-workspace does not allow the trial's origin, so a page from this pod cannot reach the pod with more rights.
+            PASEO_CORS_ORIGINS: https://paseo-dev.<secret:private-domain>
             PASEO_RELAY_ENABLED: "false"
             PASEO_WEB_UI_ENABLED: "true"
           # The daemon, idle agents it keeps for an hour, and a few active Claude and Codex agents (about 1.9 GiB with
