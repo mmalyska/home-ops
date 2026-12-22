@@ -19,13 +19,13 @@ controllers:
         env:
           download-path: /mods
           # renovate: datasource=docker depName=ghcr.io/mmalyska/vintagestory
-          vs-version: 1.22.7
+          vs-version: 1.22.8
           config-file: mods.json
     containers:
       vintagestory:
         image:
           repository: ghcr.io/mmalyska/vintagestory
-          tag: 1.22.7@sha256:0104b0cdf1280c187eff93f61d48bf19e0b53679708ed223a73cbf2ef38bb28f
+          tag: 1.22.8@sha256:2747231b3238815f76c42a415c5e130bc002b6adf542465dfb9ce720f151d98d
         env:
           DATA_PATH: /config
         args:
