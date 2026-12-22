@@ -44,7 +44,7 @@ external-dns:
           memory: 96Mi
       livenessProbe:
         httpGet:
-          path: /healthz
+          path: /livez
           port: 8080
         initialDelaySeconds: 10
         timeoutSeconds: 5
