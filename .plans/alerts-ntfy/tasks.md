@@ -6,7 +6,7 @@ A pull request names the plan: `Plan: mmalyska/home-ops:.plans/alerts-ntfy/plan.
 - [x] H01 User and tokens
 - [x] T01 ntfy takes alerts
 - [x] H04 Subscribe on the phone
-- [ ] T02 Alertmanager sends to ntfy
+- [x] T02 Alertmanager sends to ntfy
 - [ ] H02 Test, and one week of both
 - [ ] T03 Discord ends
 - [ ] H03 Remove what is left
@@ -41,7 +41,7 @@ A pull request names the plan: `Plan: mmalyska/home-ops:.plans/alerts-ntfy/plan.
 
 ## T02 — Alertmanager sends to ntfy
 
-- Status: review (2026-12-22, PR #6852, round 2: no code change; the owner accepted the 128 KiB risk and keeps the Bitwarden ID reference, PR description and reply updated; branch `feat/alerts-ntfy-t02`; the webhook sets `maxAlerts: 20`, the owner did not object). Grade: strong. Dependencies: H04, and the ID from H01.
+- Status: complete (2026-12-22, PR #6852 merged as 2153473 by the owner without a second review; the owner accepted the 128 KiB risk and keeps the Bitwarden ID reference; live: ExternalSecret synced, Alertmanager has the receiver `monitoring/ntfy/ntfy`; branch `feat/alerts-ntfy-t02`; the webhook sets `maxAlerts: 20`, the owner did not object). Grade: strong. Dependencies: H04, and the ID from H01.
 - Files: `cluster/apps/system/prometheus-stack/templates/alertmanager-ntfy-token-externalsecret.yaml`,
   `cluster/apps/system/prometheus-stack/templates/alertmanagerconfig-ntfy.yaml`, `cluster/apps/system/prometheus-stack/values.yaml` (comments only).
 - Change: an ExternalSecret for `ALERTMANAGER_NTFY_TOKEN`, and an `AlertmanagerConfig` `ntfy` with the same route as `discord` and a webhook receiver.
@@ -51,7 +51,7 @@ A pull request names the plan: `Plan: mmalyska/home-ops:.plans/alerts-ntfy/plan.
 
 ## H02 — Test, and one week of both
 
-- Status: planned. Owner: **owner**. Dependencies: T02 merged.
+- Status: in_progress (2026-12-22, test command handed to the owner; baseline 11:18Z: webhook notifications 0, failed 0). Owner: **owner**. Dependencies: T02 merged.
 - Steps: an agent prepares two test alerts, one `critical` and one `warning`, as a command for Alertmanager's API. Sending them needs the owner's consent. Then compare
   both ways for one week.
 - Done: the test alerts and every alert of the week arrived in ntfy, resolved ones too, and
