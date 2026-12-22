@@ -350,8 +350,11 @@ kube-prometheus-stack:
   alertmanager:
     # No `config:` block here — deliberately left as the chart's own
     # default (null receiver + Watchdog->null + standard inhibit_rules).
-    # Discord routing is handled entirely by the AlertmanagerConfig CRD
-    # (templates/alertmanagerconfig-discord.yaml) instead of a raw
+    # Routing is handled entirely by AlertmanagerConfig CRDs:
+    # templates/alertmanagerconfig-discord.yaml (Discord) and
+    # templates/alertmanagerconfig-ntfy.yaml (ntfy webhook, same route; the
+    # operator sets continue: true on each, so both receive every alert).
+    # Discord uses the CRD instead of a raw
     # discord_configs entry in this values.yaml block, because the raw
     # config path requires a webhook_url_file reference that the
     # Prometheus Operator's config parser rejects in this environment
@@ -364,9 +367,9 @@ kube-prometheus-stack:
       # AlertmanagerConfig objects default to only matching alerts in their
       # own namespace (the operator force-injects a namespace matcher on
       # their first-level route). CNPG alerts span every app namespace, so
-      # routing needs None here to let alertmanagerconfig-discord.yaml's own
-      # severity matcher control matching instead of an implicit namespace
-      # scope. There's only one AlertmanagerConfig object in this cluster,
+      # routing needs None here to let the AlertmanagerConfigs' own severity
+      # matchers (discord, ntfy) control matching instead of an implicit
+      # namespace scope. Both are the cluster's own objects in `monitoring`,
       # so there's no multi-tenant isolation being given up by this.
       alertmanagerConfigMatcherStrategy:
         type: None
