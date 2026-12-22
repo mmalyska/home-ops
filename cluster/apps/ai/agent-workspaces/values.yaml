@@ -64,7 +64,7 @@ workspaces:
 # `replicas: 0` stops it.
 workspace:
   defaults:
-    image: ghcr.io/mmalyska/dev-workstation:2.0.0@sha256:6c0c108b58f9d69ee39e26ad8379d003f8d1d65bd8993511bdfef125ce44ea15
+    image: ghcr.io/mmalyska/dev-workstation:2.0.0@sha256:489fb30eb7f55ea6c710bfc5b8efad5f8ae22cf851a1c9d6c52d4e7091cb3f2b
     appLabel: agent-workspace
     kubernetesAccess: true
     secrets:
