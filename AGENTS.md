@@ -131,7 +131,9 @@ Two mechanisms — choose based on where the secret value is used:
 
 **The rule**: token in `Secret data/stringData` → ExternalSecret. Token in any other field → `cluster-secrets` + plugin.
 
-Never commit secret values — the gitleaks pre-commit hook enforces this. Never write the private domain, Bitwarden identifiers, node credentials or secret output into any file, plan, log, test fixture, prompt, commit message or PR text. Use names and references.
+Never commit secret values — the gitleaks pre-commit hook enforces this. Never write the private domain, node credentials or secret output into any file, plan, log, test fixture, prompt, commit message or PR text. Use names and references.
+
+A Bitwarden secret ID is a reference, not a secret: it is useless without the store's access token. It is allowed in one place only: the reference in a manifest or values file that an ExternalSecret uses (`remoteRef.key`, or a values field the chart renders into one), on a line marked `#gitleaks:allow #SECRET_NAME`. Anywhere else (plans, logs, prompts, commit messages, PR text, docs) use the secret's name.
 
 For step-by-step instructions and full YAML templates use the `add-app` skill.
 
