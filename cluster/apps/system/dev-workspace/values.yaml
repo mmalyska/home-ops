@@ -59,7 +59,7 @@ workspace:
   workspaces:
     - name: dev-workspace
       appLabel: dev-workspace
-      image: ghcr.io/mmalyska/dev-workstation:2.0.0@sha256:6c0c108b58f9d69ee39e26ad8379d003f8d1d65bd8993511bdfef125ce44ea15
+      image: ghcr.io/mmalyska/dev-workstation:2.0.0@sha256:22fac98750500eaac463da86acaee8dce14a948845f80bfa0aca43a321a2af0f
       # The owner's key.
       authorizedKeys:
         - ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIDecctibuxzTFzeaA2hAkquGKkRHLbPuaCFdWSSaZX4K
