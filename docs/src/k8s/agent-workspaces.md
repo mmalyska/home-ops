@@ -39,7 +39,12 @@ included (it happened with #6784).
 
 `mmalyska-agent-trial` is not a Hermes workspace. It holds the trial of the owner's agent platform (plan
 `.archive/.plans/agent-platform-trial/plan.md`): a Paseo daemon in its own container of the pod that runs Claude Code and Codex with
-the owner's own logins. It reads the cluster with the same read-only role as the Hermes workspaces (no Secrets, no `exec`). It pushes as `agent-rosie`, with the same token and signing key as
+the owner's own logins. It reads the cluster with the same read-only role as the Hermes workspaces (no Secrets, no `exec`). It may also restart and scale workloads in the namespaces listed in its `restartScaleNamespaces` (today `rook-ceph`):
+ClusterRole `agent-workspaces-restart-scale`, bound by a RoleBinding in each listed namespace to its ServiceAccount only.
+It can evict or delete pods and set `replicas` through the `deployments/scale` and `statefulsets/scale` subresources.
+`kubectl rollout restart` is not possible on purpose: it needs `patch` on the workload, which can also change its image,
+command or mounted Secrets. Delete the pods instead. Each such action still needs the owner's consent (RUNTIME_MUTATION in
+`AGENTS.md`). The rules in `/opt/agent-rules/cluster.md` come from the agent-platform repository and still say read only. It pushes as `agent-rosie`, with the same token and signing key as
 `hermes-worker`, and has `NTFY_TOKEN` and `NTFY_URL` for the hooks that push agent events to ntfy ([ntfy](ntfy.md)), and
 `PASEO_PASSWORD` for the login to its Paseo daemon. `envRefs` and
 `signingKeyRef` are optional: without them no ExternalSecret is rendered (set `secrets.env` or `secrets.signing` of the

@@ -159,3 +159,43 @@ subjects:
   - apiGroup: rbac.authorization.k8s.io
     kind: Group
     name: system:serviceaccounts:{{ .Release.Namespace }}
+---
+# Restart and scale, for a workspace that lists namespaces in `restartScaleNamespaces` (values.yaml); bound with a
+# RoleBinding in each listed namespace to that workspace's ServiceAccount only, never to the namespace group above.
+# Restart is a pod eviction (respects PodDisruptionBudgets) or a pod delete; the controller makes a new pod.
+# `kubectl rollout restart` is deliberately not possible: it needs `patch` on the workload, and a patch can change
+# its image, command or mounted Secrets, which is running any code with the namespace's credentials. Scale uses the
+# scale subresources, which change only `spec.replicas`. ArgoCD reverts a replica count that git sets (selfHeal), and an
+# operator reverts one on workloads it owns (for example the rook-ceph CSI controller plugins).
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: agent-workspaces-restart-scale
+rules:
+  - apiGroups: [""]
+    resources: [pods]
+    verbs: [delete]
+  - apiGroups: [""]
+    resources: [pods/eviction]
+    verbs: [create]
+  - apiGroups: [apps]
+    resources: [deployments/scale, statefulsets/scale]
+    verbs: [get, patch, update]
+{{- range $ws := .Values.workspaces }}
+{{- range $ns := $ws.restartScaleNamespaces }}
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: agent-workspaces-restart-scale-{{ $ws.name }}
+  namespace: {{ $ns }}
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: agent-workspaces-restart-scale
+subjects:
+  - kind: ServiceAccount
+    name: {{ $ws.name }}
+    namespace: {{ $.Release.Namespace }}
+{{- end }}
+{{- end }}
