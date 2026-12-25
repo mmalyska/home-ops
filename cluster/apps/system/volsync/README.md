@@ -89,6 +89,15 @@ any PVC. It logs `released <namespace>/<name>` for each one
 release (another finalizer, or a PVC uses it) makes the run fail with a `BLOCKED:` line, and `KubeCronJobLastRunFailed`
 fires. That case, and a stuck snapshot while the CronJob is not running, still need the manual steps.
 
+Two Loki alerts (`cluster/apps/system/loki/templates/rules-ceph-csi.yaml`) report the provisioner side, and both resolve by
+themselves after 1 hour:
+
+- `CSIProvisionerSnapshotSweeperNotStarted`: a csi-provisioner became leader but did not start its sweeper, as on
+  2026-12-24 (no `Starting SnapshotFinalizerProtection controller` line). Delete that pod so its Deployment starts a new
+  one, and check that the new pod logs the line.
+- `VolSyncSnapshotReleasedByCleanup`: the CronJob had to release a snapshot, so the sweeper missed it although it may be
+  running. Check which provisioner logged the last `removed orphaned finalizer`.
+
 Check:
 
 ```sh
