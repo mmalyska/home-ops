@@ -134,7 +134,8 @@ metadata:
 rules:
   - apiGroups: ["snapshot.storage.k8s.io"]
     resources: ["volumesnapshots"]
-    verbs: ["list", "patch"]
+    # kubectl patch reads the object first, so `get` is needed as well (without it every release was Forbidden).
+    verbs: ["get", "list", "patch"]
   - apiGroups: [""]
     resources: ["persistentvolumeclaims"]
     verbs: ["list"]
