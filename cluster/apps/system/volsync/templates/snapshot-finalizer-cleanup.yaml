@@ -1,0 +1,153 @@
+# Removes the ceph-csi provisioner finalizer from VolSync snapshots stuck in deletion, the fix in README.md ("A backup
+# stopped: VolumeSnapshot stuck in deletion") done automatically.
+#
+# The csi-provisioner adds `provisioner.storage.kubernetes.io/volumesnapshot-as-source-protection` while it clones a
+# snapshot into the mover's PVC. When its removal races with another update of the VolumeSnapshot it logs
+# "Failed to remove snapshot finalizer ... the object has been modified" and does not retry. Its own sweeper
+# (SnapshotFinalizerProtection, csi-provisioner v6.3.0) usually clears these, but it is not always running: after a
+# network outage on 2026-12-24 restarted both provisioners while the API server was down, neither started it, and 4
+# snapshots were stuck for over 13 hours. VolSync waits for the snapshot to go away, so every later backup of that
+# volume stopped.
+#
+# A snapshot is released only when all of these hold, the same checks as the manual fix:
+#   - its name starts with `volsync-` (snapshots made by VolSync),
+#   - it has had a deletionTimestamp for at least MIN_AGE_SECONDS (the sweeper takes about 90 s to 4 min),
+#   - its only finalizer is the provisioner one,
+#   - no PVC names it as dataSource or dataSourceRef.
+# The patch tests the finalizer list first, so it does nothing if the object changed after it was read.
+#
+# A volsync- snapshot stuck in deletion for longer than BLOCKED_AGE_SECONDS that it may not release (another finalizer,
+# or a PVC uses it) makes the run fail, which fires KubeCronJobLastRunFailed. Each removal is logged ("released").
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: volsync-snapshot-finalizer-cleanup
+spec:
+  schedule: "*/15 * * * *"
+  concurrencyPolicy: Forbid
+  startingDeadlineSeconds: 600
+  successfulJobsHistoryLimit: 1
+  failedJobsHistoryLimit: 1
+  jobTemplate:
+    spec:
+      backoffLimit: 0
+      activeDeadlineSeconds: 300
+      template:
+        spec:
+          serviceAccountName: volsync-snapshot-finalizer-cleanup
+          restartPolicy: Never
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 65534
+            runAsGroup: 65534
+            seccompProfile:
+              type: RuntimeDefault
+          containers:
+            - name: cleanup
+              image: docker.io/alpine/k8s:1.38.0@sha256:458c9a0c7d1d2b41405b932f03a55d0564b303d29ef65b6e7fbfdd0c989b47a9
+              command: ["/bin/bash", "-c"]
+              env:
+                - name: HOME
+                  value: /tmp
+                - name: FINALIZER
+                  value: provisioner.storage.kubernetes.io/volumesnapshot-as-source-protection
+                - name: MIN_AGE_SECONDS
+                  value: "900"
+                - name: BLOCKED_AGE_SECONDS
+                  value: "3600"
+                - name: DRY_RUN
+                  value: "false"
+              args:
+                - |
+                  set -euo pipefail
+                  now=$(date +%s)
+                  snaps=$(kubectl get volumesnapshots.snapshot.storage.k8s.io -A -o json)
+                  # namespace/name of every snapshot a PVC is created from
+                  in_use=$(kubectl get persistentvolumeclaims -A -o json | jq -c '[.items[]
+                    | .metadata.namespace as $ns
+                    | (.spec.dataSourceRef // empty, .spec.dataSource // empty)
+                    | select(.kind == "VolumeSnapshot")
+                    | "\(.namespace // $ns)/\(.name)"] | unique')
+                  stuck=$(jq -c --argjson now "$now" --argjson min "$MIN_AGE_SECONDS" '.items[]
+                    | select(.metadata.deletionTimestamp != null and (.metadata.name | startswith("volsync-")))
+                    | {ns: .metadata.namespace, name: .metadata.name, finalizers: (.metadata.finalizers // []),
+                       age: ($now - (.metadata.deletionTimestamp | fromdateiso8601))}
+                    | select(.age >= $min)' <<<"$snaps")
+                  released=0
+                  blocked=0
+                  while IFS= read -r s; do
+                    [ -n "$s" ] || continue
+                    ns=$(jq -r .ns <<<"$s"); name=$(jq -r .name <<<"$s"); age=$(jq -r .age <<<"$s")
+                    finalizers=$(jq -c .finalizers <<<"$s")
+                    used=$(jq --arg k "$ns/$name" 'index($k) != null' <<<"$in_use")
+                    want=$(jq -nc --arg f "$FINALIZER" '[$f]')
+                    if [ "$finalizers" = "$want" ] && [ "$used" = false ]; then
+                      if [ "$DRY_RUN" = true ]; then
+                        echo "would release $ns/$name (in deletion for ${age}s)"
+                        continue
+                      fi
+                      patch=$(jq -nc --argjson f "$want" '[{op: "test", path: "/metadata/finalizers", value: $f},
+                        {op: "remove", path: "/metadata/finalizers"}]')
+                      if kubectl -n "$ns" patch volumesnapshots.snapshot.storage.k8s.io "$name" --type=json -p "$patch" >/dev/null; then
+                        echo "released $ns/$name (in deletion for ${age}s)"
+                        released=$((released + 1))
+                      else
+                        echo "ERROR: could not release $ns/$name"
+                        blocked=$((blocked + 1))
+                      fi
+                    elif [ "$age" -ge "$BLOCKED_AGE_SECONDS" ]; then
+                      echo "BLOCKED: $ns/$name in deletion for ${age}s, finalizers=$finalizers, used by a PVC=$used; see cluster/apps/system/volsync/README.md"
+                      blocked=$((blocked + 1))
+                    else
+                      echo "waiting: $ns/$name in deletion for ${age}s, finalizers=$finalizers, used by a PVC=$used"
+                    fi
+                  done <<<"$stuck"
+                  echo "done: released=$released blocked=$blocked"
+                  [ "$blocked" -eq 0 ]
+              securityContext:
+                allowPrivilegeEscalation: false
+                readOnlyRootFilesystem: true
+                capabilities:
+                  drop: ["ALL"]
+              volumeMounts:
+                - name: tmp
+                  mountPath: /tmp
+              resources:
+                requests:
+                  cpu: 10m
+                  memory: 32Mi
+                limits:
+                  memory: 128Mi
+          volumes:
+            - name: tmp
+              emptyDir: {}
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: volsync-snapshot-finalizer-cleanup
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: volsync-snapshot-finalizer-cleanup
+rules:
+  - apiGroups: ["snapshot.storage.k8s.io"]
+    resources: ["volumesnapshots"]
+    verbs: ["list", "patch"]
+  - apiGroups: [""]
+    resources: ["persistentvolumeclaims"]
+    verbs: ["list"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: volsync-snapshot-finalizer-cleanup
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: volsync-snapshot-finalizer-cleanup
+subjects:
+  - kind: ServiceAccount
+    name: volsync-snapshot-finalizer-cleanup
+    namespace: volsync
