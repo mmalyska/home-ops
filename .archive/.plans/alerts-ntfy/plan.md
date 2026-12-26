@@ -1,14 +1,14 @@
 ---
-status: approved
+status: shipped
 owner: repository owner
 profile: STANDARD
 topology: HANDOFF
 base_sha: 1e7d2e2bfb2de6075f8fe73da90a2990d480fe7b
 branch: docs/alerts-ntfy-plan
 worktree: .worktrees/docs/alerts-ntfy-plan
-pr: "#6842"
+pr: "#6842, #6851, #6852, #6880"
 started: 2026-12-21
-updated: 2026-12-21
+updated: 2026-12-26
 ---
 
 # Alerts: from Discord to ntfy
@@ -27,7 +27,7 @@ repositories:
     - cluster/apps/system/prometheus-stack/values.yaml
     - cluster/apps/system/prometheus-stack/templates/alertmanager*
     - docs/src/k8s/ntfy.md
-    - .plans/alerts-ntfy/tasks.md
+    - .archive/.plans/alerts-ntfy/tasks.md
     - .plans/TODO.md
     - .archive/TODO.md
 secrets_new: [ALERTMANAGER_NTFY_TOKEN]

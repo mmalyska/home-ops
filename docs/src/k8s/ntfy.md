@@ -4,7 +4,7 @@
 `cluster/apps/system/ntfy` (namespace `ntfy`). It was added for the agent platform trial (plan
 `.archive/.plans/agent-platform-trial/plan.md`): Claude Code and Codex hooks post "needs approval" and "finished"
 events to it (the `agent-ntfy` script and hook settings are in the agent-platform repository, `scripts/`). Cluster alerts
-come to it as well (plan `.plans/alerts-ntfy/plan.md`): Alertmanager posts its webhook JSON to the
+come to it as well (plan `.archive/.plans/alerts-ntfy/plan.md`): Alertmanager posts its webhook JSON to the
 topic `alerts`, and ntfy turns it into a message with its own template, no bridge (see [Alerts](#alerts)).
 
 ## Access
@@ -43,8 +43,7 @@ Up to three action buttons per message (`Actions: view, ...; http, ...`).
 Alertmanager posts `critical` and `warning` alerts to `http://ntfy.ntfy.svc:8080/alerts?template=cluster-alerts` inside
 the cluster, with the token of the user `alertmanager` (AlertmanagerConfig `ntfy` in
 `cluster/apps/system/prometheus-stack/templates/alertmanagerconfig-ntfy.yaml`: grouped by namespace and severity,
-repeated every 12 hours, resolved ones sent too). Argo CD does not prune here, so the old Discord route removed from git
-keeps sending until the owner deletes it (plan step H03). After that, ntfy is the only way alerts leave the cluster:
+repeated every 12 hours, resolved ones sent too). ntfy is the only way alerts leave the cluster:
 when ntfy or the whole cluster is down, no alert arrives (plan decision D4; an outside check would close that gap and
 needs a plan of its own). The template is `cluster-alerts.yml` in the ConfigMap `ntfy-templates`
 (`templates/templates-configmap.yaml`), mounted read-only at `/etc/ntfy/templates`; a change of it restarts ntfy
