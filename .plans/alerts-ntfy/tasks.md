@@ -7,7 +7,7 @@ A pull request names the plan: `Plan: mmalyska/home-ops:.plans/alerts-ntfy/plan.
 - [x] T01 ntfy takes alerts
 - [x] H04 Subscribe on the phone
 - [x] T02 Alertmanager sends to ntfy
-- [ ] H02 Test, and one week of both
+- [x] H02 Test, and one week of both
 - [ ] T03 Discord ends
 - [ ] H03 Remove what is left
 
@@ -51,7 +51,7 @@ A pull request names the plan: `Plan: mmalyska/home-ops:.plans/alerts-ntfy/plan.
 
 ## H02 — Test, and one week of both
 
-- Status: in_progress (2026-12-22: test alerts critical and warning, and their resolution, arrived in Discord and ntfy, confirmed by the owner; 11:50Z webhook notifications 4, failed 0. 2026-12-26 mid-week check: over 4 days discord 19 and webhook 19 notifications, failed 0 on both, Alertmanager and ntfy not restarted, no errors in ntfy's logs. One week of both until about 2026-12-29). Owner: **owner**. Dependencies: T02 merged.
+- Status: complete (2026-12-26, closed early by the owner: every alert arrived in ntfy, resolved ones too. 2026-12-22: test alerts critical and warning, and their resolution, arrived in Discord and ntfy, confirmed by the owner; 11:50Z webhook notifications 4, failed 0. 2026-12-26 mid-week check: over 4 days discord 19 and webhook 19 notifications, failed 0 on both, Alertmanager and ntfy not restarted, no errors in ntfy's logs. The owner ended the week of both early). Owner: **owner**. Dependencies: T02 merged.
 - Steps: an agent prepares two test alerts, one `critical` and one `warning`, as a command for Alertmanager's API. Sending them needs the owner's consent. Then compare
   both ways for one week.
 - Done: the test alerts and every alert of the week arrived in ntfy, resolved ones too, and
@@ -59,7 +59,7 @@ A pull request names the plan: `Plan: mmalyska/home-ops:.plans/alerts-ntfy/plan.
 
 ## T03 — Discord ends
 
-- Status: planned. Note: `docs/src/k8s/ntfy.md` still calls `maxAlerts` "Open for T02"; T02 set 20, so T03 updates that line. Grade: standard. Dependencies: H02.
+- Status: in_progress (2026-12-26, branch `feat/alerts-ntfy-t03`). Note: `docs/src/k8s/ntfy.md` still calls `maxAlerts` "Open for T02"; T02 set 20, so T03 updates that line. Grade: standard. Dependencies: H02.
 - Files: `cluster/apps/system/prometheus-stack/templates/alertmanagerconfig-discord.yaml` and
   `alertmanager-discord-webhook-externalsecret.yaml` (removed), `cluster/apps/system/prometheus-stack/values.yaml` (comments), `docs/src/k8s/ntfy.md`,
   `.plans/TODO.md` and `.archive/TODO.md` (the item moves there verbatim, see "Archive a TODO item" in `.plans/README.md`).
