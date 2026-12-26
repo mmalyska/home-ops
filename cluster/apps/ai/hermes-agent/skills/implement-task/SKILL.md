@@ -81,7 +81,8 @@ Set these shell variables in every command block that follows, since the shell d
    or a patch file and `git apply <file>`.
 2. Checkpoint: when the card has a branch, commit and push it as in step 4 after each meaningful step (for example the change is written, or a check passes). A rerun then
    continues from the pushed branch instead of starting over. Call `kanban_heartbeat` with a short note during long steps.
-3. Do not touch files outside the scope on the card. Do not write secret values, the private domain or Bitwarden identifiers into any file, commit message or comment.
+3. Do not touch files outside the scope on the card. Do not write secret values or the private domain into any file, commit message or comment. A Bitwarden ID may appear only as the
+   ExternalSecret reference in a manifest or values file, on a line marked `#gitleaks:allow #SECRET_NAME`; anywhere else use the secret's name.
 4. Run the repository's standard checks (the ones its `AGENTS.md` lists for the files you changed) and any check the task names. Run no other check. If a hook or check fails
    because of your change, fix the cause. Never skip a hook.
 5. Record every check as PASS, FAIL or NOT RUN with the reason. A check you did not run is NOT RUN, never PASS. A failing check you could not fix is FAIL, and you say so.

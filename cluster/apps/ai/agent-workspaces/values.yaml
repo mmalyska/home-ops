@@ -40,6 +40,11 @@ workspaces:
       - name: paseo
         host: paseo-trial
         port: 6767
+    # Namespaces where this workspace may restart and scale workloads (role agent-workspaces-restart-scale, rbac.yaml):
+    # evict or delete pods, and set the replicas of Deployments and StatefulSets. It cannot change any workload spec.
+    # Owner decision 2026-12-25, to restart the ceph-csi provisioners after an outage.
+    restartScaleNamespaces:
+      - rook-ceph
   # Reviewer of the agent platform (mmalyska/agent-platform, docs/plans/merge-policy): Paseo Hub starts agents in its daemon that
   # review PRs as rudi-the-brain, with the same token and signing key as hermes-main.
   - name: mmalyska-agent-rudi
@@ -64,7 +69,7 @@ workspaces:
 # `replicas: 0` stops it.
 workspace:
   defaults:
-    image: ghcr.io/mmalyska/dev-workstation:2.0.0@sha256:6c0c108b58f9d69ee39e26ad8379d003f8d1d65bd8993511bdfef125ce44ea15
+    image: ghcr.io/mmalyska/dev-workstation:2.0.0@sha256:22fac98750500eaac463da86acaee8dce14a948845f80bfa0aca43a321a2af0f
     appLabel: agent-workspace
     kubernetesAccess: true
     secrets:

@@ -1,7 +1,7 @@
 embeddings:
   image:
     repository: ghcr.io/ggml-org/llama.cpp
-    tag: "server@sha256:9e7c030bddeb9cbaff272a4998bae7ddc6fb27fe218046d32be994beb87fe167"
+    tag: "server@sha256:717b514ae769fce39288dcc6eec8f19314d19e8339020881beae7fce03e6928e"
   fetchImage: alpine:3@sha256:deacde40308b959536d03736c06b3d40e090189155a25fe244ec5c606cf9dc2e
   model:
     file: nomic-embed-text-v1.5.f16.gguf

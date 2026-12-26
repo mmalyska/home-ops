@@ -1,6 +1,7 @@
 ---
 # ntfy (https://docs.ntfy.sh): push notifications to the owner's phone (Android app, instant delivery, no Firebase).
-# Publishers: the agents of the agent platform (topic `agents`); later Alertmanager through a bridge (topic `alerts`).
+# Publishers: the agents of the agent platform (topic `agents`) and Alertmanager (topic `alerts`, webhook JSON turned into
+# a message by the template `cluster-alerts`, templates/templates-configmap.yaml; plan .plans/alerts-ntfy).
 # Private instance: anonymous access is denied, users, tokens and access rules are declared (env below and
 # templates/auth-externalsecret.yaml), so the database holds nothing that cannot be rebuilt and is not backed up.
 # Plan: .archive/.plans/agent-platform-trial.
@@ -20,6 +21,7 @@ app-template:
       replicas: 1
       annotations:
         secret.reloader.stakater.com/reload: ntfy-auth
+        configmap.reloader.stakater.com/reload: ntfy-templates
       pod:
         securityContext:
           runAsUser: 1000
@@ -44,9 +46,12 @@ app-template:
             NTFY_BEHIND_PROXY: "true"
             NTFY_AUTH_FILE: /var/lib/ntfy/user.db
             NTFY_AUTH_DEFAULT_ACCESS: deny-all
-            # The owner reads `agents` (and later `alerts`); the trial agent may only publish to `agents`.
-            NTFY_AUTH_ACCESS: "owner:agents:ro,agent-trial:agents:wo"
+            # The owner reads `agents` and `alerts`; the trial agent may only publish to `agents`, Alertmanager only to
+            # `alerts`. Every user named here must be declared in NTFY_AUTH_USERS, or ntfy does not start.
+            NTFY_AUTH_ACCESS: "owner:agents:ro,owner:alerts:ro,agent-trial:agents:wo,alertmanager:alerts:wo"
             NTFY_CACHE_FILE: /var/lib/ntfy/cache.db
+            # Named message templates (`?template=<name>`), from the ConfigMap ntfy-templates. Also ntfy's default.
+            NTFY_TEMPLATE_DIR: /etc/ntfy/templates
             # No attachment-cache-dir: attachments stay off.
           envFrom:
             # Declared users and tokens. Optional, so the pod starts before the owner has created them.
@@ -111,3 +116,9 @@ app-template:
       size: 1Gi
       globalMounts:
         - path: /var/lib/ntfy
+    templates:
+      type: configMap
+      name: ntfy-templates
+      globalMounts:
+        - path: /etc/ntfy/templates
+          readOnly: true

@@ -1,0 +1,38 @@
+---
+# Alerts to ntfy, topic `alerts` (plan .plans/alerts-ntfy, docs/src/k8s/ntfy.md). The only receiver of
+# critical and warning alerts. ntfy turns the webhook JSON into a message with its
+# template `cluster-alerts`. Called inside the cluster, with the token of the ntfy user `alertmanager`.
+apiVersion: monitoring.coreos.com/v1alpha1
+kind: AlertmanagerConfig
+metadata:
+  name: ntfy
+  namespace: monitoring
+  labels:
+    app: kube-prometheus-stack
+    release: prometheus-stack
+spec:
+  route:
+    receiver: ntfy
+    groupBy: ['namespace', 'severity']
+    groupWait: 30s
+    groupInterval: 5m
+    repeatInterval: 12h
+    matchers:
+      - name: severity
+        matchType: =~
+        value: 'critical|warning'
+  receivers:
+    - name: ntfy
+      webhookConfigs:
+        - url: http://ntfy.ntfy.svc:8080/alerts?template=cluster-alerts
+          httpConfig:
+            authorization:
+              type: Bearer
+              credentials:
+                name: alertmanager-ntfy-token
+                key: token
+          # ntfy refuses a webhook body over 128 KiB before its template runs, and the whole group is lost.
+          # maxAlerts limits only the number of alerts, not their size: a group with very long texts can still
+          # pass 128 KiB. Watch alertmanager_notifications_failed_total{integration="webhook"}.
+          maxAlerts: 20
+          sendResolved: true

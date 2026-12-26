@@ -70,10 +70,10 @@ Embeddings use the CPU-only `llm-embeddings` server (llama.cpp, `llm` namespace)
 
 ## Secrets
 
-| Secret key             | Source (Bitwarden ID)                  | Used for       |
-| ---------------------- | -------------------------------------- | -------------- |
-| `S3_ACCESS_KEY_ID`     | `e00e1e38-ae37-479a-8b46-b409016331eb` | CNPG S3 backup |
-| `S3_ACCESS_SECRET_KEY` | `4d5a418c-82ed-4b8e-bfbf-b40901634ea4` | CNPG S3 backup |
+| Secret key             | Bitwarden secret | Used for       |
+| ---------------------- | ---------------- | -------------- |
+| `S3_ACCESS_KEY_ID`     | `S3_ACCESS_KEY`  | CNPG S3 backup |
+| `S3_ACCESS_SECRET_KEY` | `S3_SECRET_KEY`  | CNPG S3 backup |
 
 All secrets are provisioned by `ExternalSecret honcho-secrets` (ESO + `ClusterSecretStore bitwarden`). The CNPG operator additionally creates `honchodb-cnpg-app` automatically with `username` and `password` for the database connection.
 

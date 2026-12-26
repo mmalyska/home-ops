@@ -350,23 +350,16 @@ kube-prometheus-stack:
   alertmanager:
     # No `config:` block here — deliberately left as the chart's own
     # default (null receiver + Watchdog->null + standard inhibit_rules).
-    # Discord routing is handled entirely by the AlertmanagerConfig CRD
-    # (templates/alertmanagerconfig-discord.yaml) instead of a raw
-    # discord_configs entry in this values.yaml block, because the raw
-    # config path requires a webhook_url_file reference that the
-    # Prometheus Operator's config parser rejects in this environment
-    # ("field webhook_url_file not found in type alertmanager.discordConfig",
-    # confirmed live — prometheus-operator/prometheus-operator#7159, open
-    # upstream, fix unmerged as prometheus-operator/prometheus-operator#6346).
-    # The AlertmanagerConfig CRD's discordConfigs[].apiURL is a native
-    # SecretKeySelector, unaffected by that bug.
+    # Routing is handled entirely by AlertmanagerConfig CRDs:
+    # templates/alertmanagerconfig-ntfy.yaml sends critical and warning
+    # alerts to ntfy's topic `alerts` through a webhook (docs/src/k8s/ntfy.md).
     alertmanagerSpec:
       # AlertmanagerConfig objects default to only matching alerts in their
       # own namespace (the operator force-injects a namespace matcher on
       # their first-level route). CNPG alerts span every app namespace, so
-      # routing needs None here to let alertmanagerconfig-discord.yaml's own
-      # severity matcher control matching instead of an implicit namespace
-      # scope. There's only one AlertmanagerConfig object in this cluster,
+      # routing needs None here to let the AlertmanagerConfig's own severity
+      # matchers (ntfy) control matching instead of an implicit
+      # namespace scope. It is the cluster's own object in `monitoring`,
       # so there's no multi-tenant isolation being given up by this.
       alertmanagerConfigMatcherStrategy:
         type: None

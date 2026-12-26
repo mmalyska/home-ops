@@ -32,6 +32,17 @@ loki:
         # of input, and the size follows the stream count (about 265, with pod churn), not the ingest rate. 30m
         # cuts that about 6x; the cost is a longer WAL replay after a crash, nothing is lost.
         checkpoint_duration: 30m
+    # Log alerts. The rules come from ConfigMaps labelled `loki_rule` in this namespace (templates/rules-*.yaml), which
+    # the sidecar writes to /rules/fake: the local ruler reads <directory>/<tenant>/, and the tenant is `fake` with
+    # auth off. Before 2026-12-25 the ruler read /var/loki/rules (from common storage) and had no Alertmanager, so it
+    # ran with no rules. rule_path is the ruler's scratch copy and must not be the same directory.
+    rulerConfig:
+      storage:
+        type: local
+        local:
+          directory: /rules
+      rule_path: /var/loki/rules-temp
+      alertmanager_url: http://prometheus-stack-kube-prom-alertmanager.monitoring.svc:9093
   deploymentMode: SingleBinary
   singleBinary:
     replicas: 1
@@ -87,6 +98,9 @@ loki:
   lokiCanary:
     enabled: false
   sidecar:
+    rules:
+      # The tenant folder under loki.rulerConfig.storage.local.directory (see above).
+      folder: /rules/fake
     resources:
       requests:
         cpu: 10m

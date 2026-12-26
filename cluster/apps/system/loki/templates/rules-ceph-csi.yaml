@@ -1,0 +1,52 @@
+# Loki alerting rules for the ceph-csi snapshot finalizer problem (cluster/apps/system/volsync/README.md, "A backup
+# stopped: VolumeSnapshot stuck in deletion"). The Loki sidecar loads ConfigMaps with the label `loki_rule` from this
+# namespace; the ruler sends to Alertmanager (values.yaml, loki.rulerConfig).
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: loki-rules-ceph-csi
+  labels:
+    loki_rule: "true"
+data:
+  ceph-csi.yaml: |
+    groups:
+      - name: ceph-csi-snapshots
+        rules:
+          # A csi-provisioner that became leader ("Starting provisioner controller") without starting its snapshot
+          # finalizer sweeper. On 2026-12-24 both provisioners restarted while the API server was down and neither started
+          # it; stuck VolSync snapshots then went unnoticed for 13 hours. A healthy start logs both lines in the same
+          # second; `for` covers the moment between them. The window is the alert's lifetime: it resolves 1 hour after
+          # the start even if nothing was done, so act on the notification. Backtested on Loki data: fires for both
+          # pods on 2026-12-24 02:08-02:20, silent for the starts on 2026-12-20 and 2026-12-25.
+          - alert: CSIProvisionerSnapshotSweeperNotStarted
+            expr: |
+              sum by (pod) (count_over_time({namespace="rook-ceph", container="csi-provisioner"} |= "Starting provisioner controller" [1h]))
+              unless on (pod)
+              sum by (pod) (count_over_time({namespace="rook-ceph", container="csi-provisioner"} |= "Starting SnapshotFinalizerProtection controller" [1h]))
+            for: 2m
+            labels:
+              severity: warning
+              namespace: rook-ceph
+            annotations:
+              summary: csi-provisioner {{`{{ $labels.pod }}`}} started without its snapshot finalizer sweeper
+              description: >-
+                {{`{{ $labels.pod }}`}} became leader but did not log "Starting SnapshotFinalizerProtection controller", so
+                VolumeSnapshots left with the provisioner finalizer are not cleaned up by it. The CronJob
+                volsync/volsync-snapshot-finalizer-cleanup still releases VolSync ones after 15 minutes. Delete the pod so
+                its Deployment starts a new one, and check that the new pod logs the line. This alert resolves by itself 1
+                hour after the start. See cluster/apps/system/volsync/README.md.
+          # The CronJob released a snapshot, so the provisioner's sweeper missed it for 15 minutes (it normally clears
+          # one within 4 minutes): it is not running, or it is running and not working, as in November 2026.
+          - alert: VolSyncSnapshotReleasedByCleanup
+            expr: |
+              sum(count_over_time({namespace="volsync", container="cleanup"} |~ "^released " [1h])) > 0
+            labels:
+              severity: warning
+              namespace: volsync
+            annotations:
+              summary: The VolSync snapshot cleanup had to release a stuck snapshot
+              description: >-
+                volsync-snapshot-finalizer-cleanup released {{`{{ $value }}`}} VolumeSnapshot(s) in the last hour, so backups
+                kept running, but the csi-provisioner sweeper did not clear them. Check which provisioner pods logged
+                "Starting SnapshotFinalizerProtection controller" and the last "removed orphaned finalizer"
+                (cluster/apps/system/volsync/README.md). Job logs: {namespace="volsync", container="cleanup"} in Loki.
