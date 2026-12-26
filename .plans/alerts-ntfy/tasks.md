@@ -51,7 +51,7 @@ A pull request names the plan: `Plan: mmalyska/home-ops:.plans/alerts-ntfy/plan.
 
 ## H02 — Test, and one week of both
 
-- Status: in_progress (2026-12-22: test alerts critical and warning, and their resolution, arrived in Discord and ntfy, confirmed by the owner; 11:50Z webhook notifications 4, failed 0. One week of both until about 2026-12-29). Owner: **owner**. Dependencies: T02 merged.
+- Status: in_progress (2026-12-22: test alerts critical and warning, and their resolution, arrived in Discord and ntfy, confirmed by the owner; 11:50Z webhook notifications 4, failed 0. 2026-12-26 mid-week check: over 4 days discord 19 and webhook 19 notifications, failed 0 on both, Alertmanager and ntfy not restarted, no errors in ntfy's logs. One week of both until about 2026-12-29). Owner: **owner**. Dependencies: T02 merged.
 - Steps: an agent prepares two test alerts, one `critical` and one `warning`, as a command for Alertmanager's API. Sending them needs the owner's consent. Then compare
   both ways for one week.
 - Done: the test alerts and every alert of the week arrived in ntfy, resolved ones too, and
