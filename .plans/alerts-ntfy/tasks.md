@@ -59,7 +59,7 @@ A pull request names the plan: `Plan: mmalyska/home-ops:.plans/alerts-ntfy/plan.
 
 ## T03 — Discord ends
 
-- Status: planned (2026-12-26: ready, H02 is done; the orchestrator runs it). Note: `docs/src/k8s/ntfy.md` still calls `maxAlerts` "Open for T02"; T02 set 20, so T03 updates that line. Grade: standard. Dependencies: H02.
+- Status: review (2026-12-26: PR #6880 open, branch `feat/alerts-ntfy-t03`, done in an interactive session after the owner confirmed again that every alert arrived on the phone; lint and check-plans green; waits for review and the owner's merge, then H03). Grade: standard. Dependencies: H02.
 - Files: `cluster/apps/system/prometheus-stack/templates/alertmanagerconfig-discord.yaml` and
   `alertmanager-discord-webhook-externalsecret.yaml` (removed), `cluster/apps/system/prometheus-stack/values.yaml` (comments), `docs/src/k8s/ntfy.md`,
   `.plans/TODO.md` and `.archive/TODO.md` (the item moves there verbatim, see "Archive a TODO item" in `.plans/README.md`).
