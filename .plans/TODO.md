@@ -30,6 +30,19 @@ General backlog items not tied to a specific plan. Last reviewed 2026-12-26. Fin
       uses it (`.archive/.plans/alerts-ntfy/tasks.md`, H03; the live objects in `monitoring` are deleted). Left: the
       webhook in the Discord channel settings, and the item `ALERTMANAGER_DISCORD_WEBHOOK` in Bitwarden. Owner's steps.
 
+- [ ] **Plan archive PRs: let merge-gate accept a plan's own archive move (from the alerts-ntfy close-out, 2026-12-26).**
+      An archive PR always fails merge-gate's scope check, because no plan's scope lists `.plans/<slug>/plan.md`,
+      `.archive/.plans/<slug>/**`, `.plans/list.md` or `.archive/.plans/list.md` (#6882: rudi could not approve, the
+      owner merged anyway). Options: (1) `merge-gate` in agent-platform (`scripts/merge-gate.md`) counts those paths as
+      in scope for the PR that archives its own plan; (2) the plan template in `.plans/README.md` adds them to every
+      plan's scope. (1) fixes it once for every repository; it is an owner path in agent-platform.
+
+- [ ] **Grafana restarts on every prometheus-stack sync (seen 2026-12-26).** `values.yaml` sets no admin credentials,
+      so the Grafana chart generates a random `admin-password` each time it renders (the Helm diff on #6880 shows it
+      changing). The chart's Secret checksum then changes and the Deployment rolls: two rollouts in about a minute
+      when #6880 and #6881 merged. Fix: take the admin login from an ExternalSecret through `grafana.admin.existingSecret`
+      (with `userKey` and `passwordKey`), and check after the next sync that the ReplicaSet does not change.
+
 ## Waiting on something external
 
 - [ ] **Renovate: check that `dev-workspace` gets its own image PR (from the drop-coder close-out, 2026-12-14).** A merge restarts the workspace, so `.github/renovate/groups.json5` splits the `dev-workstation` image into separate PRs for `dev-workspace` and `agent-workspaces`. The split was never simulated. At the next `dev-workstation` digest bump, check that no PR changes both `values.yaml` files.
