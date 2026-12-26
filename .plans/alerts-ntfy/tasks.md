@@ -8,7 +8,7 @@ A pull request names the plan: `Plan: mmalyska/home-ops:.plans/alerts-ntfy/plan.
 - [x] H04 Subscribe on the phone
 - [x] T02 Alertmanager sends to ntfy
 - [x] H02 Test, and one week of both
-- [ ] T03 Discord ends
+- [x] T03 Discord ends
 - [ ] H03 Remove what is left
 
 ## H01 — User and tokens
@@ -59,7 +59,7 @@ A pull request names the plan: `Plan: mmalyska/home-ops:.plans/alerts-ntfy/plan.
 
 ## T03 — Discord ends
 
-- Status: review (2026-12-26: PR #6880 open, branch `feat/alerts-ntfy-t03`, done in an interactive session after the owner confirmed again that every alert arrived on the phone; lint and check-plans green; waits for review and the owner's merge, then H03). Grade: standard. Dependencies: H02.
+- Status: complete (2026-12-26, PR #6880 merged as cfdaac4 by the owner after 3 review rounds; the owner confirmed the template comment hunk and the early close of H02 on the PR. The wording outside the plan went to #6881, merged as 622b44a. Argo CD reports the AlertmanagerConfig `discord` and the ExternalSecret `alertmanager-discord-webhook` as needing a prune, and Alertmanager still has the receiver `monitoring/discord/discord`: H03). Grade: standard. Dependencies: H02.
 - Files: `cluster/apps/system/prometheus-stack/templates/alertmanagerconfig-discord.yaml` and
   `alertmanager-discord-webhook-externalsecret.yaml` (removed), `cluster/apps/system/prometheus-stack/values.yaml` (comments), `docs/src/k8s/ntfy.md`,
   `.plans/TODO.md` and `.archive/TODO.md` (the item moves there verbatim, see "Archive a TODO item" in `.plans/README.md`).
@@ -69,7 +69,7 @@ A pull request names the plan: `Plan: mmalyska/home-ops:.plans/alerts-ntfy/plan.
 
 ## H03 — Remove what is left
 
-- Status: planned. Owner: **owner**. Dependencies: T03 merged.
+- Status: planned (2026-12-26: ready, T03 merged). Owner: **owner**. Dependencies: T03 merged.
 - Steps: delete the `AlertmanagerConfig` `discord` and the ExternalSecret and Secret `alertmanager-discord-webhook` in `monitoring`; then the webhook in Discord
   and `ALERTMANAGER_DISCORD_WEBHOOK` in Bitwarden.
 - Done: Alertmanager's configuration has no Discord receiver.
