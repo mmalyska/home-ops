@@ -1,7 +1,7 @@
 ---
 # ntfy (https://docs.ntfy.sh): push notifications to the owner's phone (Android app, instant delivery, no Firebase).
 # Publishers: the agents of the agent platform (topic `agents`) and Alertmanager (topic `alerts`, webhook JSON turned into
-# a message by the template `cluster-alerts`, templates/templates-configmap.yaml; plan .plans/alerts-ntfy).
+# a message by the template `cluster-alerts`, templates/templates-configmap.yaml; plan .archive/.plans/alerts-ntfy).
 # Private instance: anonymous access is denied, users, tokens and access rules are declared (env below and
 # templates/auth-externalsecret.yaml), so the database holds nothing that cannot be rebuilt and is not backed up.
 # Plan: .archive/.plans/agent-platform-trial.

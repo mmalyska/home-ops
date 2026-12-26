@@ -55,3 +55,4 @@ Archived plans are history, not instructions: see [README.md](README.md).
 | [drop-coder](drop-coder/plan.md) | `dev-workspace` and both Hermes workspaces as plain GitOps apps on the shared chart `charts/workspace`, reached over SSH, with the live Deployments and volumes adopted in place; Coder, its database and template push removed (#6696, #6712, #6713, #6715, #6717, archived in this PR) | 2026-12-14 |
 | [agent-platform-trial](agent-platform-trial/plan.md) | Paseo trial pod in agent-workspaces and a self-hosted ntfy for agent pushes (#6746, #6747) | 2026-12-16 |
 | [agent-trial-paseo-daemon](agent-trial-paseo-daemon/plan.md) | The agent trial pod starts Paseo by itself (a `daemons` container in charts/workspace) (#6749) | 2026-12-16 |
+| [alerts-ntfy](alerts-ntfy/plan.md) | Alertmanager sends critical and warning alerts to ntfy (topic `alerts`, ntfy's own template, no bridge); Discord removed (#6842, #6851, #6852, #6880, #6881) | 2026-12-26 |

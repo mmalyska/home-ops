@@ -1,7 +1,7 @@
 # Message templates of ntfy, mounted read-only at /etc/ntfy/templates (values.yaml). A publisher picks one with
 # `?template=<file name without .yml>`. A change here restarts ntfy (Reloader, values.yaml).
 #
-# cluster-alerts: Alertmanager's webhook JSON -> title, message, priority (plan .plans/alerts-ntfy).
+# cluster-alerts: Alertmanager's webhook JSON -> title, message, priority (plan .archive/.plans/alerts-ntfy).
 # ntfy refuses a title or message over 4,096 bytes after the template, and then the alert is lost. So every text is cut
 # by bytes, a cut never splits a character (trailing partial UTF-8 bytes read as U+FFFD and are removed), alerts are
 # added only while the message stays under 3,800 bytes, and a message with any cut (an alert left out or a text

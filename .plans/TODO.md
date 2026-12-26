@@ -26,6 +26,10 @@ General backlog items not tied to a specific plan. Last reviewed 2026-12-26. Fin
       `api.anthropic.com` (Claude Code and Paseo's usage check), `chatgpt.com` (Codex and Paseo's usage check) and the
       ntfy route (pushes from the hooks, the daemon and the plugin).
 
+- [ ] **Discord: delete the old alert webhook (from the alerts-ntfy close-out, 2026-12-26).** Alertmanager no longer
+      uses it (`.archive/.plans/alerts-ntfy/tasks.md`, H03; the live objects in `monitoring` are deleted). Left: the
+      webhook in the Discord channel settings, and the item `ALERTMANAGER_DISCORD_WEBHOOK` in Bitwarden. Owner's steps.
+
 ## Waiting on something external
 
 - [ ] **Renovate: check that `dev-workspace` gets its own image PR (from the drop-coder close-out, 2026-12-14).** A merge restarts the workspace, so `.github/renovate/groups.json5` splits the `dev-workstation` image into separate PRs for `dev-workspace` and `agent-workspaces`. The split was never simulated. At the next `dev-workstation` digest bump, check that no PR changes both `values.yaml` files.

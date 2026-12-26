@@ -1,7 +1,7 @@
 # Tasks: alerts from Discord to ntfy
 
 The plan is in [plan.md](plan.md). Status values: planned, in_progress, review, blocked, complete. T tasks are the agent's, H tasks the owner's.
-A pull request names the plan: `Plan: mmalyska/home-ops:.plans/alerts-ntfy/plan.md` and `Task: T01`.
+A pull request names the plan: `Plan: mmalyska/home-ops:.archive/.plans/alerts-ntfy/plan.md` and `Task: T01`.
 
 - [x] H01 User and tokens
 - [x] T01 ntfy takes alerts
@@ -9,7 +9,7 @@ A pull request names the plan: `Plan: mmalyska/home-ops:.plans/alerts-ntfy/plan.
 - [x] T02 Alertmanager sends to ntfy
 - [x] H02 Test, and one week of both
 - [x] T03 Discord ends
-- [ ] H03 Remove what is left
+- [x] H03 Remove what is left
 
 ## H01 — User and tokens
 
@@ -69,7 +69,7 @@ A pull request names the plan: `Plan: mmalyska/home-ops:.plans/alerts-ntfy/plan.
 
 ## H03 — Remove what is left
 
-- Status: planned (2026-12-26: ready, T03 merged). Owner: **owner**. Dependencies: T03 merged.
+- Status: complete (2026-12-26: the owner deleted the AlertmanagerConfig `discord` and the ExternalSecret `alertmanager-discord-webhook`; Alertmanager's receivers are `null` and `monitoring/ntfy/ntfy`, prometheus-stack Synced and Healthy. The Discord webhook and `ALERTMANAGER_DISCORD_WEBHOOK` in Bitwarden moved to `.plans/TODO.md`). Owner: **owner**. Dependencies: T03 merged.
 - Steps: delete the `AlertmanagerConfig` `discord` and the ExternalSecret and Secret `alertmanager-discord-webhook` in `monitoring`; then the webhook in Discord
   and `ALERTMANAGER_DISCORD_WEBHOOK` in Bitwarden.
 - Done: Alertmanager's configuration has no Discord receiver.
