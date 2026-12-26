@@ -235,3 +235,14 @@ Done: Alertmanager sends critical and warning alerts to ntfy (plan `.plans/alert
       as `xenrox/ntfy-alertmanager` (priority, tags, a "silence" action) or `alexbakker/alertmanager-ntfy`. Needs its
       own plan: a topic and a write-only token for the bridge, routing and priorities per severity, a test alert, then
       removing the Discord receiver.
+
+## Moved 2026-12-26 (merge-gate and archive PRs)
+
+Done with option 1: `merge-gate` counts the move of a plan's folder to `.archive/` and both plan lists as in scope for the PR that moves its own `plan.md` (agent-platform #58, `scripts/merge-gate.md`); it reaches rudi's pod with the next agent image.
+
+- [ ] **Plan archive PRs: let merge-gate accept a plan's own archive move (from the alerts-ntfy close-out, 2026-12-26).**
+      An archive PR always fails merge-gate's scope check, because no plan's scope lists `.plans/<slug>/plan.md`,
+      `.archive/.plans/<slug>/**`, `.plans/list.md` or `.archive/.plans/list.md` (#6882: rudi could not approve, the
+      owner merged anyway). Options: (1) `merge-gate` in agent-platform (`scripts/merge-gate.md`) counts those paths as
+      in scope for the PR that archives its own plan; (2) the plan template in `.plans/README.md` adds them to every
+      plan's scope. (1) fixes it once for every repository; it is an owner path in agent-platform.

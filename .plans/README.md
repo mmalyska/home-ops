@@ -78,6 +78,7 @@ Record the outcome in the archive PR description: what was extracted and where, 
 1. The delivering PRs are merged and any live follow-up is done or recorded in [`TODO.md`](TODO.md).
 2. Do "Extract knowledge before archiving" above.
 3. In a small `chore(plans)` PR set `status` to `shipped` (or `dropped`, `superseded`) with the PR numbers, then move the folder verbatim: `git mv .plans/<slug> .archive/.plans/<slug>`.
+   The PR names the plan where it is on `main`, not its archive path (`Plan: mmalyska/home-ops:.plans/<slug>/plan.md`); `merge-gate` then counts the move and both plan lists as in scope (`scripts/merge-gate.md` in agent-platform).
 4. Rewrite links to the moved files by path replace (links use full repo-root paths), delete the row from `.plans/list.md`, and add one row to [`.archive/.plans/list.md`](../.archive/.plans/list.md) (Plan, Description, Completed; the description may end with the PR number).
 5. Run `.agents/bin/check-plans`; it must report no errors.
 
