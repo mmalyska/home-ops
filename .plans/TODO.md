@@ -1,6 +1,6 @@
 # TODO
 
-General backlog items not tied to a specific plan. Last reviewed 2026-12-14. Finished items are moved to `.archive/TODO.md`.
+General backlog items not tied to a specific plan. Last reviewed 2026-12-26. Finished items are moved to `.archive/TODO.md`.
 
 ---
 
@@ -25,12 +25,6 @@ General backlog items not tied to a specific plan. Last reviewed 2026-12-14. Fin
       `.plans/cilium-observability-egress`: besides what every workspace reaches, `mmalyska-agent-trial` needs
       `api.anthropic.com` (Claude Code and Paseo's usage check), `chatgpt.com` (Codex and Paseo's usage check) and the
       ntfy route (pushes from the hooks, the daemon and the plugin).
-
-- [ ] **Alerts: move Alertmanager from Discord to ntfy (owner's wish, 2026-12-16).** ntfy is deployed
-      (`docs/src/k8s/ntfy.md`). Alertmanager has no native ntfy receiver: use its webhook receiver with a bridge such
-      as `xenrox/ntfy-alertmanager` (priority, tags, a "silence" action) or `alexbakker/alertmanager-ntfy`. Needs its
-      own plan: a topic and a write-only token for the bridge, routing and priorities per severity, a test alert, then
-      removing the Discord receiver.
 
 ## Waiting on something external
 

@@ -1,6 +1,6 @@
 ---
-# Alerts to ntfy, topic `alerts` (plan .plans/alerts-ntfy, docs/src/k8s/ntfy.md). Same route as
-# alertmanagerconfig-discord.yaml; only the receiver differs. ntfy turns the webhook JSON into a message with its
+# Alerts to ntfy, topic `alerts` (plan .plans/alerts-ntfy, docs/src/k8s/ntfy.md). The only receiver of
+# critical and warning alerts. ntfy turns the webhook JSON into a message with its
 # template `cluster-alerts`. Called inside the cluster, with the token of the ntfy user `alertmanager`.
 apiVersion: monitoring.coreos.com/v1alpha1
 kind: AlertmanagerConfig
