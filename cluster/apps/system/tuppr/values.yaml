@@ -8,7 +8,7 @@ tuppr:
   monitoring:
     serviceMonitor:
       enabled: true
-    # The chart rule TupprUpgradeBlocked (reason Waiting.* or Suspended, for 30m, warning, routed to Discord)
+    # The chart rule TupprUpgradeBlocked (reason Waiting.* or Suspended, for 30m, warning, routed to ntfy)
     # fires for a suspended CR. Both CRs are unsuspended now, so the rules are on; suspending a CR again (to stop a
     # run or hold an upgrade) pages after 30 minutes, which is intended.
     prometheusRule:

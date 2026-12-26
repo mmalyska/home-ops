@@ -353,7 +353,6 @@ kube-prometheus-stack:
     # Routing is handled entirely by AlertmanagerConfig CRDs:
     # templates/alertmanagerconfig-ntfy.yaml sends critical and warning
     # alerts to ntfy's topic `alerts` through a webhook (docs/src/k8s/ntfy.md).
-    # Discord got the same alerts until plan .plans/alerts-ntfy, T03.
     alertmanagerSpec:
       # AlertmanagerConfig objects default to only matching alerts in their
       # own namespace (the operator force-injects a namespace matcher on

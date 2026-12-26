@@ -4,7 +4,7 @@
 `cluster/apps/system/ntfy` (namespace `ntfy`). It was added for the agent platform trial (plan
 `.archive/.plans/agent-platform-trial/plan.md`): Claude Code and Codex hooks post "needs approval" and "finished"
 events to it (the `agent-ntfy` script and hook settings are in the agent-platform repository, `scripts/`). Cluster alerts
-come to it as well, and no longer to Discord (plan `.plans/alerts-ntfy/plan.md`): Alertmanager posts its webhook JSON to the
+come to it as well (plan `.plans/alerts-ntfy/plan.md`): Alertmanager posts its webhook JSON to the
 topic `alerts`, and ntfy turns it into a message with its own template, no bridge (see [Alerts](#alerts)).
 
 ## Access

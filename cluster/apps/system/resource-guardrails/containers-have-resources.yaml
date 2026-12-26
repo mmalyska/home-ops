@@ -2,7 +2,7 @@
 # Warns (never denies) when a Pod is created with a container that has no cpu or
 # memory request, or no memory limit. Warn shows up in kubectl output; Audit puts
 # the violation in the API server audit annotations. The Prometheus alert
-# ContainerMissingMemoryLimit is the backstop that actually reaches Discord.
+# ContainerMissingMemoryLimit is the backstop that actually reaches the phone (ntfy).
 apiVersion: admissionregistration.k8s.io/v1
 kind: ValidatingAdmissionPolicy
 metadata:
