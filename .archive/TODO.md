@@ -225,3 +225,13 @@ Dropped by the owner: there will be no admin pod in the cluster, because a pod d
 Done with option 1: `pods/exec` for the workspace ServiceAccount in `llm`, `honcho`, `media` and `nextcloud` only (`execNamespaces` in `cluster/apps/system/dev-workspace/values.yaml`); `ai`, `agent-workspaces` and `hermes-agent` were left out after checking their pods' Secrets and ServiceAccount RBAC, and how to add a namespace is in `docs/src/k8s/dev-workspace.md` ("Boundaries").
 
 - [ ] **Pod exec for Kubernetes debugging in the Coder workspace (split from the admin workspace item archived in `.archive/TODO.md`, "Moved 2026-12-09").** Debugging that needs `kubectl exec` (the Ceph toolbox, a shell in an app pod) now needs the laptop devcontainer, even when no node is touched. The blocker is the credential, not the agent: whatever the workspace ServiceAccount may do, the Coder provisioner can do too (it creates a Deployment in `dev-workspace` that mounts any Secret there), and Claude's `ask` rule on `kubectl exec` does not cover Codex, scripts or direct API calls. Options to weigh: (1) `pods/exec` in a named namespace list (the `execNamespaces` of #6116) that leaves out the namespaces holding credentials (`kube-system`, `argocd`, `external-secrets`, `dev-workspace`, and `rook-ceph` unless the toolbox is wanted: it carries the Ceph admin keyring); (2) a RoleBinding in its own Argo CD app, kept disabled, that the owner turns on for a debugging session and off afterwards (access-control apps are excluded from the workspace's sync rights); (3) no exec, with read paths instead (metrics and logs already cover most cases). Decide with `docs/src/k8s/dev-workspace.md` ("Boundaries") and `.agents/policy/permissions.md` (the read-only exec allowlist).
+
+## Moved 2026-12-26
+
+Done: Alertmanager sends critical and warning alerts to ntfy (plan `.plans/alerts-ntfy`, T01 to T03, without a bridge: ntfy's own template), and the Discord receiver is removed from git; deleting the live Discord objects is the owner's step H03 of that plan.
+
+- [ ] **Alerts: move Alertmanager from Discord to ntfy (owner's wish, 2026-12-16).** ntfy is deployed
+      (`docs/src/k8s/ntfy.md`). Alertmanager has no native ntfy receiver: use its webhook receiver with a bridge such
+      as `xenrox/ntfy-alertmanager` (priority, tags, a "silence" action) or `alexbakker/alertmanager-ntfy`. Needs its
+      own plan: a topic and a write-only token for the bridge, routing and priorities per severity, a test alert, then
+      removing the Discord receiver.

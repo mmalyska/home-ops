@@ -4,8 +4,8 @@
 `cluster/apps/system/ntfy` (namespace `ntfy`). It was added for the agent platform trial (plan
 `.archive/.plans/agent-platform-trial/plan.md`): Claude Code and Codex hooks post "needs approval" and "finished"
 events to it (the `agent-ntfy` script and hook settings are in the agent-platform repository, `scripts/`). Cluster alerts
-move from Discord to it (plan `.plans/alerts-ntfy/plan.md`): Alertmanager posts its webhook JSON to the topic `alerts`, and ntfy
-turns it into a message with its own template, no bridge (see [Alerts](#alerts)).
+come to it as well, and no longer to Discord (plan `.plans/alerts-ntfy/plan.md`): Alertmanager posts its webhook JSON to the
+topic `alerts`, and ntfy turns it into a message with its own template, no bridge (see [Alerts](#alerts)).
 
 ## Access
 
@@ -40,8 +40,11 @@ Up to three action buttons per message (`Actions: view, ...; http, ...`).
 
 ## Alerts
 
-Alertmanager posts to `http://ntfy.ntfy.svc:8080/alerts?template=cluster-alerts` inside the cluster, with the token of the
-user `alertmanager`. The template is `cluster-alerts.yml` in the ConfigMap `ntfy-templates`
+Alertmanager posts `critical` and `warning` alerts to `http://ntfy.ntfy.svc:8080/alerts?template=cluster-alerts` inside the
+cluster, with the token of the user `alertmanager` (AlertmanagerConfig `ntfy` in
+`cluster/apps/system/prometheus-stack/templates/alertmanagerconfig-ntfy.yaml`: grouped by namespace and severity, repeated
+every 12 hours, resolved ones sent too). It is the only way alerts leave the cluster: when ntfy or the whole cluster is down,
+no alert arrives (plan decision D4; an outside check would close that gap and needs a plan of its own). The template is `cluster-alerts.yml` in the ConfigMap `ntfy-templates`
 (`templates/templates-configmap.yaml`), mounted read-only at `/etc/ntfy/templates`; a change of it restarts ntfy (Reloader).
 
 | Part     | Content                                                                                                                                                                                      |
@@ -60,9 +63,9 @@ ntfy also refuses a webhook body over 128 KiB (`JSON body too large`) before the
 is lost. 60 alerts with short texts are about 40 KB, but alerts with long descriptions can pass that limit. `maxAlerts` on
 the Alertmanager webhook limits only the number of alerts, not their size: in one test, 20 alerts with 1,000 four-byte
 characters each made a body of about 106 KB, but 20 descriptions of 2,000 four-byte characters are already 160,000 bytes
-before the JSON around them. So `maxAlerts` lowers the risk and does not remove it. **Open for T02:** choose `maxAlerts`
-and decide how to handle groups whose texts are still too long (for example, keep descriptions short in the alert rules
-and watch `alertmanager_notifications_failed_total{integration="webhook"}`).
+before the JSON around them. So `maxAlerts` lowers the risk and does not remove it. The webhook sets `maxAlerts: 20`, and
+the owner accepted the rest of the risk (2026-12-22): keep descriptions in alert rules short, and watch
+`alertmanager_notifications_failed_total{integration="webhook"}`.
 
 To try the template, render it with ntfy's own code: in a checkout of ntfy at the deployed tag, a test in `server/` that
 sets `Config.TemplateDir` to a directory with `cluster-alerts.yml` (taken from `helm template`) and calls
