@@ -24,7 +24,7 @@ the running version (see "The first run" below). `KubernetesUpgrade/kubernetes` 
 v1.14.4 on all four nodes, ran on 2026-10-21 (see "The first real Talos upgrade" below); it covered the installer
 pre-pull, the drain, the node reboots and the nv1 image swap. The Talos health gate itself was not tested with a
 blocking Job (the Kubernetes run tested it). The chart's `PrometheusRule` is on again (`values.yaml`);
-`TupprUpgradeBlocked` (reason `Waiting.*` or `Suspended`, for 30m, warning, routed to ntfy) fires if a CR is
+`TupprUpgradeBlocked` (reason `Waiting.*` or `Suspended`, for 30m, warning, routed to Discord) fires if a CR is
 suspended again, which is intended. Anything below marked "to be confirmed on the first run" is expected behaviour taken
 from tuppr's source, not observed here.
 

@@ -41,7 +41,7 @@ topk(15, resource_audit:container_memory_max_vs_limit:ratio)
 
 Rows are per pod name, so a pod that was replaced in the window shows up twice; compare the current one.
 
-## Alerts (all go to ntfy)
+## Alerts (all go to Discord)
 
 - `ContainerMemoryNearLimit`: RSS over 90% of the limit for 15 minutes. Covers every container; `llama-server` was excluded until 2026-10-29 (Gemma sat near its limit, LFM3-VL-2B peaks around 54% of 8Gi).
   - It reads `container_memory_rss`, not the working set (since 2026-12-20). The working set includes page cache that the kernel

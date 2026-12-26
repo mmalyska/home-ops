@@ -40,12 +40,15 @@ Up to three action buttons per message (`Actions: view, ...; http, ...`).
 
 ## Alerts
 
-Alertmanager posts `critical` and `warning` alerts to `http://ntfy.ntfy.svc:8080/alerts?template=cluster-alerts` inside the
-cluster, with the token of the user `alertmanager` (AlertmanagerConfig `ntfy` in
-`cluster/apps/system/prometheus-stack/templates/alertmanagerconfig-ntfy.yaml`: grouped by namespace and severity, repeated
-every 12 hours, resolved ones sent too). It is the only way alerts leave the cluster: when ntfy or the whole cluster is down,
-no alert arrives (plan decision D4; an outside check would close that gap and needs a plan of its own). The template is `cluster-alerts.yml` in the ConfigMap `ntfy-templates`
-(`templates/templates-configmap.yaml`), mounted read-only at `/etc/ntfy/templates`; a change of it restarts ntfy (Reloader).
+Alertmanager posts `critical` and `warning` alerts to `http://ntfy.ntfy.svc:8080/alerts?template=cluster-alerts` inside
+the cluster, with the token of the user `alertmanager` (AlertmanagerConfig `ntfy` in
+`cluster/apps/system/prometheus-stack/templates/alertmanagerconfig-ntfy.yaml`: grouped by namespace and severity,
+repeated every 12 hours, resolved ones sent too). Argo CD does not prune here, so the old Discord route removed from git
+keeps sending until the owner deletes it (plan step H03). After that, ntfy is the only way alerts leave the cluster:
+when ntfy or the whole cluster is down, no alert arrives (plan decision D4; an outside check would close that gap and
+needs a plan of its own). The template is `cluster-alerts.yml` in the ConfigMap `ntfy-templates`
+(`templates/templates-configmap.yaml`), mounted read-only at `/etc/ntfy/templates`; a change of it restarts ntfy
+(Reloader).
 
 | Part     | Content                                                                                                                                                                                      |
 | -------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
