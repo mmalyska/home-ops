@@ -105,7 +105,7 @@ start (`grep "deep-scrub starts"` in mon logs) causing I/O contention.
 > — `bluestore_slow_ops_warn_lifetime` defaults to **86400s (24h)** after the
 > *last* slow op, regardless of whether the underlying cause (e.g. a 2-minute
 > scrub-induced latency spike) is long gone. A HEALTH_WARN that "took 24h to
-> resolve" per an external alert (Discord, PagerDuty, etc.) can mean the
+> resolve" per an external alert (ntfy, PagerDuty, etc.) can mean the
 > alert just outlived a problem that self-resolved in minutes — always check
 > the underlying metric/log timeline before assuming an active, ongoing
 > issue.
