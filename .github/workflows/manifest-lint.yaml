@@ -28,7 +28,7 @@ jobs:
     # The devcontainer image (.devcontainer/devcontainer.json), so CI uses the same helm, kustomize, kubeconform and
     # promtool versions as `task lint:manifests`.
     container:
-      image: ghcr.io/mmalyska/dev-workstation:2.0.0@sha256:22fac98750500eaac463da86acaee8dce14a948845f80bfa0aca43a321a2af0f
+      image: ghcr.io/mmalyska/dev-workstation:2.0.0@sha256:5333fd9d46f8d7c5d3b18b3fb7ea3dc1342dbc55207973151f095dde1aa169e9
       # The image runs as uid 1000, which cannot write the runner's mounted workspace. The tools are mise shims in
       # /usr/local/bin and work for any user.
       options: --user root
