@@ -173,15 +173,16 @@ Everything else stays as it is. This grants nothing to the `worker` profile, to 
 
 ### Merges by the orchestrator
 
-The switch is `merging: on|off` in `agent-rules/repositories.yaml` on `main` of `mmalyska/agent-platform`, together with this repository's mode there (`merge`);
-`merging: off` stops every merge by an agent at the next run.
+The orchestrator's switch is `merging: on|off` in `agent-rules/repositories.yaml` on `main` of `mmalyska/agent-platform`. The orchestrator merges here only while it
+is `merging: on` and this repository's mode there is `merge`; `merging: off` stops the orchestrator's merges at its next run. The switch does not touch the Hermes
+exception above, which stays independent and follows only its own `merge_enabled` in `hermes-merge-policy.md`.
 
 While both are set, the orchestrator of a plan I approved (`agent-rosie`, rules in `agent-rules/orchestrator.md` of agent-platform) may merge a PR of that plan here, and
 only by running `merge-pr` of agent-platform; after each merge it runs `merge-watch`, which reverts a broken merge through a PR. `merge-pr` refuses a PR on my paths
-(`CODEOWNERS`), one that changes a path in `hold_paths` (merges that restart a workspace), one outside `merge_paths`, and every merge while a `STOP: agent merges` issue
-is open in agent-platform. This is my written consent for exactly those merges, and the other exception to fresh consent per merge and to the denial of consent classes in
-non-interactive runs. It grants no other merge, no route other than `merge-pr`, nothing to sub-agents or other sessions, and no runtime mutation; every other merge still
-needs fresh consent.
+(`CODEOWNERS`), one that changes a path in `hold_paths` (merges that restart a workspace), one outside `merge_paths`, and every merge while an issue titled
+`STOP: agent merges` by `mmalyska` or `agent-rosie` is open in agent-platform; such an issue by anyone else stops nothing. This is my written consent for exactly those
+merges, and the other exception to fresh consent per merge and to the denial of consent classes in non-interactive runs. It grants no other merge, no route other than
+`merge-pr`, nothing to sub-agents or other sessions, and no runtime mutation. Apart from the Hermes exception above, every other merge still needs fresh consent.
 
 ## Hard Rules
 
