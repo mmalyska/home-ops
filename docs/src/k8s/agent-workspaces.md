@@ -113,7 +113,8 @@ deploy/ws-mmalyska-agent-trial -c paseo`. Only `daemon run` reads environment va
 - Paseo Hub (app `paseo-hub`) starts its agents. The daemon connects out to Hub, and Hub may start agents only after the
   owner has granted `hub.execute` in the pod. `paseo hub permissions revoke hub.execute` there is the off switch.
 - Its Paseo is `paseo-rudi` on the home network, with its own password (`AGENT_RUDI_PASEO_PASSWORD`).
-- Memory is 3.25 GiB: 512 MiB for sshd, 2.5 GiB for the daemon (enough for one review at a time) and 256 MiB for `review-watch`.
+- Memory is 4.75 GiB: 512 MiB for sshd, 4 GiB for the daemon (three reviews at once, about 600 MiB each) and 256 MiB for
+  `review-watch`. At 2.5 GiB, three reviews started together ran the daemon out of memory every time.
 - The start script is the trial's, through a YAML anchor in `values.yaml`, so a change to it restarts both pods. Its
   start push names the workspace.
 - **Which repositories:** agent-platform, containers and this one get comments only ("Would approve"), the scratch repository gets real
