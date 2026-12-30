@@ -94,6 +94,13 @@ deploy/ws-mmalyska-agent-trial -c paseo`. Only `daemon run` reads environment va
 - With "Resume agents after restart" on (`agents.resumeOnStartup`, saved in `~/.paseo/config.json`), agents that were
   running continue by themselves when the daemon starts again; tested after a daemon and a pod restart.
 - Memory: 1.5 GiB for sshd and SSH sessions, 4.5 GiB for the `paseo` container and its agents.
+- **The container `renovate-merge`** (agent-platform `scripts/renovate-merge.md`, from the image) merges the Renovate pull requests that
+  `rudi-the-brain` approved under the Renovate policy, with `merge-pr`, and watches each merge with `merge-watch`. It uses no model and
+  runs a cycle every five minutes. It merges as `agent-rosie` with the pod's `GITHUB_TOKEN` and pushes through `NTFY_URL` and
+  `NTFY_TOKEN` (the pod's environment; no new secret). Its state is `~/.local/state/renovate-merge/state.json` on the home volume. It
+  merges nothing in a repository whose `renovate` is `off` in agent-platform `agent-rules/repositories.yaml`, or while `merging` is
+  `off`. Memory: 256 MiB. Logs: `kubectl -n agent-workspaces logs deploy/ws-mmalyska-agent-trial -c renovate-merge`. To stop it, set
+  `renovate: off` there, or remove the container from `values.yaml`.
 - Results and open steps: agent-platform `docs/research/evaluation.md`, "Cluster trial".
 
 ### The reviewer pod

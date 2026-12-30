@@ -69,7 +69,7 @@ workspaces:
 # `replicas: 0` stops it.
 workspace:
   defaults:
-    image: ghcr.io/mmalyska/dev-workstation:2.0.0@sha256:bb25def36c9417e9ef152e049a6ce021dc2c47e151947fbbd88986f69790bad3
+    image: ghcr.io/mmalyska/dev-workstation:2.0.0@sha256:fead1dc8b97d8c7fde94a7341c7de5fa740daa3c82b3a60176cd0772ad7f14c9
     appLabel: agent-workspace
     kubernetesAccess: true
     secrets:
@@ -221,6 +221,24 @@ workspace:
               cpu: "2"
               memory: 4608Mi
               ephemeral-storage: 1Gi
+        # Merges the Renovate PRs that rudi approved under the Renovate policy (agent-platform scripts/renovate-merge.md, from the
+        # image): a cycle every 5 minutes, merge-pr for each approved PR, merge-watch after each merge, one repository at a time.
+        # Here, next to the daemon, because the cluster reads of merge-pr and merge-watch are in this pod. Uses no model. It
+        # merges as agent-rosie with the pod's GITHUB_TOKEN (the same one gh uses in the daemon), pushes through NTFY_URL and
+        # NTFY_TOKEN of the pod's environment, and keeps its state on the home volume in ~/.local/state/renovate-merge/.
+        # Nothing merges while a repository has `renovate: off` or `merging: off` in agent-platform agent-rules/repositories.yaml.
+        # Logs: -c renovate-merge.
+        - name: renovate-merge
+          command: ["/usr/local/bin/renovate-merge"]
+          resources:
+            requests:
+              cpu: 10m
+              memory: 256Mi
+              ephemeral-storage: 100Mi
+            limits:
+              cpu: 500m
+              memory: 256Mi
+              ephemeral-storage: 100Mi
     - name: mmalyska-agent-rudi
       authorizedKeys:
         # The owner, the same key as for dev-workspace. The owner logs in to Claude Code and Codex, and connects the daemon to Hub.
