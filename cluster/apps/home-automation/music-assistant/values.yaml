@@ -13,7 +13,7 @@ app-template:
         main:
           image:
             repository: ghcr.io/music-assistant/server
-            tag: 2.11.1@sha256:bc5fc89e943cd4821ee8af1c810a426c95121d9021cc4d8c7fd1105463bf84cc
+            tag: 2.11.3@sha256:76c2bbd2aad8557a600a68861ab917f5cbe181daf041500a77a3e6481628744c
           env:
             TZ: Europe/Warsaw
             LOG_LEVEL: info
