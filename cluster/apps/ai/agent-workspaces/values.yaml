@@ -273,14 +273,16 @@ workspace:
             PASEO_WEB_UI_ENABLED: "true"
           # Three reviews at once: about 380 MiB for the daemon and about 600 MiB per Codex review, with room for peaks.
           # At 2560Mi, three reviews started together were OOMKilled every time (agent-platform stage 5 T07, 2026-12-30).
+          # At 4096Mi, one Renovate run (3 new PRs and 3 rebased ones in 80 s) started six Codex reviews in 40 s and the
+          # container was OOMKilled (2026-12-31).
           resources:
             requests:
               cpu: 250m
-              memory: 4096Mi
+              memory: 6144Mi
               ephemeral-storage: 1Gi
             limits:
               cpu: "2"
-              memory: 4096Mi
+              memory: 6144Mi
               ephemeral-storage: 1Gi
         # Watch over the reviewer (agent-platform scripts/review-watch.md, from the image): pushes when the daemon is not
         # connected to Hub, and starts missing reviews again through the Hub trigger review-missing, at most twice per commit,
