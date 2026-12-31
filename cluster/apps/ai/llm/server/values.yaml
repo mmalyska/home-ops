@@ -8,7 +8,7 @@ server:
     # (ci/latest.sh). nv1 runs JetPack 7 (CUDA 13); see
     # .claude/memory/reference_jetson_llama_cuda_tag.md before changing the base.
     repository: ghcr.io/mmalyska/llama-cpp-jetson
-    tag: "v1.2.0@sha256:9941386f56a83294b7cf36a7b4601d581c8bce36c3bd6044f20d3133bca725ec"
+    tag: "v1.3.0@sha256:4de7f0f0da1352a7001797ae6ddcfd4f43f69f15d34c387c94572fc6ef8cb50a"
   fetchImage: alpine:3@sha256:deacde40308b959536d03736c06b3d40e090189155a25fe244ec5c606cf9dc2e
   model:
     # LFM3-1.7B replaced Gemma 4 26B-A4B on 2026-10-28 (owner decision, plan in
