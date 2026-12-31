@@ -165,11 +165,11 @@ Rules:
 ### Standing authorization for Renovate merges by the platform
 
 The reviewer `rudi-the-brain` may approve, and the orchestrator's `renovate-merge` (as `agent-rosie`) may merge, exactly the Renovate PRs (by `bendo-bot[bot]`, and their
-recovery PRs) that pass the gate under `agent-rules/renovate-policy.md` of `mmalyska/agent-platform`, while this repository's `renovate` setting in `agent-rules/repositories.yaml` on `main`
-there is `merge` and `merging` is `on`. rudi approves under that policy; `renovate-merge` merges only with `merge-pr`, which refuses a PR on my paths (`CODEOWNERS`), one that
+recovery PRs) that pass the gate under `agent-rules/renovate-policy.md` of `mmalyska/agent-platform`. A repository's `renovate: merge` in `agent-rules/repositories.yaml` on `main`
+there authorizes rudi's approvals under that policy; the merge additionally needs `merging: on`, and `renovate-merge` merges only with `merge-pr`, which refuses a PR on my paths (`CODEOWNERS`), one that
 changes a path in `hold_paths`, and every merge while an issue titled `STOP: agent merges` by `mmalyska` or `agent-rosie` is open in agent-platform. After each merge it runs `merge-watch`, which
 reverts a broken merge through a PR. This is the owner's written consent for those merges, and one of the two exceptions to fresh consent per merge and to the denial of
-consent classes in non-interactive runs (the other: "Merges by the orchestrator" below). `renovate: off` or `report` stops them at the next run.
+consent classes in non-interactive runs (the other: "Merges by the orchestrator" below). `renovate: off` or `report` stops the approvals and merges of that repository at the next run; `merging: off` stops every merge.
 
 Everything else stays as it is. This grants nothing to the Hermes profiles (`default`, `worker`), to any other PR or action, or to Claude, Codex or any other session.
 The earlier standing authorization for the Hermes `default` profile ended when `merge_enabled` in `.agents/policy/hermes-merge-policy.md` was set to `false`.
