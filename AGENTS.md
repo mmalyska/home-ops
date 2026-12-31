@@ -162,27 +162,30 @@ Rules:
 - Never use `--no-verify`. Never `terraform destroy`. Never read secret values; request a reference or schema instead.
 - Read-only checks (`kubectl get/describe/logs`, `argocd app get/list/diff`, `talosctl get`) are allowed.
 
-### Standing authorization for Hermes
+### Standing authorization for Renovate merges by the platform
 
-The Hermes `default` profile, acting as `rudi-the-brain`, may approve and merge exactly the Renovate PRs that pass
-[`.agents/policy/hermes-merge-policy.md`](.agents/policy/hermes-merge-policy.md), while `merge_enabled` is `true` in the copy of that file on `main`. This is the owner's written
-consent for those merges, and one of the two exceptions to fresh consent per merge and to the denial of consent classes in non-interactive runs (the other: "Merges by the orchestrator" below). The owner's `merge` reply naming that PR
-in `#hermes-renovate`, from the owner's Discord account, is consent for that one PR.
+The reviewer `rudi-the-brain` may approve, and the orchestrator's `renovate-merge` (as `agent-rosie`) may merge, exactly the Renovate PRs (by `bendo-bot[bot]`, and their
+recovery PRs) that pass the gate under `agent-rules/renovate-policy.md` of `mmalyska/agent-platform`. A repository's `renovate: merge` in `agent-rules/repositories.yaml` on `main`
+there authorizes rudi's approvals under that policy; the merge additionally needs `merging: on`, and `renovate-merge` merges only with `merge-pr`, which refuses a PR on my paths (`CODEOWNERS`), one that
+changes a path in `hold_paths`, and every merge while an issue titled `STOP: agent merges` by `mmalyska` or `agent-rosie` is open in agent-platform. After each merge it runs `merge-watch`, which
+reverts a broken merge through a PR. This is the owner's written consent for those merges, and one of the two exceptions to fresh consent per merge and to the denial of
+consent classes in non-interactive runs (the other: "Merges by the orchestrator" below). `renovate: off` or `report` stops the approvals and merges of that repository at the next run; `merging: off` stops every merge.
 
-Everything else stays as it is. This grants nothing to the `worker` profile, to any other PR or action, or to Claude, Codex or any other session.
+Everything else stays as it is. This grants nothing to the Hermes profiles (`default`, `worker`), to any other PR or action, or to Claude, Codex or any other session.
+The earlier standing authorization for the Hermes `default` profile ended when `merge_enabled` in `.agents/policy/hermes-merge-policy.md` was set to `false`.
 
 ### Merges by the orchestrator
 
 The orchestrator's switch is `merging: on|off` in `agent-rules/repositories.yaml` on `main` of `mmalyska/agent-platform`. The orchestrator merges here only while it
-is `merging: on` and this repository's mode there is `merge`; `merging: off` stops the orchestrator's merges at its next run. The switch does not touch the Hermes
-exception above, which stays independent and follows only its own `merge_enabled` in `hermes-merge-policy.md`.
+is `merging: on` and this repository's mode there is `merge`; `merging: off` stops the orchestrator's merges at its next run. The switch also stops
+`renovate-merge`; the `renovate` setting of each repository stops the Renovate merges of that repository only.
 
 While both are set, the orchestrator of a plan I approved (`agent-rosie`, rules in `agent-rules/orchestrator.md` of agent-platform) may merge a PR of that plan here, and
 only by running `merge-pr` of agent-platform; after each merge it runs `merge-watch`, which reverts a broken merge through a PR. `merge-pr` refuses a PR on my paths
 (`CODEOWNERS`), one that changes a path in `hold_paths` (merges that restart a workspace), one outside `merge_paths`, and every merge while an issue titled
 `STOP: agent merges` by `mmalyska` or `agent-rosie` is open in agent-platform; such an issue by anyone else stops nothing. This is my written consent for exactly those
 merges, and the other exception to fresh consent per merge and to the denial of consent classes in non-interactive runs. It grants no other merge, no route other than
-`merge-pr`, nothing to sub-agents or other sessions, and no runtime mutation. Apart from the Hermes exception above, every other merge still needs fresh consent.
+`merge-pr`, nothing to sub-agents or other sessions, and no runtime mutation. Apart from the Renovate exception above, every other merge still needs fresh consent.
 
 ## Hard Rules
 

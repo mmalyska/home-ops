@@ -1,7 +1,7 @@
 # New repository requirements
 
-Every non-archived repository under `mmalyska` must meet these requirements. Hermes depends on them: it merges only Renovate PRs, only where the rules below make an owner approval a GitHub rule, and it reads them with gate G5 of the
-[Hermes merge policy](https://github.com/mmalyska/home-ops/blob/main/.agents/policy/hermes-merge-policy.md). Set them up when the repository is created.
+Every non-archived repository under `mmalyska` must meet these requirements. The platform depends on them: `rudi-the-brain` approves, and `renovate-merge` merges, only Renovate PRs, only where the rules below make an owner approval a GitHub rule, and it reads them with gate G5 of the
+[Renovate policy](https://github.com/mmalyska/agent-platform/blob/main/agent-rules/renovate-policy.md). Set them up when the repository is created.
 Section 7 is for the coding agents that work in the repository (Claude Code, Codex): it lets a fresh agent pick up unfinished work.
 
 ## 1. CODEOWNERS
@@ -24,8 +24,8 @@ The paths below the first line are the owner's: only an approval by `mmalyska` c
 `*`. A repository with a plan folder adds its `plan.md` and `spec.md` files, for example `/docs/plans/**/plan.md @mmalyska`; `tasks.md` and `handoff.md` stay
 with the agents. A repository that changes every other one, such as github-workflows, has `* @mmalyska` alone.
 
-Each owner's path must also be on the denylist of the [Hermes merge policy](https://github.com/mmalyska/home-ops/blob/main/.agents/policy/hermes-merge-policy.md):
-Hermes approves as `rudi-the-brain`, and that approval does not count there. Change the policy first, then the repository's `CODEOWNERS`.
+Each owner's path must also be on the denylist of the [Renovate policy](https://github.com/mmalyska/agent-platform/blob/main/agent-rules/renovate-policy.md):
+rudi approves as `rudi-the-brain`, and that approval does not count there. Change the policy first, then the repository's `CODEOWNERS`.
 
 `agent-rosie` is not a code owner, so an approval from that account does not satisfy code-owner review.
 
@@ -109,7 +109,7 @@ jobs:
 
 ## 5. Renovate, not Dependabot
 
-Dependency updates come from Renovate, run by the Renovate app (`app/bendo-bot`). Hermes checks only PRs opened by that app, so a Dependabot PR is never checked, labelled or merged.
+Dependency updates come from Renovate, run by the Renovate app (`app/bendo-bot`). The platform reviews only PRs opened by that app, so a Dependabot PR is never reviewed or merged.
 
 - Add `.github/renovate.json5` extending `github>mmalyska/renovate-config`, with `timezone`, `gitAuthor` and `reviewers` as in `homelab-portal`.
 - Add `.github/workflows/scheduled-renovate.yaml`, the hourly caller of `mmalyska/github-workflows/.github/workflows/run-renovate.yaml@main`, with the repository secrets `BOT_APP_CLIENT_ID` (the app's Client ID, not its App ID) and
@@ -140,9 +140,10 @@ from the cluster to a laptop. A fresh agent continues from files in git, never f
   volume and never reaches another machine.
 - A PR that leaves work for later carries the updated state file, so the state shows in the PR diff.
 
-## What Hermes does when something is missing
+## What the platform does when something is missing
 
-- **Gate G5.** Hermes reads `rules/branches/<default branch>`, which needs no admin access. A repository that lacks the ruleset is treated as denylisted: no PR there is auto-merged, and the daily summary says so.
-- **No CI checks.** A repository with no CI checks never auto-merges, because there is nothing for gate G3 to confirm.
-- **Missing labels.** A bot PR with no `triage/*` label is treated as `triage/needed`.
-- **Dependabot PRs.** Hermes never sees them. Merge them yourself, or move the repository to Renovate.
+A repository gets Renovate reviews and merges only when it has a `renovate` line other than `off` in `agent-rules/repositories.yaml` of `mmalyska/agent-platform` (an owner's path), and the Hub GitHub App is installed on it.
+
+- **Gate G5.** The gate reads `rules/branches/<default branch>`, which needs no admin access. A repository that lacks the ruleset is treated as denylisted: no PR there is approved or merged, and the review says so.
+- **No CI checks.** A repository with no CI checks never merges, because there is nothing for gate G3 to confirm.
+- **Dependabot PRs.** The platform never sees them. Merge them yourself, or move the repository to Renovate.
