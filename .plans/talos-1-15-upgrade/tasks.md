@@ -73,8 +73,11 @@ Prometheus, Loki) are allowed. Record results in plan.md "Progress".
 - [ ] **2.1 Pre-flight (read-only, the day before the window).** Ceph `HEALTH_OK`; all CNPG clusters Ready; the
       talos-backup etcd snapshot from the last 24 h exists; no TalosUpgrade or KubernetesUpgrade run is active;
       `kubectl get nodes` all Ready on v1.14.8; the control-plane and worker schematics return 200 on the
-      image factory for `<target>`; task 1.7 still holds (the plain tag has not moved); if `<target>` moved to a newer patch since 1.7,
-      repeat 1.7 for it and check that the workspace talosctl is at least `<target>` (`task talos:check-client`).
+      image factory for `<target>`; task 1.7 still holds for `<target>` (the plain tag has not moved; if `<target>` moved to a newer patch since 1.7,
+      repeat 1.7 for it); and the workspace talosctl is at least `<target>`, compared directly and always, even when 1.7
+      used the same patch (`task talos:check-client` still compares with main's `TALOS_VERSION` until the upgrade PR merges):
+      `have=$(talosctl version --client --short | sed -n 's/^Talos v//p'); want=<target without v>;
+      [ "$(printf '%s\n' "$want" "$have" | sort -V | head -n1)" = "$want" ]`.
       Done when: each item is PASS in plan.md "Progress".
 - [ ] **2.2 Fix up the upgrade PR.** On #6885 (or its replacement): if the release notes are still for v1.16.0-alpha.0,
       comment with the link to the `<target>` release. The PR comment carries the impact statement: on merge Argo CD updates

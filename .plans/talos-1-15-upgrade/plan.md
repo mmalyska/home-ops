@@ -104,4 +104,4 @@ All decisions resolved by the owner on 2027-01-01.
 ## Progress
 
 - 2027-01-01: plan written, status draft. Decisions D1 to D7 resolved with the owner. Review of #6932 by rudi-the-brain: added 1.2 (talos tasks accept a newer
-  client), 1.8 (etcd CA in `pki-parity.sh`), a client recheck in 2.1, and certificate-renewal evidence in 3.5.
+  client), 1.8 (etcd CA in `pki-parity.sh`), a direct client check against `<target>` in 2.1 (second review), and certificate-renewal evidence in 3.5.
