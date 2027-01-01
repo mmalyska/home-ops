@@ -22,6 +22,29 @@ matches the live nodes, and the v1.15 features worth having here are in use. The
 2. **Upgrade**: the version bump and the tuppr run.
 3. **Post**: changes that only a v1.15 node accepts (new documents and fields), and the contract bump.
 
+## Scope
+
+The files the plan's PRs may change (read by `merge-gate` of agent-platform). The upgrade PR itself is Renovate's (D2) and is
+not in this scope.
+
+```yaml
+repositories:
+  mmalyska/home-ops:
+    - .taskfiles/talos/Taskfile.yaml
+    - provision/talos/**
+    - docs/src/talos/**
+    - docs/src/k8s/tuppr.md
+    - docs/src/k8s/remote-dev-workspace.md
+    - docs/src/k8s/nv1-jetson.md
+    - .agents/skills/node-disk-health/**
+    - .agents/skills/cluster-reference/**
+    - .claude/skills/node-disk-health/**
+    - .claude/skills/cluster-reference/**
+    - .plans/talos-1-15-upgrade/**
+    - .plans/list.md
+    - .plans/TODO.md
+```
+
 ## Current state (checked read-only on 2027-01-01)
 
 - The nodes run Talos v1.14.8 (kernel 6.18.67) and kubelet v1.36.8. The v1.14.9 bump (#6878) was reverted in #6931
@@ -112,10 +135,10 @@ All decisions resolved by the owner on 2027-01-01.
     masked output (`scripts/normalize.sh`, `scripts/mask.sh`).
   - **1.1 PASS.** nut-client: `provision/talos/patches/all/98-nut-client.yaml.tpl` mounts `/usr/local/etc/nut/upsmon.conf`
     (absolute, clean, unique); `power/nut-client/nut-client.yaml` in `siderolabs/extensions` declares
-    `depends: - configuration: true`. `git grep /etc/kubernetes -- cluster charts`: no match. `git grep -i 'ipvs|ip_vs'
+    `depends: - configuration: true`. `git grep /etc/kubernetes -- cluster charts`: no match. `git grep -iE 'ipvs|ip_vs'
 -- cluster charts provision`: no match; Cilium runs with `kubeProxyReplacement: true`
     (`cluster/apps/core/cilium/values.yaml:49`) and kube-proxy is disabled (`controlplane/32-kube-proxy-disabled.yaml.tpl`).
-    `git grep 'extraManifests|KubeExternalManifestConfig' -- provision`: no match.
+    `git grep -E 'extraManifests|KubeExternalManifestConfig' -- provision`: no match.
   - **1.2** in #6933: the three exact-match preconditions are removed; `check-client`
     (at least `TALOS_VERSION`) is the first command of each task. Tested with a fake `talosctl` that answers only the
     client version query: on main a 1.15.0 client was refused by `generate`, `diff` and `pki-parity`; on the branch 1.15.0
@@ -139,8 +162,8 @@ All decisions resolved by the owner on 2027-01-01.
     `io.containerd.grpc.v1.cri`, which in containerd 2 accepts only the stream and TCP server keys (`ServerConfig`,
     `internal/cri/config/config.go` at v2.2.10). In effect: unprivileged ports and ICMP true (containerd default,
     `DefaultRuntimeConfig`; nv1's containerd startup log shows both true), `discard_unpacked_layers` true (Talos base
-    `hack/cri-plugin.part`, the opposite of the patch). Nothing needs the compressed layers. Owner's decision: remove the
-    patch (no behavior change). The README gets a "No CRI customization" note. The containerd v4 row of the table above is
+    `hack/cri-plugin.part`, the opposite of the patch). Nothing needs the compressed layers. Owner's decision (2027-01-01): remove the
+    patch (no behavior change), instead of enforcing `discard_unpacked_layers = false`; task 1.4 is reworded to match. The README gets a "No CRI customization" note. The containerd v4 row of the table above is
     therefore N/A after #6935.
   - **1.8, #6934.** `pki-parity.sh` compares `etcd_ca_crt`, `etcd_ca_key` and `etcd_ca_certs` (legacy `cluster.etcd.ca`
     against `EtcdCAConfig.issuingCA` and `acceptedCAs`, field names from Talos v1.15.0 `pkg/machinery/config/types/etcd/ca.go`).
