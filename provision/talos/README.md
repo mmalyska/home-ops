@@ -70,6 +70,15 @@ clusterconfig/             gitignored output of task talos:generate
   `default` discovery service document (`all/89`). After a future bump, render with the new contract before and after and compare
   with `scripts/normalize.sh`: the two must be identical, otherwise the base added something that needs a patch.
 
+**No CRI customization.** There is no `CRICustomizationConfig`: containerd runs with the Talos base
+(`hack/cri-plugin.part` in siderolabs/talos) and containerd's defaults. Pods may bind ports below 1024 and send ICMP
+without extra capabilities (`enable_unprivileged_ports` and `enable_unprivileged_icmp` default to true in containerd 2), and
+unpacked layers are discarded (`discard_unpacked_layers = true` in the Talos base). The former `all/40-cri-customization.yaml`
+set these under `io.containerd.grpc.v1.cri`, a path containerd 2 ignores for them, so it had no effect and was removed
+(plan `.plans/talos-1-15-upgrade`, task 1.4). A new fragment must use the plugin names of the containerd config version Talos
+renders: `io.containerd.cri.v1.runtime` and `io.containerd.cri.v1.images` (v3 and v4), and from Talos 1.15 (v4) the server
+sections under `plugins."io.containerd.server.v1.*"`. An unknown key is ignored with only a log warning.
+
 ## Usage
 
 Render all node configs and the talosconfig:
