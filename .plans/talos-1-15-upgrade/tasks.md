@@ -1,0 +1,118 @@
+# Tasks: Talos v1.15.0 upgrade
+
+Rules for every task: work in a linked worktree; no secret values or private domain in any file; render before
+committing (`task talos:generate`, `provision/talos/tests/run.sh`, `provision/talos/scripts/check-patches.sh`); report
+each check as PASS, FAIL, NOT RUN (reason) or N/A. `provision/talos/**` is applied by hand: `task talos:apply` is the
+owner's action, with consent for each node. Merging a PR that touches `cluster/apps/**` deploys through Argo CD and needs
+the owner's fresh consent with the task's impact statement. Read-only checks (`kubectl get/logs`, `talosctl get/logs`,
+Prometheus, Loki) are allowed. Record results in plan.md "Progress".
+
+## Phase 1: Pre (valid on v1.14 nodes)
+
+- [ ] **1.1 Record the checks already done.** The nut-client `ExtensionServiceConfig` mount path is clean and the
+      extension declares `depends: configuration: true`. No hostPath to `/etc/kubernetes` in `cluster/` or `charts/`.
+      No IPVS use. No `.cluster.extraManifests`.
+      Done when: plan.md "Progress" lists each one with the command or file that shows it.
+- [ ] **1.2 talosctl 1.15 in the workspace.** `mmalyska/containers` already pins `talosctl = "1.15.0"`. The workspace
+      gets it once the owner merges the dev-workstation image update in home-ops (this restarts the workspace).
+      A 1.15 client works with v1.14 nodes.
+      Done when: `talosctl version --client --short` in the workspace prints v1.15.x, and `talosctl -n 192.168.48.2 version` still works.
+- [ ] **1.3 Check that the CRI customization takes effect.** Under containerd config v3, `enable_unprivileged_ports`
+      and `enable_unprivileged_icmp` live in `plugins."io.containerd.cri.v1.runtime"` and `discard_unpacked_layers` in
+      `plugins."io.containerd.cri.v1.images"`. `all/40-cri-customization.yaml` still uses `io.containerd.grpc.v1.cri`.
+      Look for an "unknown key" warning from the `cri` service (Loki `{service="cri"}` around a node's last reboot), and
+      test from a pod: an unprivileged container binds port 80, and `ping` works without `NET_RAW`.
+      If the keys are ignored: rewrite the patch with the v3 plugin names, or delete the two settings that are
+      containerd 2 defaults (`enable_unprivileged_*` = true), and keep `discard_unpacked_layers = false` under the
+      images plugin. Update the header.
+      Done when: the findings are recorded, and either nothing needed changing or PR "fix(talos): containerd v3 keys in
+      the CRI customization" is open (impact: none on merge; applying restarts containerd on the node, one node at a time).
+- [ ] **1.4 Baselines for the comparison after the upgrade.** From Prometheus, record per control-plane node for the
+      last 7 days: etcd WAL fsync p99 (`histogram_quantile(0.99, sum by (instance, le) (rate(etcd_disk_wal_fsync_duration_seconds_bucket[5m])))`),
+      etcd backend commit p99, and node disk I/O time on `nvme0n1`. Also the image pull durations of the last rollout if
+      they are available (kubelet `kubelet_image_pull_duration_seconds`).
+      Done when: the values are in plan.md "Progress".
+- [ ] **1.5 Dry run of the v1.15 contract (no commit).** With a talosctl 1.15 client, render each node with
+      `TALOS_CONTRACT=v1.15` and compare with the v1.14 render through `scripts/normalize.sh`. List every document and
+      field the new base adds or changes. Expected: the etcd documents, `DiskSMARTConfig`, `WorkloadResourceConfig`,
+      KubePrism `readinessCheck`, worker `trustdCheckExtKeyUsage`, and PKI key types only if new secrets were generated
+      (they must not be: the secrets bundle is reused).
+      Done when: the list is in `.plans/talos-1-15-upgrade/evidence.md` and each item is matched with a task in phase 3
+      or a decision (D4).
+- [ ] **1.6 nv1 image gate (read-only, repeat until it passes).** `custom-installer-jp7:v1.15.0` exists; upstream's
+      README names the v1.15.0 release; the plain tag and the compound tag have the same digest; the compound tag carries a
+      7.3 kernel. Check upstream's notes on the nvgpu modules for 7.3 and on any firmware or `cdi-setup` change.
+      Same check as task 3.1 in `.plans/nv1-upstream-installer/tasks.md`.
+      Done when: all of the above hold and are recorded with the digests. Until then the plan is `blocked` after phase 1.
+
+## Phase 2: Upgrade
+
+- [ ] **2.1 Pre-flight (read-only, the day before the window).** Ceph `HEALTH_OK`; all CNPG clusters Ready; the
+      talos-backup etcd snapshot from the last 24 h exists; no TalosUpgrade or KubernetesUpgrade run is active;
+      `kubectl get nodes` all Ready on v1.14.8; the control-plane and worker schematics return 200 for v1.15.0 on the
+      image factory; task 1.6 still holds (the plain tag has not moved).
+      Done when: each item is PASS in plan.md "Progress".
+- [ ] **2.2 Fix up the upgrade PR.** On #6885 (or its replacement): if the release notes are still for v1.16.0-alpha.0,
+      comment with the link to the v1.15.0 release. The PR comment carries the impact statement: on merge Argo CD updates
+      TalosUpgrade `cluster`; tuppr upgrades mc1, mc2, mc3 then nv1 in the Sunday 07:00 window, one at a time, each
+      drained and rebooted; the dev-workspace node (mc1 on 2027-01-01) reboots and ends SSH sessions; a node that
+      fails the health gate stops the run. Rollback: revert the PR before the window; after a node upgraded,
+      `talosctl rollback` by the owner.
+      Done when: the comment is posted.
+- [ ] **2.3 Owner merges the upgrade PR** (GITOPS_TRIGGER, the owner's action with the impact statement above).
+      Before the window, check that the TalosUpgrade target is v1.15.0 and the phase is `MaintenanceWindow`.
+- [ ] **2.4 Watch the run (read-only).** Follow `kubectl get talosupgrade cluster -w`, the tuppr Job logs and the
+      alerts. If the run parks at `PrePullFailed`, stop and go back to task 1.6. If a node fails, the owner decides on
+      `talosctl rollback`.
+- [ ] **2.5 Check each node after the run (read-only).** All nodes report Talos v1.15.0 and kernel 7.3.x; kubelet
+      v1.36.8; `talosctl get extensions` shows i915, intel-ucode and nut-client on mc1 to mc3, and upstream's
+      `nvidia-tegra-nvgpu` on nv1; the nut-client service is running; `talosctl service cri` is Running on every node
+      (it does not wait for the TPM lock); `talosctl get pcrlockstatus` exists; etcd has 3 healthy members;
+      Ceph `HEALTH_OK`; the nv1 GPU checks from task 3.2 of `.plans/nv1-upstream-installer/tasks.md`.
+      `task talos:diff -- <node>` is empty for every node (tuppr already patched the live installer image).
+      Done when: each item is PASS, and the nv1 plan's task 3.2 is ticked there too.
+
+## Phase 3: Post (needs v1.15 on every node)
+
+- [ ] **3.1 Comparison with the baselines.** Repeat task 1.4 for the 7 days after the upgrade.
+      Done when: recorded. If etcd WAL fsync p99 got clearly worse, open task 3.8.
+- [ ] **3.2 Contract bump to v1.15 (PR).** Set `TALOS_CONTRACT=v1.15` in `provision/talos/scripts/lib.sh` and
+      handle each item from task 1.5: keep or delete the new base documents (D4); move `controlplane/10-etcd-metrics.yaml`
+      to an `EtcdMemberConfig` patch with the same `listen-metrics-urls` and `Apply: live` (Talos restarts etcd itself,
+      node by node) (D5); add `EtcdCAConfig` from the existing secrets bundle if the base does not already carry it.
+      `scripts/pki-parity.sh` passes, the render tests pass, and the normalized render differs from the v1.14 one
+      only in the reviewed items. Update the contract line in `provision/talos/README.md`.
+      Impact: none on merge. The owner applies node by node, one control-plane node at a time, waiting until etcd is
+      healthy (etcd restarts on each node).
+      Done when: the PR is open with that impact statement; after the owner's applies, `task talos:diff` is empty for every node.
+
+      ```sh consent-gated
+      task talos:diff -- mc1
+      task talos:apply N=mc1
+      ```
+
+- [ ] **3.3 SMART status.** If 3.2 did not bring it: add `all/56-disk-smart.yaml` with `DiskSMARTConfig`
+      (`interval: 30m`). After the apply, `talosctl get smart` shows a status for the NVMe on every node.
+      Update the `node-disk-health` skill (`.agents/skills/`, then `.agents/bin/sync-skills`) with how to read it.
+      Done when: PR merged, applied by the owner, and the check passes.
+- [ ] **3.4 Trim in chunks.** Add `chunkSize`, `chunkDelay` and `minLength` to `all/55-filesystem-trim.yaml` so the
+      weekly trim does not issue all discards at once next to etcd and the Ceph mons. Start with `chunkSize: 1GiB`,
+      `chunkDelay: 100ms`, `minLength: 1MiB` and document the choice in the header.
+      Done when: applied by the owner, and the next trim shows no etcd fsync spike (compare with the last trim).
+- [ ] **3.5 KubePrism readiness check and trustd EKU.** If 3.2 did not bring them: `readinessCheck: true` in
+      `all/61-kubeprism.yaml` (anonymous `/readyz` is already allowed); `trustdCheckExtKeyUsage: true` for workers
+      (`worker/`). Both are valid only with every control-plane node on v1.15.
+      Done when: applied by the owner; `talosctl get kubeprismconfig` shows the readiness check; nv1 still refreshes its
+      Talos API certificate (`talosctl -n 192.168.48.5 version` works a day later).
+- [ ] **3.6 Host DNS log level.** Add `logLevel: info` under `hostDNS` in `all/20-resolver.yaml` to stop per-query
+      debug logging of `dns-resolve-cache`.
+      Done when: applied by the owner; the Loki volume of `{service="dns-resolve-cache"}` drops (before and after in "Progress").
+- [ ] **3.7 Docs and skills.** `cluster-reference` skill (Talos and kernel versions), `docs/src/k8s/tuppr.md` (the
+      first v1.15 run, anything new about the Linux 7.3 nv1 image), `provision/talos/README.md` (contract line, etcd
+      documents), the workspace docs for the `os:reader` redacted reads and `talosctl df`.
+      Done when: no doc names v1.14 as the running version or contract.
+- [ ] **3.8 Only if 3.1 shows a regression: `sync_fs`.** Decide with the owner whether to add a `CRICustomizationConfig`
+      with `sync_fs = false` (trades crash consistency of freshly pulled layers for I/O).
+      Done when: decided and recorded; a PR only if the owner chooses to change it.
+- [ ] **3.9 Close-out.** Move the D7 items to `.plans/TODO.md`, record the lessons, then "Archive after Ship" in
+      `.plans/README.md`.
