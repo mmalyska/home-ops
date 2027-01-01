@@ -6,6 +6,14 @@ ahbot:
   accountId: 2
   characterGuid: 1
 
+# Image of the db-import Sync hook (templates/db-import-job.yaml). Argo CD doesn't compare hooks, so a change
+# here alone wouldn't start a sync; the worldserver pod carries the tag as an annotation (the alias below), so
+# a new db-import image makes the worldserver Deployment OutOfSync and the automated sync runs the import.
+dbImport:
+  image:
+    repository: ghcr.io/mmalyska/azerothcore-db-import
+    tag: &dbImportTag rolling@sha256:e3340eb89adbe3a43a2860658d8cf2a29857af018af0bcebf97930ac1754172b
+
 controllers:
   authserver:
     type: deployment
@@ -38,6 +46,10 @@ controllers:
     annotations:
       argocd.argoproj.io/sync-wave: "4"
       secret.reloader.stakater.com/reload: "wow-mysql-secret"
+    pod:
+      annotations:
+        # See dbImport above: ties a db-import image bump to a sync.
+        wow/db-import-image: *dbImportTag
     initContainers:
       client-data:
         image:

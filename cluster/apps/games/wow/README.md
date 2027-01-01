@@ -20,7 +20,7 @@ AzerothCore 3.3.5a private server with mods:
 
 ## First-Time Setup (after ArgoCD sync)
 
-After the first sync, the db-import PostSync job runs automatically. Once it completes, worldserver and authserver will be healthy. Then run these steps:
+After the first sync, the db-import Sync hook job runs automatically. Once it completes, worldserver and authserver will be healthy. Then run these steps:
 
 **1. Fix realmlist entry** (so clients connect to the correct IP):
 ```bash
@@ -125,10 +125,17 @@ To spawn in both cities, teleport to each and repeat. To find or move an existin
 
 ## Updates
 
-1. Update the Dockerfile in `mmalyska/containers` (bump module clone SHAs or base image tag)
-2. Rebuild images — CI publishes new digests to `ghcr.io/mmalyska/`
-3. Update `tag:` + `sha256:` in `values.yaml` for the affected image(s)
-4. Commit + merge → ArgoCD syncs automatically
+1. Renovate bumps the AzerothCore and module commits in `mmalyska/containers` once a week (worldserver and db-import
+   are built from the same commits); CI publishes new digests to `ghcr.io/mmalyska/`
+2. Renovate updates the digests in `values.yaml` here (group `azerothcore`)
+3. Merge → ArgoCD syncs automatically: the PreSync hook scales the servers down, the db-import Sync hook
+   (`templates/db-import-job.yaml`, image in `dbImport` in `values.yaml`) updates the databases, and the
+   Deployments get the new images. Replicas are ignored (`RespectIgnoreDifferences`), so the servers stay at 0
+   after the scale-down until they are scaled up again
+
+Argo CD doesn't compare hook resources, so a new db-import image alone wouldn't start a sync. The worldserver pod
+carries the db-import tag as the annotation `wow/db-import-image` (a YAML alias of `dbImport.image.tag`), which makes
+the Deployment OutOfSync and starts the sync. Keep that alias when editing `values.yaml`.
 
 ## Backup
 
