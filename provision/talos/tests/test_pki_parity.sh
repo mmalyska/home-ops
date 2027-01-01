@@ -24,17 +24,48 @@ run() { RENDERED_DIR="$TMP/rendered" LIVE_DIR="$TMP/live" "$SCRIPTS/pki-parity.s
 echo "-- legacy fields on the node, documents in the repo"
 assert_ok "a control plane with the same values passes" run mc1
 out="$(run mc1)"
-assert_eq "9" "$(echo "$out" | grep -c ' ok$')" "all nine control plane fields compare equal (all CA certificates, key name and provider list included)"
+assert_eq "12" "$(echo "$out" | grep -c ' ok$')" "all twelve control plane fields compare equal (all CA certificates, etcd CA, key name and provider list included)"
 assert_eq "mc1: aescbc absent" "$(echo "$out" | grep absent)" "only the aescbc field is absent on a control plane, as expected"
 assert_ok "a worker with the same values passes" run nv1
 out="$(run nv1)"
 assert_contains "$out" "nv1: ca_crt ok" "the worker CA certificate equals the accepted CA"
 assert_contains "$out" "nv1: ca_key absent" "a worker has no CA key on either side"
+assert_contains "$out" "nv1: etcd_ca_crt absent" "a worker has no etcd CA on either side"
 
 echo "-- documents on the node too (after the rollout)"
 cp "$TMP/rendered/home-mc1.yaml" "$TMP/live/mc1.yaml"
 assert_ok "documents against documents pass" run mc1
-assert_eq "9" "$(run mc1 | grep -c ' ok$')" "documents against documents compare all nine fields, not vacuously"
+assert_eq "12" "$(run mc1 | grep -c ' ok$')" "documents against documents compare all twelve fields, not vacuously"
+
+echo "-- the etcd CA: legacy cluster.etcd.ca on the node, EtcdCAConfig in the repo (the Talos 1.15 contract)"
+cp "$TMP/rendered/home-mc1.yaml" "$TMP/rendered-legacy-mc1.yaml"
+crt="$(yq -N 'select(.machine != null) | .cluster.etcd.ca.crt | @base64d' "$TMP/rendered/home-mc1.yaml")"
+key="$(yq -N 'select(.machine != null) | .cluster.etcd.ca.key | @base64d' "$TMP/rendered/home-mc1.yaml")"
+assert_contains "$crt" "BEGIN CERTIFICATE" "the rendered legacy config carries an etcd CA certificate (test precondition)"
+yq -i 'del(select(.machine != null) | .cluster.etcd.ca)' "$TMP/rendered/home-mc1.yaml"
+CRT="$crt" KEY="$key" yq -n '.apiVersion = "v1alpha1" | .kind = "EtcdCAConfig" | .issuingCA.cert = strenv(CRT) | .issuingCA.key = strenv(KEY)' > "$TMP/etcdca.yaml"
+printf -- '---\n' >> "$TMP/rendered/home-mc1.yaml"; cat "$TMP/etcdca.yaml" >> "$TMP/rendered/home-mc1.yaml"
+out="$(run mc1 2>&1)"
+assert_ok "the same etcd CA moved to EtcdCAConfig passes" run mc1
+for f in etcd_ca_crt etcd_ca_key etcd_ca_certs; do assert_contains "$out" "mc1: $f ok" "$f compares the legacy field with the document"; done
+cp "$TMP/rendered/home-mc1.yaml" "$TMP/rendered-doc-mc1.yaml"
+yq -i '(select(.kind == "EtcdCAConfig") | .acceptedCAs) = ["an extra accepted etcd CA"]' "$TMP/rendered/home-mc1.yaml"
+assert_contains "$(run mc1 2>&1 || true)" "mc1: etcd_ca_certs DIFFERS" "an extra accepted etcd CA in the repo is a difference"
+assert_contains "$(run mc1 2>&1 || true)" "mc1: etcd_ca_crt ok" "the issuing certificate alone does not see it (why etcd_ca_certs exists)"
+cp "$TMP/rendered-doc-mc1.yaml" "$TMP/rendered/home-mc1.yaml"
+talosctl gen secrets -o "$TMP/other-secrets.yaml" >/dev/null 2>&1
+OKEY="$(yq '.certs.etcd.key | @base64d' "$TMP/other-secrets.yaml")" yq -i '(select(.kind == "EtcdCAConfig") | .issuingCA.key) = strenv(OKEY)' "$TMP/rendered/home-mc1.yaml"
+assert_fails "a different etcd CA key in the repo fails" run mc1
+assert_contains "$(run mc1 2>&1 || true)" "mc1: etcd_ca_key DIFFERS" "the changed etcd CA key is named"
+cp "$TMP/rendered-doc-mc1.yaml" "$TMP/rendered/home-mc1.yaml"
+yq -i 'select(.kind != "EtcdCAConfig")' "$TMP/rendered/home-mc1.yaml"
+assert_fails "a repo config with no etcd CA at all fails" run mc1
+assert_contains "$(run mc1 2>&1 || true)" "mc1: etcd_ca_crt DIFFERS" "an etcd CA missing from the repo is a difference"
+cp "$TMP/live/mc1.yaml" "$TMP/keep-live.yaml"
+yq -i 'del(select(.machine != null) | .cluster.etcd.ca)' "$TMP/live/mc1.yaml"
+assert_contains "$(run mc1 2>&1 || true)" "mc1: etcd_ca_crt MISSING" "no etcd CA on either side of a control plane is MISSING, not absent"
+cp "$TMP/keep-live.yaml" "$TMP/live/mc1.yaml"
+cp "$TMP/rendered-legacy-mc1.yaml" "$TMP/rendered/home-mc1.yaml"
 
 echo "-- a difference is found"
 cp "$TMP/live/mc1.yaml" "$TMP/keep.yaml"
@@ -81,6 +112,7 @@ echo "-- no value is ever printed"
 cp "$TMP/keep.yaml" "$TMP/live/mc1.yaml"
 all="$(run mc1 2>&1; run nv1 2>&1)"
 assert_not_contains "$all" "BEGIN" "no PEM marker in the output"
+assert_not_contains "$all" "$(yq '.certs.etcd.key' "$TMP/secrets.yaml" | head -c 40)" "the etcd CA key is not in the output"
 assert_not_contains "$all" "$TALHELPER_AESCBCENCYPTIONKEY" "the etcd encryption secret is not in the output"
 assert_fails "an unknown node is rejected" run nope
 finish
