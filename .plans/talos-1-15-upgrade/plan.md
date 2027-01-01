@@ -6,7 +6,7 @@ topology: SOLO
 base_sha: 8c849109da56ad9a23b80eb1e0c7facf9485a31c
 branch: fix/talos-client-checks
 worktree: .worktrees/fix/talos-client-checks
-pr: "#6932, #6933"
+pr: "#6932, #6933, #6934, #6935"
 started: 2027-01-01
 updated: 2027-01-01
 ---
@@ -134,3 +134,14 @@ All decisions resolved by the owner on 2027-01-01.
     (and `max_over_time`, and the same for `etcd_disk_backend_commit_duration_seconds_bucket`),
     `avg_over_time(rate(node_disk_io_time_seconds_total{device="nvme0n1"}[5m])[7d:5m])`,
     `histogram_quantile(0.9, sum by (le) (rate(kubelet_image_pull_duration_seconds_bucket[7d])))`.
+
+  - **1.4 done, #6935.** `all/40-cri-customization.yaml` had no effect since containerd 2: its keys sit under
+    `io.containerd.grpc.v1.cri`, which in containerd 2 accepts only the stream and TCP server keys (`ServerConfig`,
+    `internal/cri/config/config.go` at v2.2.10). In effect: unprivileged ports and ICMP true (containerd default,
+    `DefaultRuntimeConfig`; nv1's containerd startup log shows both true), `discard_unpacked_layers` true (Talos base
+    `hack/cri-plugin.part`, the opposite of the patch). Nothing needs the compressed layers. Owner's decision: remove the
+    patch (no behavior change). The README gets a "No CRI customization" note. The containerd v4 row of the table above is
+    therefore N/A after #6935.
+  - **1.8, #6934.** `pki-parity.sh` compares `etcd_ca_crt`, `etcd_ca_key` and `etcd_ca_certs` (legacy `cluster.etcd.ca`
+    against `EtcdCAConfig.issuingCA` and `acceptedCAs`, field names from Talos v1.15.0 `pkg/machinery/config/types/etcd/ca.go`).
+    Tests 40 of 40; against main's script 13 fail. Open: the owner's `task talos:pki-parity` on mc1 to mc3 after merge.

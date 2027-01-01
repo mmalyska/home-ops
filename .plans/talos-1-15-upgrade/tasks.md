@@ -31,7 +31,7 @@ Prometheus, Loki) are allowed. Record results in plan.md "Progress".
       (same image, pinned by digest in `.devcontainer/devcontainer.json`), `talosctl -n 192.168.48.2 version` still works,
       and the owner's `task talos:generate` renders every node with `TALOS_VERSION` still v1.14.8 (it runs only in the
       laptop devcontainer, which holds the `TALHELPER_*` secrets).
-- [ ] **1.4 Check that the CRI customization takes effect.** Under containerd config v3, `enable_unprivileged_ports`
+- [x] **1.4 Check that the CRI customization takes effect.** Under containerd config v3, `enable_unprivileged_ports`
       and `enable_unprivileged_icmp` live in `plugins."io.containerd.cri.v1.runtime"` and `discard_unpacked_layers` in
       `plugins."io.containerd.cri.v1.images"`. `all/40-cri-customization.yaml` still uses `io.containerd.grpc.v1.cri`.
       Look for an "unknown key" warning from the `cri` service (Loki `{service="cri"}` around a node's last reboot), and
