@@ -6,7 +6,7 @@ topology: SOLO
 base_sha: 8c849109da56ad9a23b80eb1e0c7facf9485a31c
 branch: fix/talos-client-checks
 worktree: .worktrees/fix/talos-client-checks
-pr: "#6932"
+pr: "#6932, #6933"
 started: 2027-01-01
 updated: 2027-01-01
 ---
@@ -116,7 +116,7 @@ All decisions resolved by the owner on 2027-01-01.
 -- cluster charts provision`: no match; Cilium runs with `kubeProxyReplacement: true`
     (`cluster/apps/core/cilium/values.yaml:49`) and kube-proxy is disabled (`controlplane/32-kube-proxy-disabled.yaml.tpl`).
     `git grep 'extraManifests|KubeExternalManifestConfig' -- provision`: no match.
-  - **1.2** in the PR of branch `fix/talos-client-checks`: the three exact-match preconditions are removed; `check-client`
+  - **1.2** in #6933: the three exact-match preconditions are removed; `check-client`
     (at least `TALOS_VERSION`) is the first command of each task. Tested with a fake `talosctl` that answers only the
     client version query: on main a 1.15.0 client was refused by `generate`, `diff` and `pki-parity`; on the branch 1.15.0
     and 1.14.8 pass the client checks (and stop at `render.sh` for the missing secrets), 1.14.7 is refused by `check-client`.

@@ -15,7 +15,7 @@ Prometheus, Loki) are allowed. Record results in plan.md "Progress".
       extension declares `depends: configuration: true`. No hostPath to `/etc/kubernetes` in `cluster/` or `charts/`.
       No IPVS use. No `.cluster.extraManifests`.
       Done when: plan.md "Progress" lists each one with the command or file that shows it.
-- [ ] **1.2 Let the talos tasks accept a newer client (PR, before the client update).** `check-client` accepts a
+- [x] **1.2 Let the talos tasks accept a newer client (PR, before the client update).** `check-client` accepts a
       client at least as new as `TALOS_VERSION`, but `generate`, `diff` and `pki-parity` also have their own precondition
       `talosctl version --client --short | grep -q 'Talos {{ .TALOS_VERSION }}'` (`.taskfiles/talos/Taskfile.yaml`, lines
       199, 307 and 322 at `8c849109`), which only an exact match passes. Replace the three with the same
