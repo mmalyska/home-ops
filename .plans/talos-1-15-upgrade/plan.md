@@ -11,11 +11,11 @@ started: 2027-01-01
 updated: 2027-01-01
 ---
 
-# Talos v1.15.0 upgrade
+# Talos v1.15 upgrade
 
 ## Goal
 
-All four nodes run Talos v1.15.0. The configuration in `provision/talos/` is rendered with the v1.15 contract and
+All four nodes run Talos v1.15 (the latest 1.15.x patch when the nv1 gate passes, D2). The configuration in `provision/talos/` is rendered with the v1.15 contract and
 matches the live nodes, and the v1.15 features worth having here are in use. The work is split into three phases:
 
 1. **Pre**: changes that are needed for v1.15 or that do not need v1.15. Each one is valid on v1.14 nodes.
@@ -59,26 +59,33 @@ matches the live nodes, and the v1.15 features worth having here are in use. The
 
 ## Decisions
 
-- D1 **Gate on nv1's image.** The upgrade phase starts only when upstream publishes `custom-installer-jp7:v1.15.0`, the
-  release its README names for Talos v1.15.0 on Linux 7.3, with the plain tag and the compound tag on the same digest
-  (D3 of `.plans/nv1-upstream-installer`). If upstream publishes v1.14.9 first, that bump comes first and this plan waits.
-  Whether to go straight to v1.15.0 is the owner's choice when the images appear.
-- D2 **Go through Renovate's PR.** #6885, or the PR that replaces it, is the upgrade PR. The plan adds nothing to it
-  except a correct impact statement. If its release notes are still wrong, say so in a PR comment.
-- D3 **Keep the v1.14 contract through the upgrade.** The contract is bumped only once every node runs v1.15 (a v1.15
-  base may contain documents a v1.14 node rejects). The bump is its own PR, and the README procedure applies: render
-  before and after, compare with `scripts/normalize.sh`.
-- D4 **Take the base defaults that the v1.15 contract adds, one decision each** (T3.2). Default: keep `DiskSMARTConfig`,
-  KubePrism `readinessCheck` and `trustdCheckExtKeyUsage`, because they are wanted anyway (T3.3 to T3.5), and keep
-  `WorkloadResourceConfig` with only `reserved.memory` (the same value the kubelet uses today). Anything else the base adds
-  is deleted by a patch until the owner decides.
-- D5 **Move etcd to the new documents with the contract bump.** `10-etcd-metrics.yaml` becomes an `EtcdMemberConfig`
+All decisions resolved by the owner on 2027-01-01.
+
+- D1 **Straight to v1.15, gated on nv1's image.** No v1.14.9 bump first, even if its nv1 image is published earlier:
+  one rolling reboot, and one kernel change (6.18 to 7.3) for nv1. Talos upgrades from 1.13.0 and newer, so v1.14.8 to
+  v1.15 is supported. The upgrade phase starts only when upstream publishes `custom-installer-jp7` for the target version
+  (D2), the release its README names, on Linux 7.3, with the plain tag and the compound tag on the same digest
+  (D3 of `.plans/nv1-upstream-installer`).
+- D2 **Renovate's PR, at the latest 1.15.x.** #6885, rebased or replaced by Renovate, is the upgrade PR, at whatever
+  1.15.x patch it targets when the gate passes. The gate (task 1.6) checks nv1's image for that exact version. The plan
+  adds only a PR comment: the impact statement, and the link to the right release notes if Renovate's are still wrong.
+- D3 **Contract bump after every node runs v1.15.** `TALOS_CONTRACT` stays `v1.14` through the upgrade, so the upgrade
+  changes only the version. The bump is its own PR in phase 3, applied node by node, and the README procedure applies:
+  render before and after, compare with `scripts/normalize.sh`.
+- D4 **Keep four of the defaults the v1.15 base adds:** `DiskSMARTConfig`, KubePrism `readinessCheck`,
+  `trustdCheckExtKeyUsage` on workers (nv1), and `WorkloadResourceConfig` with only `reserved.memory` (the value the
+  kubelet uses today, no limits). Anything else the dry run (task 1.5) shows is removed by a delete patch, like the
+  Flannel and discovery deletes today, and goes to `.plans/TODO.md` for a later decision.
+- D5 **Migrate etcd to the new documents in the contract PR.** `10-etcd-metrics.yaml` becomes an `EtcdMemberConfig`
   patch with the same `listen-metrics-urls`. The CA goes into `EtcdCAConfig` from the existing secrets bundle, not a new
-  CA. `scripts/pki-parity.sh` must pass.
-- D6 **Nothing in pre needs v1.15 on the nodes.** A pre task that needs a new document or field moves to post.
-- D7 **Out of scope, recorded in `.plans/TODO.md` at close-out:** on-demand kernel module loading on nv1,
-  `StaticEndpointsConfig`, `EthernetConfig` selectors and flow control, `talosctl rotate-ca` to P-384 or post-quantum keys,
-  `CPUScalingConfig`, `SeccompProfileConfig`, SELinux categories.
+  CA. `scripts/pki-parity.sh` must pass. The owner applies one control-plane node at a time and waits for etcd to be
+  healthy, since etcd restarts on each node.
+- D6 **Pre is strictly v1.14-valid.** A pre task never adds a document or field only v1.15 accepts; such an item moves
+  to post. Tasks 1.2 (talosctl 1.15 client) and 1.3 (containerd keys) stay in pre because both work on v1.14 nodes.
+- D7 **Trim chunking (3.4) and the host DNS log level (3.6) stay in this plan.** These go to `.plans/TODO.md` at
+  close-out and are out of scope: on-demand kernel module loading on nv1, `StaticEndpointsConfig`, `EthernetConfig`
+  selectors and flow control, `talosctl rotate-ca` to P-384 or post-quantum keys, `CPUScalingConfig`,
+  `SeccompProfileConfig`, SELinux categories.
 
 ## Risks and rollback
 
@@ -94,4 +101,4 @@ matches the live nodes, and the v1.15 features worth having here are in use. The
 
 ## Progress
 
-- 2027-01-01: plan written, status draft.
+- 2027-01-01: plan written, status draft. Decisions D1 to D7 resolved with the owner.

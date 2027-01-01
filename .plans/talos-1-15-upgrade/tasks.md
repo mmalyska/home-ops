@@ -1,4 +1,6 @@
-# Tasks: Talos v1.15.0 upgrade
+# Tasks: Talos v1.15 upgrade
+
+`<target>` is the 1.15.x version of Renovate's upgrade PR when the gate passes (D2).
 
 Rules for every task: work in a linked worktree; no secret values or private domain in any file; render before
 committing (`task talos:generate`, `provision/talos/tests/run.sh`, `provision/talos/scripts/check-patches.sh`); report
@@ -39,8 +41,8 @@ Prometheus, Loki) are allowed. Record results in plan.md "Progress".
       (they must not be: the secrets bundle is reused).
       Done when: the list is in `.plans/talos-1-15-upgrade/evidence.md` and each item is matched with a task in phase 3
       or a decision (D4).
-- [ ] **1.6 nv1 image gate (read-only, repeat until it passes).** `custom-installer-jp7:v1.15.0` exists; upstream's
-      README names the v1.15.0 release; the plain tag and the compound tag have the same digest; the compound tag carries a
+- [ ] **1.6 nv1 image gate (read-only, repeat until it passes).** `custom-installer-jp7:<target>` exists; upstream's
+      README names the `<target>` release; the plain tag and the compound tag have the same digest; the compound tag carries a
       7.3 kernel. Check upstream's notes on the nvgpu modules for 7.3 and on any firmware or `cdi-setup` change.
       Same check as task 3.1 in `.plans/nv1-upstream-installer/tasks.md`.
       Done when: all of the above hold and are recorded with the digests. Until then the plan is `blocked` after phase 1.
@@ -49,22 +51,22 @@ Prometheus, Loki) are allowed. Record results in plan.md "Progress".
 
 - [ ] **2.1 Pre-flight (read-only, the day before the window).** Ceph `HEALTH_OK`; all CNPG clusters Ready; the
       talos-backup etcd snapshot from the last 24 h exists; no TalosUpgrade or KubernetesUpgrade run is active;
-      `kubectl get nodes` all Ready on v1.14.8; the control-plane and worker schematics return 200 for v1.15.0 on the
-      image factory; task 1.6 still holds (the plain tag has not moved).
+      `kubectl get nodes` all Ready on v1.14.8; the control-plane and worker schematics return 200 on the
+      image factory for `<target>`; task 1.6 still holds (the plain tag has not moved).
       Done when: each item is PASS in plan.md "Progress".
 - [ ] **2.2 Fix up the upgrade PR.** On #6885 (or its replacement): if the release notes are still for v1.16.0-alpha.0,
-      comment with the link to the v1.15.0 release. The PR comment carries the impact statement: on merge Argo CD updates
+      comment with the link to the `<target>` release. The PR comment carries the impact statement: on merge Argo CD updates
       TalosUpgrade `cluster`; tuppr upgrades mc1, mc2, mc3 then nv1 in the Sunday 07:00 window, one at a time, each
       drained and rebooted; the dev-workspace node (mc1 on 2027-01-01) reboots and ends SSH sessions; a node that
       fails the health gate stops the run. Rollback: revert the PR before the window; after a node upgraded,
       `talosctl rollback` by the owner.
       Done when: the comment is posted.
 - [ ] **2.3 Owner merges the upgrade PR** (GITOPS_TRIGGER, the owner's action with the impact statement above).
-      Before the window, check that the TalosUpgrade target is v1.15.0 and the phase is `MaintenanceWindow`.
+      Before the window, check that the TalosUpgrade target is `<target>` and the phase is `MaintenanceWindow`.
 - [ ] **2.4 Watch the run (read-only).** Follow `kubectl get talosupgrade cluster -w`, the tuppr Job logs and the
       alerts. If the run parks at `PrePullFailed`, stop and go back to task 1.6. If a node fails, the owner decides on
       `talosctl rollback`.
-- [ ] **2.5 Check each node after the run (read-only).** All nodes report Talos v1.15.0 and kernel 7.3.x; kubelet
+- [ ] **2.5 Check each node after the run (read-only).** All nodes report Talos `<target>` and kernel 7.3.x; kubelet
       v1.36.8; `talosctl get extensions` shows i915, intel-ucode and nut-client on mc1 to mc3, and upstream's
       `nvidia-tegra-nvgpu` on nv1; the nut-client service is running; `talosctl service cri` is Running on every node
       (it does not wait for the TPM lock); `talosctl get pcrlockstatus` exists; etcd has 3 healthy members;
@@ -77,7 +79,7 @@ Prometheus, Loki) are allowed. Record results in plan.md "Progress".
 - [ ] **3.1 Comparison with the baselines.** Repeat task 1.4 for the 7 days after the upgrade.
       Done when: recorded. If etcd WAL fsync p99 got clearly worse, open task 3.8.
 - [ ] **3.2 Contract bump to v1.15 (PR).** Set `TALOS_CONTRACT=v1.15` in `provision/talos/scripts/lib.sh` and
-      handle each item from task 1.5: keep or delete the new base documents (D4); move `controlplane/10-etcd-metrics.yaml`
+      handle each item from task 1.5: keep the four D4 documents and delete anything else the base adds (D4); move `controlplane/10-etcd-metrics.yaml`
       to an `EtcdMemberConfig` patch with the same `listen-metrics-urls` and `Apply: live` (Talos restarts etcd itself,
       node by node) (D5); add `EtcdCAConfig` from the existing secrets bundle if the base does not already carry it.
       `scripts/pki-parity.sh` passes, the render tests pass, and the normalized render differs from the v1.14 one
@@ -114,5 +116,5 @@ Prometheus, Loki) are allowed. Record results in plan.md "Progress".
 - [ ] **3.8 Only if 3.1 shows a regression: `sync_fs`.** Decide with the owner whether to add a `CRICustomizationConfig`
       with `sync_fs = false` (trades crash consistency of freshly pulled layers for I/O).
       Done when: decided and recorded; a PR only if the owner chooses to change it.
-- [ ] **3.9 Close-out.** Move the D7 items to `.plans/TODO.md`, record the lessons, then "Archive after Ship" in
+- [ ] **3.9 Close-out.** Move the D7 out-of-scope items and any base document deleted under D4 to `.plans/TODO.md`, record the lessons, then "Archive after Ship" in
       `.plans/README.md`.
