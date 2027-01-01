@@ -67,21 +67,23 @@ All decisions resolved by the owner on 2027-01-01.
   (D2), the release its README names, on Linux 7.3, with the plain tag and the compound tag on the same digest
   (D3 of `.plans/nv1-upstream-installer`).
 - D2 **Renovate's PR, at the latest 1.15.x.** #6885, rebased or replaced by Renovate, is the upgrade PR, at whatever
-  1.15.x patch it targets when the gate passes. The gate (task 1.6) checks nv1's image for that exact version. The plan
+  1.15.x patch it targets when the gate passes. The gate (task 1.7) checks nv1's image for that exact version. The plan
   adds only a PR comment: the impact statement, and the link to the right release notes if Renovate's are still wrong.
 - D3 **Contract bump after every node runs v1.15.** `TALOS_CONTRACT` stays `v1.14` through the upgrade, so the upgrade
   changes only the version. The bump is its own PR in phase 3, applied node by node, and the README procedure applies:
   render before and after, compare with `scripts/normalize.sh`.
 - D4 **Keep four of the defaults the v1.15 base adds:** `DiskSMARTConfig`, KubePrism `readinessCheck`,
   `trustdCheckExtKeyUsage` on workers (nv1), and `WorkloadResourceConfig` with only `reserved.memory` (the value the
-  kubelet uses today, no limits). Anything else the dry run (task 1.5) shows is removed by a delete patch, like the
+  kubelet uses today, no limits). Anything else the dry run (task 1.6) shows is removed by a delete patch, like the
   Flannel and discovery deletes today, and goes to `.plans/TODO.md` for a later decision.
 - D5 **Migrate etcd to the new documents in the contract PR.** `10-etcd-metrics.yaml` becomes an `EtcdMemberConfig`
   patch with the same `listen-metrics-urls`. The CA goes into `EtcdCAConfig` from the existing secrets bundle, not a new
-  CA. `scripts/pki-parity.sh` must pass. The owner applies one control-plane node at a time and waits for etcd to be
+  CA. `scripts/pki-parity.sh` must pass, including the etcd CA comparison it gains in task 1.8, on every control-plane
+  node before the first apply. The owner applies one control-plane node at a time and waits for etcd to be
   healthy, since etcd restarts on each node.
 - D6 **Pre is strictly v1.14-valid.** A pre task never adds a document or field only v1.15 accepts; such an item moves
-  to post. Tasks 1.2 (talosctl 1.15 client) and 1.3 (containerd keys) stay in pre because both work on v1.14 nodes.
+  to post. Tasks 1.2 and 1.3 (the talos tasks accept a newer client, then talosctl 1.15 in the workspace), 1.4 (containerd keys)
+  and 1.8 (etcd CA in `pki-parity.sh`) stay in pre because all of them work with v1.14 nodes.
 - D7 **Trim chunking (3.4) and the host DNS log level (3.6) stay in this plan.** These go to `.plans/TODO.md` at
   close-out and are out of scope: on-demand kernel module loading on nv1, `StaticEndpointsConfig`, `EthernetConfig`
   selectors and flow control, `talosctl rotate-ca` to P-384 or post-quantum keys, `CPUScalingConfig`,
@@ -101,4 +103,5 @@ All decisions resolved by the owner on 2027-01-01.
 
 ## Progress
 
-- 2027-01-01: plan written, status draft. Decisions D1 to D7 resolved with the owner.
+- 2027-01-01: plan written, status draft. Decisions D1 to D7 resolved with the owner. Review of #6932 by rudi-the-brain: added 1.2 (talos tasks accept a newer
+  client), 1.8 (etcd CA in `pki-parity.sh`), a client recheck in 2.1, and certificate-renewal evidence in 3.5.
