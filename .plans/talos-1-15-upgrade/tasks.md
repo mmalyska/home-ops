@@ -11,11 +11,11 @@ Prometheus, Loki) are allowed. Record results in plan.md "Progress".
 
 ## Phase 1: Pre (valid on v1.14 nodes)
 
-- [ ] **1.1 Record the checks already done.** The nut-client `ExtensionServiceConfig` mount path is clean and the
+- [x] **1.1 Record the checks already done.** The nut-client `ExtensionServiceConfig` mount path is clean and the
       extension declares `depends: configuration: true`. No hostPath to `/etc/kubernetes` in `cluster/` or `charts/`.
       No IPVS use. No `.cluster.extraManifests`.
       Done when: plan.md "Progress" lists each one with the command or file that shows it.
-- [ ] **1.2 Let the talos tasks accept a newer client (PR, before the client update).** `check-client` accepts a
+- [x] **1.2 Let the talos tasks accept a newer client (PR, before the client update).** `check-client` accepts a
       client at least as new as `TALOS_VERSION`, but `generate`, `diff` and `pki-parity` also have their own precondition
       `talosctl version --client --short | grep -q 'Talos {{ .TALOS_VERSION }}'` (`.taskfiles/talos/Taskfile.yaml`, lines
       199, 307 and 322 at `8c849109`), which only an exact match passes. Replace the three with the same
@@ -27,24 +27,29 @@ Prometheus, Loki) are allowed. Record results in plan.md "Progress".
 - [ ] **1.3 talosctl 1.15 in the workspace.** After 1.2 is merged. `mmalyska/containers` already pins
       `talosctl = "1.15.0"`. The workspace gets it once the owner merges the dev-workstation image update in home-ops
       (this restarts the workspace). A 1.15 client works with v1.14 nodes.
-      Done when: `talosctl version --client --short` prints v1.15.x, `talosctl -n 192.168.48.2 version` still works,
-      and `task talos:generate` renders every node with `TALOS_VERSION` still v1.14.8.
-- [ ] **1.4 Check that the CRI customization takes effect.** Under containerd config v3, `enable_unprivileged_ports`
-      and `enable_unprivileged_icmp` live in `plugins."io.containerd.cri.v1.runtime"` and `discard_unpacked_layers` in
-      `plugins."io.containerd.cri.v1.images"`. `all/40-cri-customization.yaml` still uses `io.containerd.grpc.v1.cri`.
-      Look for an "unknown key" warning from the `cri` service (Loki `{service="cri"}` around a node's last reboot), and
-      test from a pod: an unprivileged container binds port 80, and `ping` works without `NET_RAW`.
-      If the keys are ignored: rewrite the patch with the v3 plugin names, or delete the two settings that are
-      containerd 2 defaults (`enable_unprivileged_*` = true), and keep `discard_unpacked_layers = false` under the
-      images plugin. Update the header.
-      Done when: the findings are recorded, and either nothing needed changing or PR "fix(talos): containerd v3 keys in
-      the CRI customization" is open (impact: none on merge; applying restarts containerd on the node, one node at a time).
-- [ ] **1.5 Baselines for the comparison after the upgrade.** From Prometheus, record per control-plane node for the
+      Done when: `talosctl version --client --short` prints v1.15.x in the workspace and in the owner's laptop devcontainer
+      (same image, pinned by digest in `.devcontainer/devcontainer.json`), `talosctl -n 192.168.48.2 version` still works,
+      and the owner's `task talos:generate` renders every node with `TALOS_VERSION` still v1.14.8 (it runs only in the
+      laptop devcontainer, which holds the `TALHELPER_*` secrets).
+- [ ] **1.4 Check that the CRI customization takes effect, and act on it.** Under containerd config v3 (and v4),
+      `enable_unprivileged_ports` and `enable_unprivileged_icmp` live in `plugins."io.containerd.cri.v1.runtime"` and
+      `discard_unpacked_layers` in `plugins."io.containerd.cri.v1.images"`. `all/40-cri-customization.yaml` used
+      `io.containerd.grpc.v1.cri`. Find out what is in effect (containerd source, the Talos base `hack/cri-plugin.part`, the
+      containerd startup config line in `talosctl logs cri`).
+      Owner's decision (2027-01-01), after the finding that the patch had no effect: **remove the patch** and keep today's
+      behavior (unprivileged ports and ICMP on by containerd default, `discard_unpacked_layers = true` from the Talos base);
+      not enforcing `discard_unpacked_layers = false`, which nothing needs. Document it in `provision/talos/README.md`.
+      A pod test (an unprivileged container binds port 80, `ping` without `NET_RAW`) needs a pod created in the cluster:
+      only with the owner's consent, otherwise NOT RUN with that reason.
+      Done when: the findings are in plan.md "Progress" and the PR removing the patch is merged (the owner's merge confirms
+      the decision; impact: none on merge; applying removes the fragment and restarts containerd once per node, one node at a time).
+- [x] **1.5 Baselines for the comparison after the upgrade.** From Prometheus, record per control-plane node for the
       last 7 days: etcd WAL fsync p99 (`histogram_quantile(0.99, sum by (instance, le) (rate(etcd_disk_wal_fsync_duration_seconds_bucket[5m])))`),
       etcd backend commit p99, and node disk I/O time on `nvme0n1`. Also the image pull durations of the last rollout if
       they are available (kubelet `kubelet_image_pull_duration_seconds`).
       Done when: the values are in plan.md "Progress".
-- [ ] **1.6 Dry run of the v1.15 contract (no commit).** With a talosctl 1.15 client, render each node with
+- [ ] **1.6 Dry run of the v1.15 contract (no commit).** The owner runs it in the laptop devcontainer (render needs the
+      `TALHELPER_*` secrets) and shares only the masked diff (`scripts/mask.sh`). With a talosctl 1.15 client, render each node with
       `TALOS_CONTRACT=v1.15` and compare with the v1.14 render through `scripts/normalize.sh`. List every document and
       field the new base adds or changes. Expected: the etcd documents, `DiskSMARTConfig`, `WorkloadResourceConfig`,
       KubePrism `readinessCheck`, worker `trustdCheckExtKeyUsage`, and PKI key types only if new secrets were generated
@@ -66,7 +71,7 @@ Prometheus, Loki) are allowed. Record results in plan.md "Progress".
       printed, as for the other fields. Cover legacy-to-legacy, legacy-to-document, changed key and missing material in
       `provision/talos/tests/test_pki_parity.sh`. Valid now: both sides are legacy on v1.14 (D6).
       Impact: none on merge (script and tests only).
-      Done when: the tests pass, `task talos:pki-parity` prints `etcd_ca_crt ok` and `etcd_ca_key ok` for mc1 to mc3, and the PR is open.
+      Done when: the tests pass, the owner's `task talos:pki-parity` (laptop devcontainer) prints `etcd_ca_crt ok` and `etcd_ca_key ok` for mc1 to mc3, and the PR is open.
 
 ## Phase 2: Upgrade
 
