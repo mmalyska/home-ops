@@ -8,6 +8,9 @@
 # certificate the node trusts (the issuing one and all accepted ones, de-duplicated and sorted), so an extra or changed
 # entry in either form is a difference, which ca_crt (one certificate) cannot show. The etcd encryption key name and
 # provider list are compared too (a legacy secretboxEncryptionSecret means key2 with secretbox then identity, as Talos runs it).
+# The etcd CA is compared the same way: the legacy cluster.etcd.ca against the EtcdCAConfig document (Talos 1.15+), as
+# etcd_ca_crt, etcd_ca_key and etcd_ca_certs (the issuing certificate and all accepted ones). All three are required on a
+# control plane and expected absent on a worker, so the move to EtcdCAConfig cannot pass with a different or missing CA.
 # Exit 1 on any DIFFERS or MISSING, or on a missing or empty config. Needs the same environment as render.sh and a reachable cluster.
 #
 # Test/offline overrides, as in diff-live.sh: RENDERED_DIR (pre-rendered home-<node>.yaml, skips render.sh) and
@@ -44,6 +47,9 @@ pki_values() {
   echo "etcd_encryption_secret $(field_hash "$1" '.cluster.secretboxEncryptionSecret' KubeEtcdEncryptionConfig '.config.resources[0].providers[] | select(.secretbox) | .secretbox.keys[0].secret' plain)"
   echo "etcd_key_name $(field_hash "$1" '.cluster.secretboxEncryptionSecret' KubeEtcdEncryptionConfig '.config.resources[0].providers[0].secretbox.keys[0].name' plain key2)"
   echo "etcd_providers $(field_hash "$1" '.cluster.secretboxEncryptionSecret' KubeEtcdEncryptionConfig '.config.resources[0].providers | map(keys | .[0]) | join(",")' plain secretbox,identity)"
+  echo "etcd_ca_crt $(field_hash "$1" '.cluster.etcd.ca.crt' EtcdCAConfig '.issuingCA.cert' b64)"
+  echo "etcd_ca_key $(field_hash "$1" '.cluster.etcd.ca.key' EtcdCAConfig '.issuingCA.key' b64)"
+  echo "etcd_ca_certs $(field_hash "$1" '([.cluster.etcd.ca.crt] | map(select(. != null) | @base64d) | unique | join(""))' EtcdCAConfig '([.issuingCA.cert, .acceptedCAs[]?] | map(select(. != null)) | unique | join(""))' plain)"
   echo "aescbc $(field_hash "$1" '.cluster.aescbcEncryptionSecret' KubeEtcdEncryptionConfig '.config.resources[0].providers[] | select(.aescbc) | .aescbc.keys[0].secret' plain)"
 }
 
