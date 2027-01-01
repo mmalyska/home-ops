@@ -164,7 +164,10 @@ All decisions resolved by the owner on 2027-01-01.
     `DefaultRuntimeConfig`; nv1's containerd startup log shows both true), `discard_unpacked_layers` true (Talos base
     `hack/cri-plugin.part`, the opposite of the patch). Nothing needs the compressed layers. Owner's decision (2027-01-01): remove the
     patch (no behavior change), instead of enforcing `discard_unpacked_layers = false`; task 1.4 is reworded to match. The README gets a "No CRI customization" note. The containerd v4 row of the table above is
-    therefore N/A after #6935.
+    therefore N/A after #6935. Pod test (an unprivileged container binds port 80, `ping` without
+    `NET_RAW`): NOT RUN. It needs a pod created in the cluster, a runtime change that needs the owner's consent, not given.
+    No running pod with an explicit non-root `runAsUser` binds a port below 1024, so there is no passive evidence. The
+    behavior is the same before and after #6935, since the removed keys were already ignored. 1.4 stays open until #6935 is merged.
   - **1.8, #6934.** `pki-parity.sh` compares `etcd_ca_crt`, `etcd_ca_key` and `etcd_ca_certs` (legacy `cluster.etcd.ca`
     against `EtcdCAConfig.issuingCA` and `acceptedCAs`, field names from Talos v1.15.0 `pkg/machinery/config/types/etcd/ca.go`).
     Tests 40 of 40; against main's script 13 fail. Open: the owner's `task talos:pki-parity` on mc1 to mc3 after merge.

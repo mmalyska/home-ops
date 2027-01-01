@@ -31,7 +31,7 @@ Prometheus, Loki) are allowed. Record results in plan.md "Progress".
       (same image, pinned by digest in `.devcontainer/devcontainer.json`), `talosctl -n 192.168.48.2 version` still works,
       and the owner's `task talos:generate` renders every node with `TALOS_VERSION` still v1.14.8 (it runs only in the
       laptop devcontainer, which holds the `TALHELPER_*` secrets).
-- [x] **1.4 Check that the CRI customization takes effect, and act on it.** Under containerd config v3 (and v4),
+- [ ] **1.4 Check that the CRI customization takes effect, and act on it.** Under containerd config v3 (and v4),
       `enable_unprivileged_ports` and `enable_unprivileged_icmp` live in `plugins."io.containerd.cri.v1.runtime"` and
       `discard_unpacked_layers` in `plugins."io.containerd.cri.v1.images"`. `all/40-cri-customization.yaml` used
       `io.containerd.grpc.v1.cri`. Find out what is in effect (containerd source, the Talos base `hack/cri-plugin.part`, the
@@ -41,8 +41,8 @@ Prometheus, Loki) are allowed. Record results in plan.md "Progress".
       not enforcing `discard_unpacked_layers = false`, which nothing needs. Document it in `provision/talos/README.md`.
       A pod test (an unprivileged container binds port 80, `ping` without `NET_RAW`) needs a pod created in the cluster:
       only with the owner's consent, otherwise NOT RUN with that reason.
-      Done when: the findings are in plan.md "Progress" and the PR removing the patch is open (impact: none on merge;
-      applying removes the fragment and restarts containerd once per node, one node at a time).
+      Done when: the findings are in plan.md "Progress" and the PR removing the patch is merged (the owner's merge confirms
+      the decision; impact: none on merge; applying removes the fragment and restarts containerd once per node, one node at a time).
 - [x] **1.5 Baselines for the comparison after the upgrade.** From Prometheus, record per control-plane node for the
       last 7 days: etcd WAL fsync p99 (`histogram_quantile(0.99, sum by (instance, le) (rate(etcd_disk_wal_fsync_duration_seconds_bucket[5m])))`),
       etcd backend commit p99, and node disk I/O time on `nvme0n1`. Also the image pull durations of the last rollout if
