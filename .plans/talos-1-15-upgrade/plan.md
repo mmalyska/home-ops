@@ -1,11 +1,11 @@
 ---
-status: draft
+status: in-progress
 owner: repository owner
 profile: STANDARD
 topology: SOLO
 base_sha: 8c849109da56ad9a23b80eb1e0c7facf9485a31c
-branch: docs/talos-1-15-upgrade
-worktree: .worktrees/docs/talos-1-15-upgrade
+branch: fix/talos-client-checks
+worktree: .worktrees/fix/talos-client-checks
 pr: "#6932"
 started: 2027-01-01
 updated: 2027-01-01
@@ -43,19 +43,19 @@ matches the live nodes, and the v1.15 features worth having here are in use. The
 
 ## v1.15 changes checked against this repository
 
-| v1.15 change | Here | Phase |
-| --- | --- | --- |
-| containerd config version 4: top-level `[metrics]`, `[grpc]`, `[ttrpc]`, `[debug]` move into plugin blocks, unknown keys are ignored silently | `all/40-cri-customization.yaml` sets only CRI plugin keys under `io.containerd.grpc.v1.cri` | Pre: confirm that those keys take effect today (config v3 moved most of them to `io.containerd.cri.v1.*`) |
-| containerd syncs each unpacked layer to disk (`sync_fs`) | etcd, the Ceph mons and the images share the NVMe | Pre: baseline. Post: compare |
-| `ExtensionServiceConfig` mount paths must be clean, and the service must declare `depends: configuration` | nut-client: `/usr/local/etc/nut/upsmon.conf`; the extension declares `configuration: true` | Nothing to do (recorded in T1.1) |
-| `.cluster.etcd` deprecated in favour of `EtcdCAConfig` and `EtcdMemberConfig`, which cannot be combined with it | `controlplane/10-etcd-metrics.yaml` uses `cluster.etcd.extraArgs` | Post, together with the contract bump |
-| etcd config changes apply without a reboot (restarted per node, not coordinated) | header of `controlplane/10-etcd-metrics.yaml` says `Apply: reboot` | Post |
-| kubelet image GC defaults 75/65 | we set 70/60 in `all/25-kubelet.yaml.tpl` | Nothing to do |
-| IPVS modules no longer loaded | kube-proxy disabled | N/A |
-| SELinux denies pods access to `/etc/kubernetes` | no hostPath to it | N/A |
-| CRI starts only once `STATE`, `EPHEMERAL` and the TPM-encrypted volumes are ready | only the `EPHEMERAL` VolumeConfig, no user volumes | Check after the upgrade |
-| The v1.15 contract base adds `DiskSMARTConfig`, `WorkloadResourceConfig` (`reserved.memory`), KubePrism `readinessCheck`, `trustdCheckExtKeyUsage` for workers, and the etcd documents | base from `talosctl gen config` | Post: the contract bump brings them, review each |
-| New: SMART status, trim chunking, `hostDNS.logLevel`, redacted reads for `os:reader`, `talosctl df` | — | Post |
+| v1.15 change                                                                                                                                                                           | Here                                                                                        | Phase                                                                                                     |
+| -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
+| containerd config version 4: top-level `[metrics]`, `[grpc]`, `[ttrpc]`, `[debug]` move into plugin blocks, unknown keys are ignored silently                                          | `all/40-cri-customization.yaml` sets only CRI plugin keys under `io.containerd.grpc.v1.cri` | Pre: confirm that those keys take effect today (config v3 moved most of them to `io.containerd.cri.v1.*`) |
+| containerd syncs each unpacked layer to disk (`sync_fs`)                                                                                                                               | etcd, the Ceph mons and the images share the NVMe                                           | Pre: baseline. Post: compare                                                                              |
+| `ExtensionServiceConfig` mount paths must be clean, and the service must declare `depends: configuration`                                                                              | nut-client: `/usr/local/etc/nut/upsmon.conf`; the extension declares `configuration: true`  | Nothing to do (recorded in T1.1)                                                                          |
+| `.cluster.etcd` deprecated in favour of `EtcdCAConfig` and `EtcdMemberConfig`, which cannot be combined with it                                                                        | `controlplane/10-etcd-metrics.yaml` uses `cluster.etcd.extraArgs`                           | Post, together with the contract bump                                                                     |
+| etcd config changes apply without a reboot (restarted per node, not coordinated)                                                                                                       | header of `controlplane/10-etcd-metrics.yaml` says `Apply: reboot`                          | Post                                                                                                      |
+| kubelet image GC defaults 75/65                                                                                                                                                        | we set 70/60 in `all/25-kubelet.yaml.tpl`                                                   | Nothing to do                                                                                             |
+| IPVS modules no longer loaded                                                                                                                                                          | kube-proxy disabled                                                                         | N/A                                                                                                       |
+| SELinux denies pods access to `/etc/kubernetes`                                                                                                                                        | no hostPath to it                                                                           | N/A                                                                                                       |
+| CRI starts only once `STATE`, `EPHEMERAL` and the TPM-encrypted volumes are ready                                                                                                      | only the `EPHEMERAL` VolumeConfig, no user volumes                                          | Check after the upgrade                                                                                   |
+| The v1.15 contract base adds `DiskSMARTConfig`, `WorkloadResourceConfig` (`reserved.memory`), KubePrism `readinessCheck`, `trustdCheckExtKeyUsage` for workers, and the etcd documents | base from `talosctl gen config`                                                             | Post: the contract bump brings them, review each                                                          |
+| New: SMART status, trim chunking, `hostDNS.logLevel`, redacted reads for `os:reader`, `talosctl df`                                                                                    | —                                                                                           | Post                                                                                                      |
 
 ## Decisions
 
@@ -105,3 +105,32 @@ All decisions resolved by the owner on 2027-01-01.
 
 - 2027-01-01: plan written, status draft. Decisions D1 to D7 resolved with the owner. Review of #6932 by rudi-the-brain: added 1.2 (talos tasks accept a newer
   client), 1.8 (etcd CA in `pki-parity.sh`), a direct client check against `<target>` in 2.1 (second review), and certificate-renewal evidence in 3.5.
+- 2027-01-01: plan approved (#6932 merged), phase 1 started, status in-progress.
+  - **Where the talos tasks run.** `talos:generate`, `talos:diff` and `talos:pki-parity` need the `TALHELPER_*` secrets and
+    run only in the owner's laptop devcontainer (`docs/src/k8s/remote-dev-workspace.md`, "Local devcontainer"). The live
+    and render steps of 1.3, 1.6, 1.8 and 3.2 are therefore the owner's runs; the agent prepares the change and reads the
+    masked output (`scripts/normalize.sh`, `scripts/mask.sh`).
+  - **1.1 PASS.** nut-client: `provision/talos/patches/all/98-nut-client.yaml.tpl` mounts `/usr/local/etc/nut/upsmon.conf`
+    (absolute, clean, unique); `power/nut-client/nut-client.yaml` in `siderolabs/extensions` declares
+    `depends: - configuration: true`. `git grep /etc/kubernetes -- cluster charts`: no match. `git grep -i 'ipvs|ip_vs'
+-- cluster charts provision`: no match; Cilium runs with `kubeProxyReplacement: true`
+    (`cluster/apps/core/cilium/values.yaml:49`) and kube-proxy is disabled (`controlplane/32-kube-proxy-disabled.yaml.tpl`).
+    `git grep 'extraManifests|KubeExternalManifestConfig' -- provision`: no match.
+  - **1.2** in the PR of branch `fix/talos-client-checks`: the three exact-match preconditions are removed; `check-client`
+    (at least `TALOS_VERSION`) is the first command of each task. Tested with a fake `talosctl` that answers only the
+    client version query: on main a 1.15.0 client was refused by `generate`, `diff` and `pki-parity`; on the branch 1.15.0
+    and 1.14.8 pass the client checks (and stop at `render.sh` for the missing secrets), 1.14.7 is refused by `check-client`.
+  - **1.5 baselines** (Prometheus, 7 days to 2027-01-01 ~16:00 UTC, 5-minute p99 series):
+
+    | Node | WAL fsync p99 avg / max | backend commit p99 avg / max | nvme0n1 busy (avg) |
+    | ---- | ----------------------- | ---------------------------- | ------------------ |
+    | mc1  | 3.8 ms / 27.4 ms        | 3.5 ms / 149 ms              | 2.0 %              |
+    | mc2  | 3.9 ms / 11.1 ms        | 3.7 ms / 30.4 ms             | 2.1 %              |
+    | mc3  | 3.9 ms / 17.7 ms        | 3.9 ms / 89.8 ms             | 2.1 %              |
+    | nv1  | —                       | —                            | 0.03 %             |
+
+    Image pulls (`kubelet_image_pull_duration_seconds`, all nodes, 7 days): p90 about 112 s. Queries:
+    `avg_over_time((histogram_quantile(0.99, sum by (instance, le) (rate(etcd_disk_wal_fsync_duration_seconds_bucket[5m]))))[7d:5m])`
+    (and `max_over_time`, and the same for `etcd_disk_backend_commit_duration_seconds_bucket`),
+    `avg_over_time(rate(node_disk_io_time_seconds_total{device="nvme0n1"}[5m])[7d:5m])`,
+    `histogram_quantile(0.9, sum by (le) (rate(kubelet_image_pull_duration_seconds_bucket[7d])))`.

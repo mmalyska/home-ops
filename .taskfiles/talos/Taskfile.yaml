@@ -196,8 +196,6 @@ tasks:
       - which envsubst
       - which yq
       - which talosctl
-      - sh: talosctl version --client --short | grep -q 'Talos {{ .TALOS_VERSION }}'
-        msg: talosctl does not match {{ .TALOS_VERSION }}, run task talos:install
       - test -n "$TALHELPER_OSCERT"
 
   generate:talosconfig:
@@ -304,8 +302,6 @@ tasks:
       - which envsubst
       - which yq
       - which talosctl
-      - sh: talosctl version --client --short | grep -q 'Talos {{ .TALOS_VERSION }}'
-        msg: talosctl does not match {{ .TALOS_VERSION }}, run task talos:install
 
   pki-parity:
     desc: Compare the PKI values a node runs with the rendered ones by hash, printing no values (task talos:pki-parity -- mc1)
@@ -319,8 +315,6 @@ tasks:
       - which envsubst
       - which yq
       - which talosctl
-      - sh: talosctl version --client --short | grep -q 'Talos {{ .TALOS_VERSION }}'
-        msg: talosctl does not match {{ .TALOS_VERSION }}, run task talos:install
 
   check:
     desc: Offline checks, no secrets or cluster needed (task talos:check)
