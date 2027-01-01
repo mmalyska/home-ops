@@ -6,7 +6,7 @@ topology: SOLO
 base_sha: 8c849109da56ad9a23b80eb1e0c7facf9485a31c
 branch: docs/talos-1-15-upgrade
 worktree: .worktrees/docs/talos-1-15-upgrade
-pr: not-opened
+pr: "#6932"
 started: 2027-01-01
 updated: 2027-01-01
 ---
