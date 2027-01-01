@@ -31,7 +31,7 @@ spec:
                   key: MYSQL_ROOT_PASSWORD
       containers:
         - name: db-import
-          image: ghcr.io/mmalyska/azerothcore-db-import:rolling@sha256:5296b7381c1494ab9be896000cb3aa6cc148d3ef9793f13002593e5e2b88f8ee
+          image: ghcr.io/mmalyska/azerothcore-db-import:rolling@sha256:2cd7c3d20a47b288d04143de46f5bde6a574b0135b3b48952aded4fec53d0cdc
           env:
             - name: AC_DATA_DIR
               value: /azerothcore/env/dist/data
